@@ -117,7 +117,18 @@ final class SearchResultRouter {
 
         case .route(let stopsForRoute):
             let route = AppSheetRoute.routeStops(stopsForRoute)
-            displayModel.show(stopsForRoute: stopsForRoute, owner: route)
+            let selectedSession: IsraelSelectedRouteSession?
+            if IsraelProviderBootstrap.isIsraelMOTActive(regionIdentifier: application.currentRegion?.regionIdentifier),
+               let selected = stopsForRoute.route,
+               selected.id.hasPrefix("mot:route:"),
+               let apiService = application.apiService {
+                selectedSession = IsraelSelectedRouteSession(
+                    route: selected, stopsForRoute: stopsForRoute, apiService: apiService
+                )
+            } else {
+                selectedSession = nil
+            }
+            displayModel.show(stopsForRoute: stopsForRoute, owner: route, selectedSession: selectedSession)
             coordinator.push(route)
 
         case .vehicle(let vehicle):

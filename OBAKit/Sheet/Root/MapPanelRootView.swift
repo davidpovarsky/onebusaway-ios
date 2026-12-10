@@ -369,6 +369,11 @@ struct MapPanelRootView: View {
             .onChange(of: coordinator.stackedRoutes) { _, _ in
                 handleStackedRoutesChange()
             }
+            .onChange(of: application.currentRegion?.regionIdentifier) { _, region in
+                if region != IsraelProviderBootstrap.israelRegionIdentifier {
+                    searchDisplay.clearSelectedRoute()
+                }
+            }
             .onChange(of: searchDisplay.cameraTarget) { _, target in
                 guard let target else { return }
                 applySearchCameraTarget(target)
@@ -571,7 +576,7 @@ struct MapPanelRootView: View {
             // already on the stack and reacts to this itself.
             tripPlannerDisplay.handleAnnotationSelection(identifier: identifier)
         case .vehicle(let vehicleID):
-            if let vehicle = layersModel.ambientVehicles.first(where: { $0.id == vehicleID }) {
+            if let vehicle = displayedIsraelVehicles.first(where: { $0.id == vehicleID }) {
                 selectedVehicle = vehicle
             }
         }
@@ -707,9 +712,17 @@ struct MapPanelRootView: View {
         }
     }
 
+    private var displayedIsraelVehicles: [AmbientLiveVehicle] {
+        if searchDisplay.hasSelectedIsraelRoute {
+            return searchDisplay.selectedRouteVehicles
+        }
+        return layersModel.ambientVehicles
+    }
+
     @MapContentBuilder
     private var israelNearbyRoutesContent: some MapContent {
-        if tripFocusDisplay.display == nil && !layersModel.ambientPolylines.isEmpty {
+        if tripFocusDisplay.display == nil && !searchDisplay.hasSelectedIsraelRoute &&
+            !layersModel.ambientPolylines.isEmpty {
             ForEach(layersModel.ambientPolylines) { polyline in
                 MapPolyline(MKPolyline(coordinates: polyline.coordinates, count: polyline.coordinates.count))
                     .stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
@@ -724,7 +737,7 @@ struct MapPanelRootView: View {
             }
         }
 
-        ForEach(layersModel.ambientVehicles) { vehicle in
+        ForEach(displayedIsraelVehicles) { vehicle in
             Annotation(vehicle.routeShortName, coordinate: vehicle.coordinate, anchor: .center) {
                 TripNearbyVehicleMarker(vehicle: vehicle)
             }
