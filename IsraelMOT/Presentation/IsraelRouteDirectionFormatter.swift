@@ -18,13 +18,20 @@ public struct IsraelRouteDirectionResult: Sendable, Equatable {
         self.rawText = rawText
     }
 
-    /// Accessibility VoiceOver representation.
-    public var accessibilityLabel: String {
-        if let origin = origin, !origin.isEmpty {
-            return "אל \(destination), מוצא: \(origin)"
+    /// Destination and optional origin for parent accessibility sentences that
+    /// already supply their own localized "to" prefix.
+    public var spokenDestination: String {
+        if let origin, !origin.isEmpty {
+            return "\(destination), מוצא: \(origin)"
         }
-        return "אל \(destination)"
+        return destination
     }
+
+    /// Accessibility VoiceOver representation for a standalone title.
+    public var accessibilityLabel: String {
+        "אל \(spokenDestination)"
+    }
+
 }
 
 public enum IsraelRouteDirectionFormatter {
@@ -40,26 +47,41 @@ public enum IsraelRouteDirectionFormatter {
             return IsraelRouteDirectionResult(destination: "", origin: nil, rawText: "")
         }
 
-        // Normalize various bidirectional and directional delimiters to standard arrow "↔"
+        if let pair = endpoints(in: text) {
+            return IsraelRouteDirectionResult(destination: pair.destination, origin: pair.origin, rawText: text)
+        }
+
+        // Some MOT arrivals carry only the destination in tripHeadsign. A full
+        // route name can recover the origin, but only when the destination
+        // exactly matches one verified endpoint. This also handles reverse
+        // directions without guessing from the route's printed order.
+        if !trimmedHeadsign.isEmpty, let pair = endpoints(in: fallbackText) {
+            let destination = stripLeadingLineNumber(from: trimmedHeadsign)
+            if pair.origin != pair.destination {
+                if destination == pair.destination {
+                    return IsraelRouteDirectionResult(destination: destination, origin: pair.origin, rawText: text)
+                }
+                if destination == pair.origin {
+                    return IsraelRouteDirectionResult(destination: destination, origin: pair.destination, rawText: text)
+                }
+            }
+        }
+        return IsraelRouteDirectionResult(destination: text, origin: nil, rawText: text)
+    }
+
+    private static func endpoints(in text: String) -> (origin: String, destination: String)? {
         let normalized = text
             .replacingOccurrences(of: "<->", with: "↔")
             .replacingOccurrences(of: "< - >", with: "↔")
             .replacingOccurrences(of: "<—>", with: "↔")
-            .replacingOccurrences(of: " <-> ", with: "↔")
             .replacingOccurrences(of: " - ", with: " ↔ ")
-
-        let parts = normalized
-            .split(separator: "↔")
+        let parts = normalized.split(separator: "↔", omittingEmptySubsequences: false)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-
-        if parts.count >= 2 {
-            let origin = stripLeadingLineNumber(from: String(parts[0]))
-            let destination = stripLeadingLineNumber(from: String(parts[1]))
-            return IsraelRouteDirectionResult(destination: destination, origin: origin, rawText: text)
-        } else {
-            return IsraelRouteDirectionResult(destination: text, origin: nil, rawText: text)
-        }
+        guard parts.count == 2 else { return nil }
+        let origin = stripLeadingLineNumber(from: parts[0])
+        let destination = stripLeadingLineNumber(from: parts[1])
+        guard !origin.isEmpty, !destination.isEmpty else { return nil }
+        return (origin, destination)
     }
 
     private static func stripLeadingLineNumber(from string: String) -> String {

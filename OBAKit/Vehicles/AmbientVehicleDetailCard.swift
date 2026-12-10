@@ -61,6 +61,7 @@ struct AmbientVehicleDetailCard: View {
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
                         .lineLimit(2)
+                        .accessibilityIdentifier("oba.ambient_vehicle.detail_sheet")
 
                     HStack(spacing: 8) {
                         if !vehicle.agencyName.isEmpty {
@@ -155,12 +156,11 @@ struct AmbientVehicleDetailCard: View {
                 .background(vehicle.routeColor, in: RoundedRectangle(cornerRadius: 12))
                 .foregroundStyle(.white)
             }
+            .disabled(vehicle.tripConvertible == nil)
             .accessibilityIdentifier("oba.ambient_vehicle.open_trip_button")
         }
         .padding(20)
         .background(Color(uiColor: .systemBackground))
-        .presentationDetents([.height(340), .medium])
-        .presentationDragIndicator(.visible)
-        .accessibilityIdentifier("oba.ambient_vehicle.detail_sheet")
+        // The header identifies this sheet without overriding child button identifiers.
     }
 }

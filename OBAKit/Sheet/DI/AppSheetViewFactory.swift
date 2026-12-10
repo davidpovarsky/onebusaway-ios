@@ -134,6 +134,16 @@ final class AppSheetViewFactory {
         case .tripDetails(let tripConvertible):
             tripDetailsView(tripConvertible: tripConvertible)
 
+        case .ambientVehicleDetail(let vehicle):
+            AmbientVehicleDetailCard(
+                vehicle: vehicle,
+                onOpenTrip: { [coordinator] in
+                    guard let convertible = vehicle.tripConvertible else { return }
+                    coordinator.open(.tripDetails(convertible), from: route)
+                },
+                onClose: { [coordinator] in coordinator.pop() }
+            )
+
         case .transitAlert, .settings:
             unimplementedView(for: route)
 

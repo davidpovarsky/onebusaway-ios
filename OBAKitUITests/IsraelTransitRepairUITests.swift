@@ -211,49 +211,65 @@ final class IsraelTransitRepairUITests: XCTestCase {
     /// Verifies tapping a live vehicle on the map surfaces the human-readable card with operator, line,
     /// next stop, and allows direct navigation into the TripPage.
     func testLiveVehicleCalloutOpensHumanDetailCardAndNavigatesToTrip() throws {
-        let location = CLLocation(latitude: 31.790, longitude: 35.210) // Jerusalem center
-        launchApp(useMapPanel: true, location: location)
+        let location = CLLocation(latitude: 31.790, longitude: 35.210)
+        launchApp(useMapPanel: true, location: location, useRouteFixture: true)
+        XCTAssertTrue(try locateAndVerifyMap().exists)
 
-        let map = try locateAndVerifyMap()
-        XCTAssertTrue(map.exists, "Map must be present on launch")
+        let search = try XCTUnwrap([
+            app.buttons["oba.search_pill"], app.buttons["oba.search_bar"],
+            app.buttons["לאן תרצה לנסוע?"], app.buttons["חפש קו או תחנה"],
+            app.buttons["Search routes and stops"], app.searchFields.firstMatch
+        ].first(where: { $0.waitForExistence(timeout: 5) }))
+        search.tap()
+        let field = try XCTUnwrap([
+            app.textFields["oba.search_field"], app.searchFields["oba.search_field"],
+            app.searchFields.firstMatch, app.textFields.firstMatch
+        ].first(where: { $0.waitForExistence(timeout: 5) }))
+        field.tap()
+        field.typeText("71\n")
 
-        // Wait for ambient vehicles to load
-        Thread.sleep(forTimeInterval: 3.0)
-
-        // Find any ambient vehicle marker on map
-        let ambientPredicate = NSPredicate(format: "identifier BEGINSWITH 'oba.map.ambient_vehicle'")
-        let vehicleMarker = app.descendants(matching: .any).matching(ambientPredicate).firstMatch
-
-        if vehicleMarker.waitForExistence(timeout: 8.0) {
-            vehicleMarker.tap()
-            Thread.sleep(forTimeInterval: 1.0)
-
-            // Verify human detail sheet opens
-            let detailSheet = app.descendants(matching: .any)["oba.ambient_vehicle.detail_sheet"]
-            let openTripButton = app.buttons["oba.ambient_vehicle.open_trip_button"]
-
-            if detailSheet.waitForExistence(timeout: 4.0) || openTripButton.waitForExistence(timeout: 4.0) {
-                let cardScreenshot = XCTAttachment(screenshot: app.screenshot())
-                cardScreenshot.name = "Human_Vehicle_Detail_Card"
-                cardScreenshot.lifetime = .keepAlways
-                add(cardScreenshot)
-
-                if openTripButton.exists {
-                    openTripButton.tap()
-                    Thread.sleep(forTimeInterval: 1.5)
-
-                    // Assert TripPage opened
-                    let tripPageView = app.descendants(matching: .any)["oba.trip_page.view"]
-                    XCTAssertTrue(tripPageView.waitForExistence(timeout: 5.0), "Tapping open trip must present TripPageView")
-
-                    let tripScreenshot = XCTAttachment(screenshot: app.screenshot())
-                    tripScreenshot.name = "Vehicle_Callout_Navigated_To_TripPage"
-                    tripScreenshot.lifetime = .keepAlways
-                    add(tripScreenshot)
-                }
-            }
+        let timelineStop = app.descendants(matching: .any)["oba.israel.timeline.stop.99171"]
+        if !timelineStop.waitForExistence(timeout: 6) {
+            let row = app.buttons.containing(.staticText, identifier: "71").firstMatch
+            let label = app.staticTexts["71"].firstMatch
+            let target = row.waitForExistence(timeout: 10) ? row : label
+            XCTAssertTrue(target.waitForExistence(timeout: 8), "Fixture route 71 must be selectable")
+            target.tap()
         }
-
+        XCTAssertTrue(timelineStop.waitForExistence(timeout: 15), "Route selection must show its actual ordered fixture stops")
+        let status = app.descendants(matching: .any)["oba.israel.selected_route.vehicles"]
+        XCTAssertTrue(status.waitForExistence(timeout: 15), "Selected route vehicle status must be visible")
+        let selected = NSPredicate(format: "identifier BEGINSWITH %@", "oba.map.ambient_vehicle.selected:mot:route:99007101:")
+        let wrong = NSPredicate(format: "identifier BEGINSWITH %@", "oba.map.ambient_vehicle.selected:mot:route:99007102:")
+        // MapKit may expose a container with the same accessibility identifier
+        // as its button. Count actual interactive targets, not their wrappers.
+        let markers = app.buttons.matching(selected)
+        let vehicle = markers.firstMatch
+        XCTAssertTrue(vehicle.waitForExistence(timeout: 20), "A deterministic live vehicle button must appear; absence is a failure")
+        XCTAssertEqual(markers.count, 1, "Duplicate stop samples must not duplicate the selected vehicle button")
+        XCTAssertEqual(Set(app.descendants(matching: .any).matching(selected)
+            .allElementsBoundByIndex.map(\.identifier)).count, 1,
+            "The map must expose exactly one distinct selected vehicle identity")
+        XCTAssertFalse(app.descendants(matching: .any).matching(wrong).firstMatch.exists,
+                       "Same-number different route must not appear on the selected route map")
+        XCTAssertTrue(vehicle.isHittable, "The actual map vehicle must be tappable")
+        vehicle.tap()
+        let open = app.buttons["oba.ambient_vehicle.open_trip_button"]
+        XCTAssertTrue(open.waitForExistence(timeout: 8), "Tapping the vehicle must show its detail card")
+        let card = XCTAttachment(screenshot: app.screenshot())
+        card.name = "Fixture_Selected_Route_Vehicle_Detail"
+        card.lifetime = .keepAlways
+        add(card)
+        open.tap()
+        let trip = app.descendants(matching: .any)["oba.trip_page.view"]
+        XCTAssertTrue(trip.waitForExistence(timeout: 15), "Open trip must navigate to the actual TripPageView")
+        XCTAssertFalse(app.staticTexts["1181 min"].exists)
+        XCTAssertFalse(app.staticTexts["1181 דק׳"].exists)
+        XCTAssertFalse(app.staticTexts["0:00"].exists, "Unknown fixture stop times must not turn into midnight")
+        let details = XCTAttachment(screenshot: app.screenshot())
+        details.name = "Fixture_Selected_Route_TripPage"
+        details.lifetime = .keepAlways
+        add(details)
         XCTAssertEqual(app.state, .runningForeground)
     }
 
@@ -358,7 +374,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func launchApp(useMapPanel: Bool, location: CLLocation) {
+    private func launchApp(useMapPanel: Bool, location: CLLocation, useRouteFixture: Bool = false) {
         XCUIDevice.shared.location = XCUILocation(location: location)
 
         app.launchArguments = [
@@ -372,6 +388,9 @@ final class IsraelTransitRepairUITests: XCTestCase {
         app.launchEnvironment["ISRAEL_MAP_STRESS_TEST"] = "1"
         app.launchEnvironment["ISRAEL_MAP_TEST_LAT"] = "\(location.coordinate.latitude)"
         app.launchEnvironment["ISRAEL_MAP_TEST_LON"] = "\(location.coordinate.longitude)"
+        if useRouteFixture {
+            app.launchEnvironment["ISRAEL_UI_ROUTE_FIXTURE"] = "1"
+        }
 
         addUIInterruptionMonitor(withDescription: "Location Permission") { alert in
             for label in ["Allow Once", "Allow While Using App", "Allow While Using the App", "Allow", "OK", "אישור", "אפשר בעת שימוש ביישום", "אפשר פעם אחת"] {
