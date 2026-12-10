@@ -98,9 +98,6 @@ struct MapPanelRootView: View {
     /// cleared after pushing so re-tapping the same pin pushes again.
     @State private var mapSelection: MapPinSelection?
 
-    /// Currently selected ambient vehicle for detailed human transit card.
-    @State private var selectedVehicle: AmbientLiveVehicle?
-
     /// Whether the map is zoomed in far enough to load and show stops. Mirrors the
     /// UIKit path's `requiredHeightToShowStops` gate so both surfaces suppress
     /// stops (and skip the stops request) at region-level zoom.
@@ -262,21 +259,6 @@ struct MapPanelRootView: View {
             }
             .floatingSheet(coordinator: coordinator) { route in
                 buildSheetContent(for: route)
-            }
-            .sheet(item: $selectedVehicle) { vehicle in
-                AmbientVehicleDetailCard(
-                    vehicle: vehicle,
-                    onOpenTrip: {
-                        selectedVehicle = nil
-                        if let convertible = vehicle.tripConvertible {
-                            coordinator.push(.tripDetails(convertible))
-                        }
-                    },
-                    onClose: {
-                        selectedVehicle = nil
-                    }
-                )
-                .presentationDetents([.medium, .fraction(0.4)])
             }
             .onAppear {
                 mapViewModel.start()
@@ -577,10 +559,16 @@ struct MapPanelRootView: View {
             tripPlannerDisplay.handleAnnotationSelection(identifier: identifier)
         case .vehicle(let vehicleID):
             if let vehicle = displayedIsraelVehicles.first(where: { $0.id == vehicleID }) {
-                selectedVehicle = vehicle
+                presentVehicleDetail(vehicle)
             }
         }
         mapSelection = nil
+    }
+
+    private func presentVehicleDetail(_ vehicle: AmbientLiveVehicle) {
+        let route = AppSheetRoute.ambientVehicleDetail(vehicle)
+        guard !coordinator.stackedRoutes.contains(route) else { return }
+        coordinator.push(route)
     }
 
     private func handleStackedRoutesChange() {
@@ -739,7 +727,15 @@ struct MapPanelRootView: View {
 
         ForEach(displayedIsraelVehicles) { vehicle in
             Annotation(vehicle.routeShortName, coordinate: vehicle.coordinate, anchor: .center) {
-                TripNearbyVehicleMarker(vehicle: vehicle)
+                Button {
+                    presentVehicleDetail(vehicle)
+                } label: {
+                    TripNearbyVehicleMarker(vehicle: vehicle)
+                        .accessibilityHidden(true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(vehicle.accessibilityDescription)
+                .accessibilityIdentifier("oba.map.ambient_vehicle.\(vehicle.id)")
             }
             .tag(MapPinSelection.vehicle(vehicle.id))
         }

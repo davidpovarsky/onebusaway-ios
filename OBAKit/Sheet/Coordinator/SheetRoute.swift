@@ -200,6 +200,7 @@ nonisolated enum AppSheetRoute: SheetRouteable {
     // The convertible, not just its trip ID: the trip page's view model fetches
     // with the vehicle and service date as well, which an ID can't supply.
     case tripDetails(TripConvertible)
+    case ambientVehicleDetail(AmbientLiveVehicle)
     case routePicker
     case currentTrip(route: Route)
     case transitAlert(alertID: String)
@@ -269,6 +270,8 @@ nonisolated extension AppSheetRoute {
             // Keyed on the trip alone, not on which model carried it, so a trip
             // reached from an arrival and from a vehicle has one identity.
             return "\(caseName)-\(convertible.tripID)"
+        case .ambientVehicleDetail(let vehicle):
+            return "\(caseName)-\(vehicle.id)"
         case .currentTrip(let route):
             return "\(caseName)-\(route.id)"
         case .transitAlert(let alertID):
@@ -311,7 +314,7 @@ nonisolated extension AppSheetRoute {
     /// Detail destinations prefer the stacked layer so the base sheet peeks beneath.
     var prefersStacking: Bool {
         switch self {
-        case .stopDetails, .tripPlanner, .tripDetails, .currentTrip, .transitAlert, .more, .nearbyAll,
+        case .stopDetails, .tripPlanner, .tripDetails, .ambientVehicleDetail, .currentTrip, .transitAlert, .more, .nearbyAll,
              .recentStopsAll, .bookmarksAll, .settings, .mapSettings, .rentalDetail, .rentalCluster,
              .onDemandService, .onDemandPicker, .searchResults, .mapItem, .routeStops, .nearbyStops:
             return true
@@ -414,6 +417,12 @@ nonisolated extension AppSheetRoute {
             // rung to stay in sync with OTPKit's collapsed state.
             return SheetDetentConfiguration(
                 detents: [.height(AppSheetRoute.tripPlannerTipHeight), .medium, .large],
+                initialDetent: .medium,
+                isDismissDisabled: false
+            )
+        case .ambientVehicleDetail:
+            return SheetDetentConfiguration(
+                detents: [.medium, .large],
                 initialDetent: .medium,
                 isDismissDisabled: false
             )
