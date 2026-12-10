@@ -112,7 +112,7 @@ struct TripCardView: View {
                 value: "Route %@ to %@",
                 comment: "VoiceOver label for the trip page's header card when the trip was reached without a stop, so there is no arrival time."
             )
-            return [String(format: fmt, routeShortName, headsign), provenance]
+            return [String(format: fmt, routeShortName, spokenHeadsign), provenance]
                 .compactMap { $0 }
                 .joined(separator: ", ")
         }
@@ -128,14 +128,14 @@ struct TripCardView: View {
             let fmt = OBALoc("stop_page.row.a11y_past_fmt", value: "Route %@ to %@, departed %d minutes ago, %@", comment: "VoiceOver label for a departure row that has already departed: route, headsign, minutes ago, status.")
             // localizedStringWithFormat: see StopPageAccessibilityCopy — the no-locale
             // overload makes Slavic `few`/`many` unreachable.
-            identity = String.localizedStringWithFormat(fmt, routeShortName, headsign, abs(departure.arrivalDepartureMinutes), status.accessibilityStatusDescription)
+            identity = String.localizedStringWithFormat(fmt, routeShortName, spokenHeadsign, abs(departure.arrivalDepartureMinutes), status.accessibilityStatusDescription)
         } else {
             let fmt = OBALoc(
                 "trip_page.card.a11y_fmt",
                 value: "Route %@ to %@, arrives in %d minutes, %@",
                 comment: "VoiceOver label for the trip page's header card: route, headsign, minutes until arrival, status."
             )
-            identity = String.localizedStringWithFormat(fmt, routeShortName, headsign, departure.arrivalDepartureMinutes, status.accessibilityStatusDescription)
+            identity = String.localizedStringWithFormat(fmt, routeShortName, spokenHeadsign, departure.arrivalDepartureMinutes, status.accessibilityStatusDescription)
         }
 
         return DepartureAccessibility.label(
@@ -156,10 +156,21 @@ struct TripCardView: View {
         )
     }
 
+    private var isIsraelDirection: Bool {
+        IsraelProviderBootstrap.isIsraelContext(routeID: departure?.routeID, stopID: departure?.stopID)
+    }
+
+    private var spokenHeadsign: String {
+        guard isIsraelDirection else { return headsign }
+        return IsraelRouteDirectionFormatter.format(
+            headsign: headsign, routeLongName: departure?.route?.longName
+        ).spokenDestination
+    }
+
     @ViewBuilder
     private var headsignText: some View {
-        if IsraelProviderBootstrap.isIsraelContext(routeID: nil, stopID: nil) {
-            IsraelRouteDirectionTitleView(headsign: headsign, lineLimit: 3)
+        if isIsraelDirection {
+            IsraelRouteDirectionTitleView(headsign: headsign, routeLongName: departure?.route?.longName, lineLimit: 3)
         } else {
             Text(headsign)
                 .font(.title3.weight(.bold))
