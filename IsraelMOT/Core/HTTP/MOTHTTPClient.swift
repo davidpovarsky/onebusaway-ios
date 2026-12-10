@@ -65,9 +65,11 @@ public actor MOTHTTPClient {
     public func execute(request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         var currentAttempt = 0
         while true {
+            try Task.checkCancellation()
             currentAttempt += 1
             do {
                 let (data, response) = try await session.data(for: request)
+                try Task.checkCancellation()
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw MOTHTTPError.invalidResponse(expected: "HTTPURLResponse", actual: nil)
                 }
@@ -81,11 +83,17 @@ public actor MOTHTTPClient {
 
                 // Check for Rate Limiting 429
                 if httpResponse.statusCode == 429 {
-                    let retryAfter = httpResponse.allHeaderFields["Retry-After"] as? String
-                    let seconds = retryAfter.flatMap(Int.init)
-                    if currentAttempt <= policy.maxRetryAttempts {
-                        let delay = seconds != nil ? TimeInterval(seconds!) : backoff.delay(forAttempt: currentAttempt)
-                        try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    let seconds = Self.retryAfterSeconds(
+                        httpResponse.value(forHTTPHeaderField: "Retry-After")
+                    )
+                    let budget = max(0, min(policy.timeoutInterval, backoff.maxDelay))
+                    // Never retry sooner than a valid server instruction. Return a
+                    // typed rate-limit result when the wait exceeds this request's budget.
+                    if currentAttempt <= policy.maxRetryAttempts,
+                       seconds.map({ TimeInterval($0) <= budget }) ?? true {
+                        let delay = seconds.map { TimeInterval($0) }
+                            ?? min(budget, backoff.delay(forAttempt: currentAttempt))
+                        try await Task.sleep(for: .seconds(delay))
                         continue
                     }
                     throw MOTHTTPError.rateLimited(retryAfterSeconds: seconds)
@@ -113,6 +121,9 @@ public actor MOTHTTPClient {
             } catch let error as MOTHTTPError {
                 throw error
             } catch {
+                if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                    throw CancellationError()
+                }
                 if currentAttempt <= policy.maxRetryAttempts {
                     let delay = backoff.delay(forAttempt: currentAttempt)
                     try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
@@ -121,6 +132,22 @@ public actor MOTHTTPClient {
                 throw MOTHTTPError.networkFailure(message: error.localizedDescription)
             }
         }
+    }
+
+    /// Parse Retry-After delta-seconds or the standard HTTP date, without
+    /// allowing invalid durations to reach the sleep API.
+    nonisolated static func retryAfterSeconds(_ raw: String?, now: Date = Date()) -> Int? {
+        guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty else { return nil }
+        if let seconds = Int(value) {
+            return seconds >= 0 ? seconds : nil
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        guard let date = formatter.date(from: value) else { return nil }
+        return Int(exactly: max(0, ceil(date.timeIntervalSince(now))))
     }
 
     private func decode<T: Decodable>(data: Data, as type: T.Type) throws -> T {
