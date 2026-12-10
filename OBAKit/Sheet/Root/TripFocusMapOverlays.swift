@@ -112,9 +112,8 @@ struct TripNearbyVehicleMarker: View {
                 .frame(width: Self.diameter / 2, height: Self.diameter / 2)
                 .foregroundStyle(.white)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(vehicle.accessibilityDescription)
-        .accessibilityIdentifier("oba.map.ambient_vehicle.\(vehicle.id)")
+        // The enclosing map Button is the sole accessible interaction target.
+        .accessibilityHidden(true)
     }
 }
 

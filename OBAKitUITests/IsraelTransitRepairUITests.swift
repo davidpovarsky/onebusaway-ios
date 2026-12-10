@@ -241,10 +241,15 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertTrue(status.waitForExistence(timeout: 15), "Selected route vehicle status must be visible")
         let selected = NSPredicate(format: "identifier BEGINSWITH %@", "oba.map.ambient_vehicle.selected:mot:route:99007101:")
         let wrong = NSPredicate(format: "identifier BEGINSWITH %@", "oba.map.ambient_vehicle.selected:mot:route:99007102:")
-        let markers = app.descendants(matching: .any).matching(selected)
+        // MapKit may expose a container with the same accessibility identifier
+        // as its button. Count actual interactive targets, not their wrappers.
+        let markers = app.buttons.matching(selected)
         let vehicle = markers.firstMatch
-        XCTAssertTrue(vehicle.waitForExistence(timeout: 20), "A deterministic live vehicle must appear; absence is a failure")
-        XCTAssertEqual(markers.count, 1, "Duplicate stop samples must not duplicate the selected vehicle")
+        XCTAssertTrue(vehicle.waitForExistence(timeout: 20), "A deterministic live vehicle button must appear; absence is a failure")
+        XCTAssertEqual(markers.count, 1, "Duplicate stop samples must not duplicate the selected vehicle button")
+        XCTAssertEqual(Set(app.descendants(matching: .any).matching(selected)
+            .allElementsBoundByIndex.map(\.identifier)).count, 1,
+            "The map must expose exactly one distinct selected vehicle identity")
         XCTAssertFalse(app.descendants(matching: .any).matching(wrong).firstMatch.exists,
                        "Same-number different route must not appear on the selected route map")
         XCTAssertTrue(vehicle.isHittable, "The actual map vehicle must be tappable")
