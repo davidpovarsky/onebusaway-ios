@@ -61,6 +61,7 @@ struct AmbientVehicleDetailCard: View {
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
                         .lineLimit(2)
+                        .accessibilityIdentifier("oba.ambient_vehicle.detail_sheet")
 
                     HStack(spacing: 8) {
                         if !vehicle.agencyName.isEmpty {
@@ -160,6 +161,6 @@ struct AmbientVehicleDetailCard: View {
         }
         .padding(20)
         .background(Color(uiColor: .systemBackground))
-        .accessibilityIdentifier("oba.ambient_vehicle.detail_sheet")
+        // The header identifies this sheet without overriding child button identifiers.
     }
 }
