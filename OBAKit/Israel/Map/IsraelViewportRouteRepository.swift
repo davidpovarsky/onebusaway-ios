@@ -32,6 +32,7 @@ public final class IsraelViewportRouteRepository: ObservableObject {
 
     // MARK: - Internal State
     private var currentEnvelope: MKMapRect?
+    private var pendingEnvelope: MKMapRect?
     private var lastFetchTime: Date?
     private var generation: Int = 0
     private var fetchTask: Task<Void, Never>?
@@ -55,18 +56,28 @@ public final class IsraelViewportRouteRepository: ObservableObject {
     ) {
         guard let apiService = apiService, !stops.isEmpty else { return }
 
-        // Check hysteresis: if visibleRect is fully inside currentEnvelope and data is not stale, retain snapshot
+        // An in-flight envelope is not a completed cache entry.
+        if let pendingEnvelope, isLoading, pendingEnvelope.contains(visibleRect) {
+            return
+        }
         if let currentEnv = currentEnvelope,
            let lastFetch = lastFetchTime,
            Date().timeIntervalSince(lastFetch) < cacheTTL,
            currentEnv.contains(visibleRect) {
-            // Viewport is well within our buffered envelope: retain all content without re-querying
+            // Returning to the accepted viewport cancels a fetch for another area.
+            if isLoading {
+                fetchTask?.cancel()
+                fetchTask = nil
+                pendingEnvelope = nil
+                generation += 1
+                activeVehicles = currentSnapshot?.vehicles ?? []
+                isLoading = false
+            }
             return
         }
 
-        // Expand query envelope with padding
         let paddedEnvelope = expand(rect: visibleRect, ratio: envelopePaddingRatio)
-        self.currentEnvelope = paddedEnvelope
+        self.pendingEnvelope = paddedEnvelope
 
         // Launch cancellable fetch generation
         fetchTask?.cancel()
@@ -78,6 +89,7 @@ public final class IsraelViewportRouteRepository: ObservableObject {
             guard let self = self else { return }
             await self.executeFetch(
                 envelope: paddedEnvelope,
+                visibleRect: visibleRect,
                 stops: stops,
                 apiService: apiService,
                 shapeCache: shapeCache,
@@ -88,6 +100,7 @@ public final class IsraelViewportRouteRepository: ObservableObject {
 
     private func executeFetch(
         envelope: MKMapRect,
+        visibleRect: MKMapRect,
         stops: [Stop],
         apiService: RESTAPIService,
         shapeCache: ShapeCache?,
@@ -106,23 +119,29 @@ public final class IsraelViewportRouteRepository: ObservableObject {
 
         let targetStops = Array(stopsInOrNearEnvelope.prefix(6))
         guard !targetStops.isEmpty else {
-            isLoading = false
+            if targetGen == generation {
+                pendingEnvelope = nil
+                activeVehicles = currentSnapshot?.vehicles ?? []
+                isLoading = false
+            }
             return
         }
 
         // Collect routes serving these stops
         var candidateRoutes: [Route] = []
         var seenRouteIDs = Set<RouteID>()
+        var freshRoutes: [RouteID: Route] = [:]
 
         for stop in targetStops {
             for route in (stop.routes ?? []) {
                 if seenRouteIDs.insert(route.id).inserted {
                     candidateRoutes.append(route)
-                    routeCache[route.id] = route
+                    freshRoutes[route.id] = route
                 }
             }
         }
 
+        let nearbyRouteCount = candidateRoutes.count
         // Fetch arrivals concurrently across target stops
         var freshVehicles: [AmbientLiveVehicle] = []
         await withTaskGroup(of: [ArrivalDeparture]?.self) { group in
@@ -146,7 +165,7 @@ public final class IsraelViewportRouteRepository: ObservableObject {
                 for dep in arrivals {
                     if let route = dep.route, seenRouteIDs.insert(route.id).inserted {
                         candidateRoutes.append(route)
-                        self.routeCache[route.id] = route
+                        freshRoutes[route.id] = route
                     }
 
                     guard let status = dep.tripStatus,
@@ -195,50 +214,116 @@ public final class IsraelViewportRouteRepository: ObservableObject {
 
         guard !Task.isCancelled, targetGen == self.generation else { return }
 
-        // In-place diff & merge: update existing vehicles, prune only stale ones
+        // A late or cancelled request must never mutate the shared route cache.
+        // Publish bounded vehicles before the slower shape fetches complete.
+        var nextVehicles = vehicleCache
         for v in freshVehicles {
-            vehicleCache[v.id] = v
-        }
-
-        // Prune vehicles older than stale threshold
-        let now = Date()
-        vehicleCache = vehicleCache.filter { _, v in
-            if let update = v.lastUpdateTime {
-                return now.timeIntervalSince(update) <= self.vehicleStaleThreshold
+            if let old = nextVehicles[v.id],
+               let oldDate = old.lastUpdateTime,
+               let newDate = v.lastUpdateTime, oldDate > newDate {
+                continue
             }
-            return false
+            nextVehicles[v.id] = v
         }
+        let retainedVehicles = Self.boundedVehicles(
+            Array(nextVehicles.values), viewport: visibleRect, now: Date(),
+            staleThreshold: vehicleStaleThreshold, limit: maxCachedVehicles
+        )
+        activeVehicles = retainedVehicles
 
-        self.activeVehicles = Array(vehicleCache.values.prefix(maxCachedVehicles))
+        // Keep already-visible geometry first, then consider newly discovered routes.
+        // Use a stable order for results from concurrent arrival requests.
+        let routeIDs = Self.boundedRouteIDs(
+            cachedPolylines: polylineCache,
+            candidateIDs: candidateRoutes.prefix(nearbyRouteCount).map(\.id)
+                + candidateRoutes.dropFirst(nearbyRouteCount).map(\.id).sorted(),
+            viewport: visibleRect, limit: maxCachedRoutes
+        )
+        let allowedIDs = Set(routeIDs)
+        var nextRoutes = routeCache
+        nextRoutes.merge(freshRoutes) { _, fresh in fresh }
+        nextRoutes = nextRoutes.filter { allowedIDs.contains($0.key) }
+        var nextPolylines = polylineCache.filter { allowedIDs.contains($0.key) }
 
-        // Progressively fetch polylines for candidate routes
-        if let shapeCache = shapeCache {
-            for route in candidateRoutes.prefix(maxCachedRoutes) {
-                guard !Task.isCancelled, targetGen == self.generation else { return }
-                if polylineCache[route.id] == nil {
-                    let rawID = route.id
+        if let shapeCache {
+            for routeID in routeIDs {
+                guard !Task.isCancelled, targetGen == generation else { return }
+                if nextPolylines[routeID] == nil {
+                    let rawID = routeID
                         .replacingOccurrences(of: "mot:route:", with: "")
                         .replacingOccurrences(of: "mot:shape:", with: "")
                     let shapeID = "mot:shape:\(rawID)"
                     if let coords = try? await shapeCache.coordinates(forShapeID: shapeID), !coords.isEmpty {
-                        polylineCache[route.id] = coords
+                        nextPolylines[routeID] = coords
                     }
                 }
             }
         }
 
-        guard !Task.isCancelled, targetGen == self.generation else { return }
+        guard !Task.isCancelled, targetGen == generation else { return }
 
-        self.activePolylines = polylineCache
-        self.lastFetchTime = Date()
-        self.isLoading = false
+        vehicleCache = Dictionary(uniqueKeysWithValues: retainedVehicles.map { ($0.id, $0) })
+        routeCache = nextRoutes
+        polylineCache = nextPolylines
+        activePolylines = nextPolylines
+        currentEnvelope = envelope
+        pendingEnvelope = nil
+        lastFetchTime = Date()
+        isLoading = false
 
-        self.currentSnapshot = IsraelViewportSnapshot(
+        currentSnapshot = IsraelViewportSnapshot(
             timestamp: Date(),
             queryEnvelope: envelope,
-            routes: Array(routeCache.values),
-            vehicles: self.activeVehicles
+            routes: routeIDs.compactMap { nextRoutes[$0] },
+            vehicles: retainedVehicles
         )
+    }
+
+    /// Retain visible route geometry before new candidates, with a deterministic cap.
+    /// Segment bounds also retain lines crossing the viewport without a vertex inside it.
+    static func boundedRouteIDs(
+        cachedPolylines: [RouteID: [CLLocationCoordinate2D]],
+        candidateIDs: [RouteID],
+        viewport: MKMapRect,
+        limit: Int
+    ) -> [RouteID] {
+        let visibleIDs = cachedPolylines.keys.filter { routeID in
+            let points = (cachedPolylines[routeID] ?? []).map(MKMapPoint.init)
+            if points.contains(where: { viewport.contains($0) }) { return true }
+            return zip(points, points.dropFirst()).contains { pair in
+                let (a, b) = pair
+                let bounds = MKMapRect(
+                    x: min(a.x, b.x), y: min(a.y, b.y),
+                    width: max(abs(a.x - b.x), 1),
+                    height: max(abs(a.y - b.y), 1)
+                )
+                return viewport.intersects(bounds)
+            }
+        }.sorted()
+        var seen = Set<RouteID>()
+        return Array((visibleIDs + candidateIDs).filter { seen.insert($0).inserted }
+            .prefix(max(0, limit)))
+    }
+
+    /// Bound the backing store, not just the visible array. Prefer viewport vehicles
+    /// and newer authentic timestamps, with stable identity as the final tie-breaker.
+    static func boundedVehicles(
+        _ vehicles: [AmbientLiveVehicle],
+        viewport: MKMapRect,
+        now: Date,
+        staleThreshold: TimeInterval,
+        limit: Int
+    ) -> [AmbientLiveVehicle] {
+        let ranked = vehicles.compactMap { vehicle -> (AmbientLiveVehicle, Date, Bool)? in
+            guard let update = vehicle.lastUpdateTime,
+                  abs(now.timeIntervalSince(update)) <= staleThreshold else { return nil }
+            return (vehicle, update, viewport.contains(MKMapPoint(vehicle.coordinate)))
+        }.sorted { lhs, rhs in
+            if lhs.2 != rhs.2 { return lhs.2 && !rhs.2 }
+            if lhs.1 != rhs.1 { return lhs.1 > rhs.1 }
+            return lhs.0.id < rhs.0.id
+        }
+        return ranked.prefix(max(0, limit)).map { $0.0 }
     }
 
     /// Clears all cached viewport data on explicit region switch.
@@ -247,6 +332,7 @@ public final class IsraelViewportRouteRepository: ObservableObject {
         fetchTask = nil
         generation += 1
         currentEnvelope = nil
+        pendingEnvelope = nil
         lastFetchTime = nil
         routeCache.removeAll()
         polylineCache.removeAll()
