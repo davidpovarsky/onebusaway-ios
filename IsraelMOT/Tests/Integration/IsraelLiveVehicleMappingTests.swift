@@ -6,6 +6,7 @@
 import Foundation
 import Testing
 import CoreLocation
+import SwiftUI
 @testable import OBAKit
 @testable import OBAKitCore
 
@@ -123,5 +124,136 @@ struct IsraelLiveVehicleMappingTests {
         #expect(last.isFirstStop == false)
         #expect(last.isLastStop == true)
         #expect(last.sequence == items.count)
+    }
+
+    @Test
+    @MainActor
+    func testSelectedFeedUsesExactRouteAndStableTripIdentity() throws {
+        let now = Date()
+        let stop = TransitStop(
+            code: MOTStopCode(5997), internalID: MOTStopInternalID(11622),
+            name: TransitMultiLanguageName(he: "תחנה", en: "Stop", ar: nil),
+            cityName: "ירושלים", location: CLLocationCoordinate2D(latitude: 31.79, longitude: 35.21)
+        )
+        func arrival(route: Int, trip: String, realTime: Bool, coordinate: CLLocationCoordinate2D?) -> TransitArrival {
+            TransitArrival(
+                routeID: MOTRouteID(route), lineName: "71", destination: "יעד",
+                scheduledTime: now.addingTimeInterval(300),
+                estimatedTime: realTime ? now.addingTimeInterval(300) : nil,
+                isRealTime: realTime, vehicleLocation: coordinate, staticTripId: trip
+            )
+        }
+        let coordinate = CLLocationCoordinate2D(latitude: 31.79, longitude: 35.21)
+        let payload = OBACompatibilityBridge.stopArrivalsResponse(stop: stop, arrivals: [
+            arrival(route: 101, trip: "a", realTime: true, coordinate: coordinate),
+            arrival(route: 102, trip: "b", realTime: true, coordinate: coordinate),
+            arrival(route: 101, trip: "scheduled", realTime: false, coordinate: nil),
+            arrival(route: 101, trip: "c", realTime: true, coordinate: coordinate)
+        ])
+        let data = try JSONSerialization.data(withJSONObject: payload)
+        let response = try JSONDecoder.RESTDecoder(regionIdentifier: 972).decode(RESTAPIResponse<StopArrivals>.self, from: data)
+        let arrivals = response.entry.arrivalsAndDepartures
+        let selected = IsraelRouteVehicleFeed.selectVehicles(
+            arrivals: arrivals + arrivals, routeID: "mot:route:101", routeShortName: "71", now: now
+        )
+        #expect(selected.count == 2)
+        #expect(selected.allSatisfy { $0.routeID == "mot:route:101" })
+        #expect(Set(selected.map(\.tripID)).count == 2)
+        #expect(selected.allSatisfy { $0.nextStopName == nil && $0.etaDate == nil })
+        let reverse = IsraelRouteVehicleFeed.selectVehicles(
+            arrivals: Array(arrivals.reversed()), routeID: "mot:route:101", routeShortName: "71", now: now
+        )
+        #expect(selected.map(\.id) == reverse.map(\.id))
+        let expired = IsraelRouteVehicleFeed.selectVehicles(
+            arrivals: arrivals, routeID: "mot:route:101", routeShortName: "71", now: now.addingTimeInterval(301)
+        )
+        #expect(expired.isEmpty)
+        let other = IsraelRouteVehicleFeed.selectVehicles(
+            arrivals: arrivals, routeID: "mot:route:102", routeShortName: "71", now: now
+        )
+        #expect(other.count == 1)
+        #expect(Set(other.map(\.id)).isDisjoint(with: Set(selected.map(\.id))))
+    }
+
+    @Test
+    @MainActor
+    func testSelectedSessionAwaitsRefreshAndRetainsFreshDataOnError() async throws {
+        let stops = try Fixtures.loadRESTAPIPayload(type: StopsForRoute.self, fileName: "stops_for_route_1_44.json")
+        let route = try #require(stops.route)
+        let vehicle = AmbientLiveVehicle(
+            id: "vehicle", coordinate: CLLocationCoordinate2D(latitude: 31.79, longitude: 35.21),
+            routeColor: .green, orientation: nil, routeType: .bus,
+            lastUpdateTime: Date(), routeID: route.id
+        )
+        var calls = 0
+        let session = IsraelSelectedRouteSession(route: route, stopsForRoute: stops, loadVehicles: {
+            calls += 1
+            if calls > 1 { throw URLError(.timedOut) }
+            return [vehicle]
+        })
+        await session.refreshVehicles()
+        #expect(session.vehicles.map(\.id) == ["vehicle"])
+        #expect(!session.isLoading)
+        let updated = try #require(session.lastUpdated)
+        await session.refreshVehicles()
+        #expect(session.lastError != nil)
+        #expect(session.lastUpdated == updated)
+        #expect(session.vehicles.map(\.id) == ["vehicle"])
+        #expect(!session.isLoading)
+    }
+
+    @Test
+    @MainActor
+    func testStoppedSessionRejectsLateRefreshCompletion() async throws {
+        let stops = try Fixtures.loadRESTAPIPayload(type: StopsForRoute.self, fileName: "stops_for_route_1_44.json")
+        let route = try #require(stops.route)
+        let vehicle = AmbientLiveVehicle(
+            id: "late", coordinate: CLLocationCoordinate2D(latitude: 31.79, longitude: 35.21),
+            routeColor: .green, orientation: nil, routeType: .bus, lastUpdateTime: Date()
+        )
+        // A controlled loader deliberately ignores cancellation, reproducing a late result.
+        let gate = SelectedRouteTestGate()
+        let session = IsraelSelectedRouteSession(route: route, loadVehicles: {
+            await gate.wait()
+            return [vehicle]
+        })
+        let request = Task { await session.refreshVehicles() }
+        for _ in 0..<1000 {
+            if gate.isWaiting { break }
+            await Task.yield()
+        }
+        guard gate.isWaiting else {
+            request.cancel()
+            gate.release()
+            Issue.record("Controlled refresh did not start")
+            return
+        }
+        #expect(session.isLoading)
+        session.stopPeriodicRefresh()
+        gate.release()
+        await request.value
+        #expect(session.vehicles.isEmpty)
+        #expect(session.lastUpdated == nil)
+        #expect(!session.isLoading)
+    }
+
+}
+
+
+@MainActor
+private final class SelectedRouteTestGate {
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var released = false
+    var isWaiting: Bool { continuation != nil }
+
+    func wait() async {
+        if released { return }
+        await withCheckedContinuation { continuation = $0 }
+    }
+
+    func release() {
+        released = true
+        continuation?.resume()
+        continuation = nil
     }
 }

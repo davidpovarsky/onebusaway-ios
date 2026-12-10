@@ -21,70 +21,101 @@ public final class IsraelSelectedRouteSession: ObservableObject {
     @Published public private(set) var lastUpdated: Date?
     @Published public private(set) var lastError: Error?
 
-    private let apiService: RESTAPIService?
-    private var refreshTask: Task<Void, Never>?
-    private var isAutoRefreshRunning: Bool = false
+    typealias VehicleLoader = @MainActor () async throws -> [AmbientLiveVehicle]
+    private let loadVehicles: VehicleLoader?
+    private var refreshTask: Task<[AmbientLiveVehicle], Error>?
+    private var periodicTask: Task<Void, Never>?
+    private var generation: UInt64 = 0
 
-    public init(
+    public convenience init(
         route: Route,
         stopsForRoute: StopsForRoute? = nil,
         apiService: RESTAPIService? = nil
     ) {
+        let loader: VehicleLoader?
+        if let apiService, let stops = stopsForRoute?.stops, !stops.isEmpty {
+            loader = {
+                try await IsraelRouteVehicleFeed.shared.fetchVehicles(
+                    routeID: route.id, routeShortName: route.shortName,
+                    stops: stops, apiService: apiService
+                )
+            }
+        } else {
+            loader = nil
+        }
+        self.init(route: route, stopsForRoute: stopsForRoute, loadVehicles: loader)
+    }
+
+    init(route: Route, stopsForRoute: StopsForRoute? = nil, loadVehicles: VehicleLoader?) {
         self.route = route
         self.stopsForRoute = stopsForRoute
-        self.apiService = apiService
+        self.loadVehicles = loadVehicles
     }
 
     deinit {
         refreshTask?.cancel()
+        periodicTask?.cancel()
     }
 
-    /// Triggers a fresh load of live vehicles for the selected route.
+    /// Await the actual refresh, so periodic refreshes cannot overlap and a
+    /// cancelled older request cannot publish after a route or generation changes.
     public func refreshVehicles() async {
-        guard let apiService = apiService,
-              let stops = stopsForRoute?.stops, !stops.isEmpty else {
-            return
-        }
-
+        guard let loadVehicles, !Task.isCancelled else { return }
         refreshTask?.cancel()
+        generation &+= 1
+        let targetGeneration = generation
         isLoading = true
-
-        let task = Task { [weak self] () -> [AmbientLiveVehicle]? in
-            guard let self = self else { return nil }
-            return await IsraelRouteVehicleFeed.shared.fetchVehicles(
-                routeID: self.route.id,
-                routeShortName: self.route.shortName,
-                stops: stops,
-                apiService: apiService
-            )
+        let task = Task { try await loadVehicles() }
+        refreshTask = task
+        defer {
+            if targetGeneration == generation {
+                refreshTask = nil
+                isLoading = false
+            }
         }
-        refreshTask = Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            if let result = await task.value, !Task.isCancelled {
-                self.vehicles = result
-                self.lastUpdated = Date()
-                self.isLoading = false
+        do {
+            let result = try await withTaskCancellationHandler(operation: {
+                try await task.value
+            }, onCancel: {
+                task.cancel()
+            })
+            guard !Task.isCancelled, !task.isCancelled, targetGeneration == generation else { return }
+            vehicles = result
+            lastUpdated = Date()
+            lastError = nil
+        } catch {
+            guard !Task.isCancelled, !task.isCancelled, targetGeneration == generation else { return }
+            if !(error is CancellationError) {
+                lastError = error
+                let now = Date()
+                vehicles = vehicles.filter { vehicle in
+                    guard let date = vehicle.lastUpdateTime else { return false }
+                    return abs(now.timeIntervalSince(date)) <= 300
+                }
             }
         }
     }
 
-    /// Starts a recurring periodic refresh (every 20 seconds) while the route is active on screen.
+    /// Refresh only while this route's sheet is in the owning stack.
     public func startPeriodicRefresh() {
-        guard !isAutoRefreshRunning else { return }
-        isAutoRefreshRunning = true
-
-        Task { @MainActor [weak self] in
-            while let self = self, self.isAutoRefreshRunning {
-                await self.refreshVehicles()
-                try? await Task.sleep(nanoseconds: 20_000_000_000) // 20s
+        guard periodicTask == nil, loadVehicles != nil else { return }
+        periodicTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard self != nil else { return }
+                await self?.refreshVehicles()
+                guard !Task.isCancelled else { return }
+                do { try await Task.sleep(for: .seconds(20)) }
+                catch { return }
             }
         }
     }
 
-    /// Stops periodic background refresh when the user navigates away from the route.
     public func stopPeriodicRefresh() {
-        isAutoRefreshRunning = false
+        generation &+= 1
+        periodicTask?.cancel()
+        periodicTask = nil
         refreshTask?.cancel()
         refreshTask = nil
+        isLoading = false
     }
 }
