@@ -72,8 +72,100 @@ private nonisolated final class MOTRouteSearchStubProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
+/// No network access: exercise the real stop-search adapter through URLSession
+/// against distinct, deterministic service and HTTP response fixtures.
+private nonisolated final class MOTStopSearchAcceptanceProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let url = request.url, url.host == "api.bus.gov.il" else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL)); return
+        }
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first { $0.name == "searchTerm" }?.value ?? ""
+        let status: Int
+        let body: String
+        if url.path.hasSuffix("/AutoComplete/SearchLocations") {
+            switch query {
+            case "ZZZTransitQAEmpty90876":
+                status = 200; body = #"{"success":true,"data":[]}"#
+            case "ZZZTransitQAMissing90876":
+                status = 200; body = #"{"success":true,"data":null}"#
+            case "ZZZTransitQAFalse90876":
+                status = 200; body = #"{"success":false,"message":"fixture service error","data":[]}"#
+            case "ZZZTransitQAMalformed90876":
+                status = 200; body = "not JSON"
+            case "ZZZTransitQAForbidden90876":
+                status = 403; body = #"{"message":"Forbidden"}"#
+            case "ZZZTransitQAUnavailable90876":
+                status = 503; body = #"{"message":"Unavailable"}"#
+            default:
+                status = 400; body = #"{"message":"Unexpected fixture query"}"#
+            }
+        } else {
+            // A numeric stop lookup outside the local catalogue must not
+            // swallow a service outage and fall through to autocomplete.
+            status = 503; body = #"{"message":"Unavailable"}"#
+        }
+        guard let response = HTTPURLResponse(url: url, statusCode: status,
+            httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse)); return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
 @Suite(.serialized)
 struct MOTCompatibilityDataLoaderTests {
+
+    private func stopSearchFixture(_ query: String) async throws -> [Stop] {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MOTStopSearchAcceptanceProtocol.self]
+        let client = MOTHTTPClient(session: URLSession(configuration: config),
+            policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: 0))
+        let loader = MOTCompatibilityDataLoader(client: client, fallbackLoader: TestMockDataLoader())
+        var components = try #require(URLComponents(string: "https://fixture.invalid/api/where/stops-for-location.json"))
+        components.queryItems = [URLQueryItem(name: "query", value: query)]
+        let url = try #require(components.url)
+        let (bytes, _) = try await loader.data(for: URLRequest(url: url))
+        return try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<[Stop]>.self, from: bytes).list
+    }
+
+    @Test
+    func testStopSearchGenuineEmptyIsNotAnError() async throws {
+        let stops = try await stopSearchFixture("ZZZTransitQAEmpty90876")
+        #expect(stops.isEmpty)
+    }
+
+    @Test(arguments: ["Missing", "False", "Malformed", "Forbidden", "Unavailable"])
+    func testStopSearchDoesNotHideFailedServerResponse(_ variant: String) async throws {
+        do {
+            _ = try await stopSearchFixture("ZZZTransitQA" + variant + "90876")
+            Issue.record("A failed or malformed search must not become an empty success")
+        } catch let error as MOTHTTPError {
+            switch (variant, error) {
+            case ("Missing", .invalidResponse), ("False", .serviceError),
+                 ("Malformed", .decodingError), ("Forbidden", .httpError(statusCode: 403, responseBody: _)),
+                 ("Unavailable", .serviceUnavailable(statusCode: 503, message: _)):
+                break
+            default: Issue.record("Incorrect error classification: \(error)")
+            }
+        }
+    }
+
+    @Test
+    func testUnknownNumericStopOutageIsNotAnEmptySearch() async throws {
+        do {
+            _ = try await stopSearchFixture("987654321")
+            Issue.record("A numeric lookup outage must remain an error")
+        } catch MOTHTTPError.serviceUnavailable(let code, _) {
+            #expect(code == 503)
+        }
+    }
 
     @Test
     func testNonInterceptedRequestPassesToFallback() async throws {
