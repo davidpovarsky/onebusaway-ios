@@ -66,6 +66,8 @@ public final class IsraelTripBackgroundTrackingCoordinator: NSObject, CLLocation
         tripID: String?,
         stopID: String?
     ) {
+        if isActive, currentTripID == tripID, currentStopID == stopID { return }
+        if isActive { stopActiveTripSession() }
         self.currentTripID = tripID
         self.currentStopID = stopID
         self.isActive = true
