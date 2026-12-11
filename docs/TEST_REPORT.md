@@ -27,6 +27,14 @@ The tests execute against real captured JSON payloads retrieved from the live MO
 - `search_locations_jerusalem.json`: Autocomplete suggestions for Jerusalem query.
 - `route_planning_success_fixture.json`: Synthetic fixture with basic walking and transit legs.
 
+To verify the recorded Golden Route 33285 pair locally, run this command from the repository root.
+
+```bash
+node IsraelMOT/Scripts/verify_golden_route.js
+```
+
+The command reads the two tracked fixtures, verifies their SHA-256 digests, and checks Line 31, the Hebrew headsign, and all 55 ordered stop identities. Its JSON output identifies the Git commit that last changed both captured payloads. Run the separate capture script only when deliberately collecting fresh fixtures.
+
 ---
 
 ## 3. Verified CI Run & Artifacts (Live Evidence)
