@@ -167,13 +167,22 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
                     return (data, response)
                 }
                 let targetURL = endpoints.stopFullDataURL(stopCode: code)
-                if let res: StopFullDataResponseDTOServiceResponse = try? await client.get(targetURL),
-                   let dto = res.data {
+                do {
+                    let res: StopFullDataResponseDTOServiceResponse = try await client.get(targetURL)
+                    guard res.success else {
+                        throw MOTHTTPError.serviceError(message: res.message ?? "MOT stop search was unsuccessful")
+                    }
+                    guard let dto = res.data else {
+                        throw MOTHTTPError.invalidResponse(expected: "stop data", actual: nil)
+                    }
                     let domainStop = MOTStopMapper.map(from: dto)
                     let envelope = OBACompatibilityBridge.stopsForLocationResponse(stops: [domainStop])
                     let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
                     let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
                     return (data, response)
+                } catch MOTHTTPError.httpError(statusCode: 404, responseBody: _) {
+                    // A real not-found can continue to autocomplete; outages,
+                    // denial, cancellation and malformed responses must not.
                 }
             }
 
@@ -188,14 +197,18 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
 
             // Fallback to remote location autocomplete
             let searchURL = endpoints.searchLocationsURL(query: q)
-            if let res: LocationAutoCompleteDTOServiceResponse = try? await client.get(searchURL),
-               let items = res.data {
-                let domainStops = items.compactMap { MOTStopMapper.map(from: $0) }
-                let envelope = OBACompatibilityBridge.stopsForLocationResponse(stops: domainStops)
-                let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
-                let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
-                return (data, response)
+            let res: LocationAutoCompleteDTOServiceResponse = try await client.get(searchURL)
+            guard res.success else {
+                throw MOTHTTPError.serviceError(message: res.message ?? "MOT location search was unsuccessful")
             }
+            guard let items = res.data else {
+                throw MOTHTTPError.invalidResponse(expected: "location search array", actual: nil)
+            }
+            let domainStops = items.compactMap { MOTStopMapper.map(from: $0) }
+            let envelope = OBACompatibilityBridge.stopsForLocationResponse(stops: domainStops)
+            let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
+            return (data, response)
         }
 
         // 2. Geographic coordinate search
@@ -246,7 +259,9 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
             guard res.success else {
                 throw MOTHTTPError.serviceError(message: res.message ?? "MOT nearby stops request was unsuccessful")
             }
-            let stopsDTO = res.data ?? []
+            guard let stopsDTO = res.data else {
+                throw MOTHTTPError.invalidResponse(expected: "nearby stops array", actual: nil)
+            }
             let domainStops = stopsDTO.map { MOTStopMapper.map(from: $0) }
             let envelope = OBACompatibilityBridge.stopsForLocationResponse(stops: domainStops)
             let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
