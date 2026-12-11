@@ -79,11 +79,9 @@ public final class IsraelActivityLifecycleService: ObservableObject {
             local.track(activity: activity, departure: departure)
         }
 
-        // Direct guarantee of background session start
-        let staticData = activity.attributes.staticData
-        let resolvedTripID = !staticData.tripID.isEmpty ? staticData.tripID : (departure?.tripID ?? "")
-        let resolvedStopID = !staticData.stopID.isEmpty ? staticData.stopID : (departure?.stopID ?? "")
-        trackingCoordinator?.startActiveTripSession(tripID: resolvedTripID, stopID: resolvedStopID)
+        // Registration callback is the single start path, preserving the
+        // refresh throttle and session lease on repeated Track actions.
+
     }
 
     /// Legacy bridge accessors for backwards compatibility with existing properties and tests.

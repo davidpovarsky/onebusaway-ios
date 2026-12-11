@@ -22,23 +22,36 @@ public final class IsraelWidgetArrivalsClient: Sendable {
         apiKey: String,
         appVersion: String,
         uuid: String,
-        minutesAfter: Int = 90
+        minutesAfter: Int = 90,
+        dataLoader: URLDataLoader = MOTCompatibilityDataLoader()
     ) async -> [UUID: [ArrivalDeparture]] {
         guard region.regionIdentifier == IsraelProviderBootstrap.israelRegionIdentifier else {
             return [:]
         }
 
-        // Use MOT compatibility loader to intercept OBA requests and map MOT real-time arrivals
-        let loader = MOTCompatibilityDataLoader()
+        let scoped = bookmarks.filter { bookmark in
+            guard bookmark.regionIdentifier == region.regionIdentifier else { return false }
+            // Accept canonical MOT IDs and the old numeric stop-code form,
+            // not an upstream OBA agency-prefixed stop from another provider.
+            let stopID = bookmark.stopID
+            guard stopID.hasPrefix("mot:stop:") || Int(stopID) != nil,
+                  MOTIdentityFormatter.parseStopCode(fromScopedID: stopID) != nil else { return false }
+            if let routeID = bookmark.routeID {
+                guard routeID.hasPrefix("mot:route:") || Int(routeID) != nil,
+                      MOTIdentityFormatter.parseRouteID(fromScopedID: routeID) != nil else { return false }
+            }
+            return true
+        }
+        guard !scoped.isEmpty else { return [:] }
         let service = RESTAPIService.standalone(
             region: region,
             apiKey: apiKey,
             appVersion: appVersion,
             uuid: uuid,
-            dataLoader: loader
+            dataLoader: dataLoader
         )
 
         let departuresLoader = BookmarkArrivalsLoader(minutesAfter: UInt(max(0, minutesAfter)))
-        return await departuresLoader.departuresByBookmark(for: bookmarks, using: service)
+        return await departuresLoader.departuresByBookmark(for: scoped, using: service)
     }
 }
