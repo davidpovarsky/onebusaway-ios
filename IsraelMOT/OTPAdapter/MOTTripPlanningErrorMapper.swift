@@ -23,7 +23,7 @@ nonisolated public enum MOTTripPlanningError: LocalizedError, Sendable {
             let ref = id != nil ? " (מזהה תמיכה: \(id!))" : ""
             return "שירות תכנון המסלול של משרד התחבורה חוסם כרגע פניות ישירות מהאפליקציה (חומת אש F5)\(ref)."
         case .unsupportedTravelMode(let mode):
-            return "אמצעי תחבורה זה אינו נתמך במערכת משרד התחבורה בישראל (\(mode))."
+            return "מצב תכנון זה אינו זמין כרגע באפליקציה עבור משרד התחבורה (\(mode))."
         case .serverError(let msg):
             return "שגיאה משרת התחבורה: \(msg)"
         case .noRoutesFound:
