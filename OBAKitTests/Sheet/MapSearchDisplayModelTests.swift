@@ -72,6 +72,41 @@ final class MapSearchDisplayModelTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func routeWithoutValidBoundsKeepsTheCameraAndCanRecover(emptyRect: Bool) throws {
+        let model = MapSearchDisplayModel()
+        let priorItem = makeMapItem()
+        model.show(mapItem: priorItem, animated: true, owner: .mapItem(priorItem))
+        #expect(model.cameraTarget != nil)
+        let emptyRoute = try RouteStopsUIKitFixtures.decode(
+            RouteStopsUIKitFixtures.responseData(empty: true)
+        )
+        if emptyRect {
+            emptyRoute.mapRect = MKMapRect(x: 100, y: 100, width: 0, height: 0)
+        } else {
+            #expect(emptyRoute.mapRect.isNull)
+        }
+
+        model.show(stopsForRoute: emptyRoute, owner: .routeStops(emptyRoute))
+
+        #expect(model.cameraTarget == nil, "Neither invalid bounds nor the prior pending target may move the map")
+        #expect(model.owner == .routeStops(emptyRoute))
+        #expect(model.suppressesAmbientStops)
+        guard case .route(let display) = model.display else {
+            Issue.record("The route must keep its presentation even without geometry")
+            return
+        }
+        #expect(display.stops.isEmpty)
+
+        let validRoute = try loadStopsForRoute()
+        model.show(stopsForRoute: validRoute, owner: .routeStops(validRoute))
+        guard case .rect(let rect) = try #require(model.cameraTarget) else {
+            Issue.record("A subsequent route with geometry should frame normally")
+            return
+        }
+        #expect(!rect.isNull && !rect.isEmpty)
+    }
+
     /// The camera target is one-shot: the view applies it and consumes it, so an
     /// unrelated body evaluation later can't yank the map back.
     @Test func `Consuming the camera target clears it without clearing the display`() {

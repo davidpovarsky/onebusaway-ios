@@ -230,6 +230,9 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
 
     private var debounceTask: Task<Void, Never>?
     private var repositoryObservation: AnyCancellable?
+    private var selectedRouteObservation: AnyCancellable?
+    private(set) var selectedRouteSession: IsraelSelectedRouteSession?
+    private(set) var selectedRouteID: Route.ID?
     private var isActive = false
     private var hasVisibleViewport = false
 
@@ -257,6 +260,48 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
         )
     }
 
+    /// UIKit's searched route owns this scope until the search is cancelled.
+    /// `routeID` also suppresses ambient content for an unresolved route payload.
+    func setSelectedRouteSession(_ session: IsraelSelectedRouteSession?, routeID: Route.ID? = nil) {
+        let scope = session?.route.id ?? routeID
+        guard selectedRouteSession !== session || selectedRouteID != scope else { return }
+        selectedRouteObservation?.cancel()
+        selectedRouteObservation = nil
+        selectedRouteSession?.stopPeriodicRefresh()
+        selectedRouteSession = session
+        selectedRouteID = scope
+        debounceTask?.cancel()
+        removeAllContent(resetRepository: false)
+        guard isActive else { return }
+        if scope != nil {
+            observeSelectedRoute()
+        } else if hasVisibleViewport {
+            applyRepositorySnapshot()
+            if let rect = mapRegionManager?.lastVisibleMapRect {
+                viewportDidChange(rect)
+            }
+        }
+    }
+
+    private func observeSelectedRoute() {
+        guard isActive, let session = selectedRouteSession,
+              selectedRouteObservation == nil else { return }
+        selectedRouteObservation = session.$vehicles.sink { [weak self, weak session] vehicles in
+            guard let self, let session, self.isActive,
+                  self.selectedRouteSession === session,
+                  self.selectedRouteID == session.route.id else { return }
+            // Use the emitted value: @Published sends before assigning the property.
+            let now = Date()
+            let selected = vehicles.filter { vehicle in
+                guard vehicle.routeID == session.route.id, let updated = vehicle.lastUpdateTime else { return false }
+                return abs(now.timeIntervalSince(updated)) <= 300
+            }
+            self.applyVehicleAnnotations(selected)
+            self.onContentDidChange?()
+        }
+        session.startPeriodicRefresh()
+    }
+
     // MARK: - MapLayer Protocol
 
     func activate() {
@@ -273,6 +318,7 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
                     self.applyRepositorySnapshot()
                 }
         }
+        observeSelectedRoute()
         if let rect = mapRegionManager?.lastVisibleMapRect {
             viewportDidChange(rect)
         }
@@ -283,6 +329,9 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
         hasVisibleViewport = false
         repositoryObservation?.cancel()
         repositoryObservation = nil
+        selectedRouteObservation?.cancel()
+        selectedRouteObservation = nil
+        selectedRouteSession?.stopPeriodicRefresh()
         debounceTask?.cancel()
         debounceTask = nil
         removeAllContent()
@@ -291,12 +340,20 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
     func viewportDidChange(_ mapRect: MKMapRect?) {
         debounceTask?.cancel()
         guard isActive else { return }
-        guard let mapRect = mapRect, application.currentRegion?.regionIdentifier == 972 else {
+        guard application.currentRegion?.regionIdentifier == 972 else {
             hasVisibleViewport = false
+            setSelectedRouteSession(nil)
             removeAllContent()
             return
         }
-        hasVisibleViewport = true
+        hasVisibleViewport = mapRect != nil
+        // A selected route owns its vehicles even outside the ambient zoom window.
+        // Missing GPS must not reveal unrelated viewport vehicles.
+        guard selectedRouteID == nil else { return }
+        guard let mapRect else {
+            removeAllContent()
+            return
+        }
 
         debounceTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 300_000_000) // 300ms settle debounce
@@ -416,7 +473,7 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
     // MARK: - Private Loading
 
     private func refreshNearbyRoutes(for mapRect: MKMapRect) {
-        guard isActive, hasVisibleViewport,
+        guard isActive, hasVisibleViewport, selectedRouteID == nil,
               let manager = mapRegionManager, !manager.stops.isEmpty else { return }
         IsraelViewportRouteRepository.shared.updateViewport(
             visibleRect: mapRect,
@@ -429,12 +486,8 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
         applyRepositorySnapshot()
     }
 
-    private func applyRepositorySnapshot() {
-        let repo = IsraelViewportRouteRepository.shared
-        let vehicles = repo.activeVehicles
-        self.ambientVehicles = vehicles
-        self.viewportRoutes = repo.currentSnapshot?.routes ?? []
-
+    private func applyVehicleAnnotations(_ vehicles: [AmbientLiveVehicle]) {
+        ambientVehicles = vehicles
         // In-place diff annotations
         let incomingIDs = Set(vehicles.map(\.id))
         let toRemove = vehicleAnnotations.filter { !incomingIDs.contains($0.id) }
@@ -476,6 +529,13 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
         if !toAdd.isEmpty {
             mapView.addAnnotations(toAdd)
         }
+    }
+
+    private func applyRepositorySnapshot() {
+        guard isActive, selectedRouteID == nil else { return }
+        let repo = IsraelViewportRouteRepository.shared
+        applyVehicleAnnotations(repo.activeVehicles)
+        viewportRoutes = repo.currentSnapshot?.routes ?? []
 
         // In-place diff polylines
         let polylines = repo.activePolylines
@@ -534,8 +594,8 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
         self.onContentDidChange?()
     }
 
-    private func removeAllContent() {
-        IsraelViewportRouteRepository.shared.reset()
+    private func removeAllContent(resetRepository: Bool = true) {
+        if resetRepository { IsraelViewportRouteRepository.shared.reset() }
         mapView.removeOverlays(overlays)
         mapView.removeAnnotations(arrowAnnotations)
         mapView.removeAnnotations(vehicleAnnotations)

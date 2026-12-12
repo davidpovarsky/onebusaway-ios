@@ -45,8 +45,8 @@ class RouteStopsViewController: VisualEffectViewController,
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        titleView.titleLabel.text = stopsForRoute.route.shortName
-        titleView.subtitleLabel.text = stopsForRoute.route.longName ?? stopsForRoute.route.agency.name
+        titleView.titleLabel.text = stopsForRoute.route?.shortName
+        titleView.subtitleLabel.text = stopsForRoute.route?.longName ?? stopsForRoute.route?.agency?.name
         titleView.closeButton.addTarget(self, action: #selector(close), for: .touchUpInside)
 
         listView.obaDataSource = self
@@ -64,7 +64,9 @@ class RouteStopsViewController: VisualEffectViewController,
     }
 
     func items(for listView: OBAListView) -> [OBAListViewSection] {
-        let rows = stopsForRoute.stops!.map { stop -> OBAListRowView.SubtitleViewModel in
+        guard RouteStopsPresentation(stopsForRoute: stopsForRoute) == .loaded,
+              let stops = stopsForRoute.stops else { return [] }
+        let rows = stops.map { stop -> OBAListRowView.SubtitleViewModel in
             let title = stop.name
             let subtitle = Formatters.adjectiveFormOfCardinalDirection(stop.direction) ?? ""
             let stopID = stop.id
@@ -75,5 +77,10 @@ class RouteStopsViewController: VisualEffectViewController,
         }
 
         return [OBAListViewSection(id: "stops", contents: rows)]
+    }
+
+    func emptyData(for listView: OBAListView) -> OBAListView.EmptyData? {
+        guard let title = RouteStopsPresentation(stopsForRoute: stopsForRoute).emptyTitle else { return nil }
+        return .standard(.init(title: title, body: nil))
     }
 }

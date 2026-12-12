@@ -41,6 +41,14 @@ public class StopsForRoute: NSObject, Identifiable, Decodable, HasReferences {
     let stopIDs: [String]
     public private(set) var stops: [Stop]!
 
+    /// Missing or partially resolved references must not be displayed as an empty
+    /// successful route. An actual empty stop ID list is complete once its route
+    /// reference has been resolved.
+    public var hasCompleteStopReferences: Bool {
+        guard route != nil, let stops else { return false }
+        return stops.map(\.id) == stopIDs
+    }
+
     public private(set) var regionIdentifier: Int?
 
     public let stopGroupings: [StopGrouping]
@@ -64,7 +72,7 @@ public class StopsForRoute: NSObject, Identifiable, Decodable, HasReferences {
     // MARK: - HasReferences
 
     public func loadReferences(_ references: References, regionIdentifier: Int?) {
-        route = references.routeWithID(routeID)!
+        route = references.routeWithID(routeID)
         stops = references.stopsWithIDs(stopIDs)
         stopGroupings.loadReferences(references, regionIdentifier: regionIdentifier)
         self.regionIdentifier = regionIdentifier

@@ -11,6 +11,41 @@ import SwiftUI
 import MapKit
 import OBAKitCore
 
+/// A decoded payload without its references is unavailable, not a successful
+/// response containing zero stops. Both map surfaces use this distinction.
+enum RouteStopsPresentation: Equatable {
+    case unavailable
+    case empty
+    case loaded
+
+    init(stopsForRoute: StopsForRoute) {
+        guard stopsForRoute.hasCompleteStopReferences, let stops = stopsForRoute.stops else {
+            self = .unavailable
+            return
+        }
+        self = stops.isEmpty ? .empty : .loaded
+    }
+
+    var emptyTitle: String? {
+        switch self {
+        case .unavailable:
+            return OBALoc(
+                "route_stops_sheet.unavailable.title",
+                value: "Unable to load stops for this route.",
+                comment: "Error shown when a route's stop references are unavailable."
+            )
+        case .empty:
+            return OBALoc(
+                "route_stops_sheet.empty.title",
+                value: "No stops",
+                comment: "Title shown when a successfully loaded route has no stops."
+            )
+        case .loaded:
+            return nil
+        }
+    }
+}
+
 /// One row of the route-stops list. A plain value so the mapping — including the
 /// direction formatting and the unresolved-stops case — is testable without a view.
 struct RouteStopsRow: Identifiable {
@@ -53,6 +88,7 @@ struct RouteStopsSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     private var rows: [RouteStopsRow] { RouteStopsRow.rows(from: stopsForRoute) }
+    var presentation: RouteStopsPresentation { RouteStopsPresentation(stopsForRoute: stopsForRoute) }
 
     var body: some View {
         NavigationStack {
@@ -80,19 +116,8 @@ struct RouteStopsSheetView: View {
 
     @ViewBuilder
     private var content: some View {
-        if rows.isEmpty {
-            // `RouteStopsRow.rows(from:)` yields nothing for an unresolved payload.
-            // Say so, rather than showing a blank list the user can only read as a
-            // broken screen — the same treatment `SearchResultsSheetView` gives its
-            // empty case.
-            EmptyStateView(
-                title: OBALoc(
-                    "route_stops_sheet.empty.title",
-                    value: "No stops",
-                    comment: "Title shown when a route's stop list could not be loaded or is empty."
-                ),
-                systemImage: AppSymbol.error
-            )
+        if let title = presentation.emptyTitle {
+            EmptyStateView(title: title, systemImage: AppSymbol.error)
         } else if IsraelProviderBootstrap.isIsraelContext(routeID: stopsForRoute.route?.id) {
             IsraelRouteStopsTimelineView(
                 stopsForRoute: stopsForRoute,
@@ -134,6 +159,6 @@ struct RouteStopsSheetView: View {
 
     private var routeSubtitle: String? {
         guard let route = stopsForRoute.route else { return nil }
-        return route.longName ?? route.agency.name
+        return route.longName ?? route.agency?.name
     }
 }

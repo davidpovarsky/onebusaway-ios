@@ -145,12 +145,19 @@ final class MapSearchDisplayModel: ObservableObject {
             color: color,
             mapRect: stopsForRoute.mapRect
         ))
+        let bounds = stopsForRoute.mapRect
+        guard !bounds.isNull, !bounds.isEmpty else {
+            // A valid empty route (or absent geometry) keeps the current camera.
+            // Also discard a previous result's pending, unconsumed camera target.
+            cameraTarget = nil
+            return
+        }
         // Expand the bounding rect so the route isn't flush against the screen
         // edges, with extra room at the bottom for the sheet — the SwiftUI
         // equivalent of the UIKit path's `mapRectThatFits(edgePadding:)`.
-        cameraTarget = .rect(stopsForRoute.mapRect.insetBy(
-            dx: -stopsForRoute.mapRect.size.width * 0.15,
-            dy: -stopsForRoute.mapRect.size.height * 0.30
+        cameraTarget = .rect(bounds.insetBy(
+            dx: -bounds.size.width * 0.15,
+            dy: -bounds.size.height * 0.30
         ))
     }
 

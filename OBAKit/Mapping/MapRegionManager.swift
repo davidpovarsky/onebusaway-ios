@@ -282,6 +282,8 @@ public class MapRegionManager: NSObject,
         application.regionsService.removeDelegate(self)
         regionChangeRequestTimer?.invalidate()
         pendingStopsRequestTask?.cancel()
+        routeSearchTask?.cancel()
+        selectedIsraelRouteSession?.stopPeriodicRefresh()
 
         // Cancel all ongoing geocoding operations
         for geocoder in activeGeocoders.values {
@@ -413,6 +415,9 @@ public class MapRegionManager: NSObject,
             Self.mapLayerDefaultsKey(id: layer.id): layer.isEnabledByDefault
         ])
         mapLayers.append(layer)
+        if let israelLayer = layer as? IsraelNearbyRoutesMapLayer {
+            israelLayer.setSelectedRouteSession(selectedIsraelRouteSession, routeID: selectedIsraelRouteID)
+        }
 
         if isMapLayerEnabled(id: layer.id) {
             layer.activate()
@@ -828,8 +833,44 @@ public class MapRegionManager: NSObject,
         return true
     }
 
+    private var routeSearchTask: Task<Void, Never>?
+    private var routeSearchGeneration: UInt64 = 0
+    private var searchRouteOverlays: [MKPolyline] = []
+    private(set) var selectedIsraelRouteSession: IsraelSelectedRouteSession?
+    private var selectedIsraelRouteID: Route.ID?
+    var hasSelectedIsraelRoute: Bool { selectedIsraelRouteID != nil }
+
+    private func updateSelectedIsraelRoute(for result: Any?) {
+        selectedIsraelRouteSession?.stopPeriodicRefresh()
+        selectedIsraelRouteSession = nil
+        selectedIsraelRouteID = nil
+        if application.currentRegion?.regionIdentifier == 972 {
+            if let stopsForRoute = result as? StopsForRoute, stopsForRoute.id.hasPrefix("mot:route:") {
+                selectedIsraelRouteID = stopsForRoute.id
+                if stopsForRoute.hasCompleteStopReferences, let route = stopsForRoute.route {
+                    selectedIsraelRouteSession = IsraelSelectedRouteSession(
+                        route: route, stopsForRoute: stopsForRoute, apiService: application.apiService
+                    )
+                }
+            } else if let route = result as? Route, route.id.hasPrefix("mot:route:") {
+                selectedIsraelRouteID = route.id
+                // Suppress the ambient feed while the selected route's stops load.
+                selectedIsraelRouteSession = IsraelSelectedRouteSession(route: route)
+            }
+        }
+        (mapLayer(id: IsraelNearbyRoutesMapLayer.layerID) as? IsraelNearbyRoutesMapLayer)?
+            .setSelectedRouteSession(selectedIsraelRouteSession, routeID: selectedIsraelRouteID)
+    }
+
     public var searchResponse: SearchResponse? {
         didSet {
+            routeSearchGeneration &+= 1
+            routeSearchTask?.cancel()
+            routeSearchTask = nil
+            mapView.removeOverlays(searchRouteOverlays)
+            searchRouteOverlays.removeAll()
+            let result = searchResponse?.results.count == 1 ? searchResponse?.results.first : nil
+            updateSelectedIsraelRoute(for: result)
             guard let searchResponse = searchResponse else {
                 return
             }
@@ -885,9 +926,15 @@ public class MapRegionManager: NSObject,
         mapView.removeAllAnnotations()
         notifyMapLayersAnnotationsCleared()
 
-        mapView.addOverlays(stopsForRoute.polylines)
-        mapView.addAnnotations(stopsForRoute.stops)
+        guard RouteStopsPresentation(stopsForRoute: stopsForRoute) != .unavailable,
+              let stops = stopsForRoute.stops else { return }
+        searchRouteOverlays = stopsForRoute.polylines
+        mapView.addOverlays(searchRouteOverlays)
+        mapView.addAnnotations(stops)
 
+        // A valid empty route or a route without geometry has no bounding rect.
+        // Keep the camera rather than passing MapKit a null rectangle.
+        guard !stopsForRoute.mapRect.isNull, !stopsForRoute.mapRect.isEmpty else { return }
         let inset: CGFloat = 40.0
         mapView.visibleMapRect = self.mapView.mapRectThatFits(stopsForRoute.mapRect, edgePadding: UIEdgeInsets(top: inset, left: inset, bottom: 200, right: inset))
     }
@@ -907,23 +954,22 @@ public class MapRegionManager: NSObject,
     // MARK: - Search/Route
 
     func _loadSearchResponse(_ searchResponse: SearchResponse, route: Route) async {
-        guard let apiService = application.apiService else {
-            return
-        }
-
+        guard !Task.isCancelled, let apiService = application.apiService else { return }
+        let generation = routeSearchGeneration
         do {
             let response = try await apiService.getStopsForRoute(routeID: route.id)
-            await MainActor.run {
-                self.searchResponse = SearchResponse(response: searchResponse, substituteResult: response.entry)
-            }
+            guard !Task.isCancelled, generation == routeSearchGeneration else { return }
+            self.searchResponse = SearchResponse(response: searchResponse, substituteResult: response.entry)
         } catch {
+            guard !Task.isCancelled, generation == routeSearchGeneration else { return }
             await self.application.displayError(error)
         }
     }
 
     func loadSearchResponse(_ searchResponse: SearchResponse, route: Route) {
-        Task {
-            await _loadSearchResponse(searchResponse, route: route)
+        routeSearchTask?.cancel()
+        routeSearchTask = Task { [weak self] in
+            await self?._loadSearchResponse(searchResponse, route: route)
         }
     }
 
@@ -1268,6 +1314,9 @@ public class MapRegionManager: NSObject,
     }
 
     public func regionsService(_ service: RegionsService, updatedRegion region: Region) {
+        if region.regionIdentifier != 972, selectedIsraelRouteID != nil {
+            searchResponse = nil
+        }
         mapView.setVisibleMapRect(region.serviceRect, animated: true)
     }
 

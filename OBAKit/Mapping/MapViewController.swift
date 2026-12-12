@@ -801,6 +801,9 @@ class MapViewController: UIViewController,
             self?.wireTripFocus(for: tripPage)
         }
 
+        // A stop sheet replaces the route panel in UIKit. Its route feed no
+        // longer has a visible owner once that panel is removed.
+        cancelSelectedRouteForPanelReplacement()
         // Only one sheet at a time: clear whatever else is occupying this space first.
         dismissExistingMapItemController()
         semiModalPanel?.removePanelFromParent(animated: false)
@@ -1108,7 +1111,16 @@ class MapViewController: UIViewController,
         }
     }
 
+    private func cancelSelectedRouteForPanelReplacement() {
+        guard semiModalPanel?.contentViewController is RouteStopsViewController,
+              mapRegionManager.hasSelectedIsraelRoute else { return }
+        mapRegionManager.cancelSearch()
+    }
+
     private func showSemiModalPanel(childController: UIViewController) {
+        if !(childController is RouteStopsViewController) {
+            cancelSelectedRouteForPanelReplacement()
+        }
         dismissStopSheetForReplacement()
         semiModalPanel?.removePanelFromParent(animated: false)
 
