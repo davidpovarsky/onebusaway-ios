@@ -82,6 +82,7 @@ jobs:
             -only-testing:OBAKitTests/MOTHTTPClientTests \
             -only-testing:OBAKitTests/MOTCompatibilityDataLoaderTests \
             -only-testing:OBAKitTests/MOTTripPlanningTests \
+            -only-testing:OBAKitTests/RoutePickerViewModelTests \
             -only-testing:OBAKitTests/MOTGetRoutesEncodingTests \
             -only-testing:OBAKitTests/MOTFlexiblePolylineTests \
             -only-testing:OBAKitTests/MOTLocationWeatherTests \
