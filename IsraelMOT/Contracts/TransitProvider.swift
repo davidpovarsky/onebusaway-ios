@@ -265,15 +265,21 @@ public final class TransitProviderSelectionStore: ObservableObject {
     nonisolated public static let userDefaultsKey = "org.onebusaway.israel.selected_provider"
 
     nonisolated public static func currentProviderID(in defaults: UserDefaults = .standard) -> TransitProviderID {
-        if let savedRaw = defaults.string(forKey: userDefaultsKey) {
-            return TransitProviderID(savedRaw)
+        guard let savedRaw = defaults.string(forKey: userDefaultsKey),
+              let descriptor = TransitProviderRegistry.shared.provider(for: TransitProviderID(savedRaw)),
+              descriptor.isAvailable else {
+            // Old or unavailable preferences must resolve exactly as the settings
+            // store does. Leave the stored value intact; this is a read policy.
+            return .israelMOT
         }
-        return .israelMOT
+        return descriptor.id
     }
+
+    private let selectionDefaults: UserDefaults
 
     @Published public private(set) var activeProviderID: TransitProviderID {
         didSet {
-            UserDefaults.standard.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
+            selectionDefaults.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
             if let config = Bundle.main.object(forInfoDictionaryKey: "OBAKitConfig") as? [String: Any],
                let group = config["AppGroup"] as? String {
                 UserDefaults(suiteName: group)?.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
@@ -284,20 +290,12 @@ public final class TransitProviderSelectionStore: ObservableObject {
 
     @Published public private(set) var activeDescriptor: TransitProviderDescriptor
 
-    private init() {
+    init(userDefaults: UserDefaults = .standard) {
+        selectionDefaults = userDefaults
         let registry = TransitProviderRegistry.shared
-        if let savedRaw = UserDefaults.standard.string(forKey: Self.userDefaultsKey) {
-            let savedID = TransitProviderID(savedRaw)
-            if let desc = registry.provider(for: savedID), desc.isAvailable {
-                self.activeProviderID = savedID
-                self.activeDescriptor = desc
-                return
-            }
-        }
-
-        // Default to Israel MOT
-        self.activeProviderID = .israelMOT
-        self.activeDescriptor = registry.provider(for: .israelMOT)!
+        let resolvedID = Self.currentProviderID(in: userDefaults)
+        activeProviderID = resolvedID
+        activeDescriptor = registry.provider(for: resolvedID)!
     }
 
     /// Publish the effective, validated selection to the widget on app launch,

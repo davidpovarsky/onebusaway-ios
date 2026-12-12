@@ -77,6 +77,35 @@ struct TransitProviderRegistryTests {
         #expect(TransitProviderSelectionStore.currentProviderID() == .israelMOT)
     }
 
+    @MainActor
+    @Test(arguments: [nil, "retired-provider", "bus-nearby", "israel-mot", "onebusaway-native"] as [String?])
+    func testPersistedProviderResolutionAgreesWithSettingsAndWidget(savedRaw: String?) throws {
+        let appSuite = "TransitProviderRegistryTests.app.\(UUID().uuidString)"
+        let widgetSuite = "TransitProviderRegistryTests.widget.\(UUID().uuidString)"
+        let appDefaults = try #require(UserDefaults(suiteName: appSuite))
+        let widgetDefaults = try #require(UserDefaults(suiteName: widgetSuite))
+        defer {
+            appDefaults.removePersistentDomain(forName: appSuite)
+            widgetDefaults.removePersistentDomain(forName: widgetSuite)
+        }
+        if let savedRaw {
+            appDefaults.set(savedRaw, forKey: TransitProviderSelectionStore.userDefaultsKey)
+        }
+
+        let expected: TransitProviderID = savedRaw == "onebusaway-native" ? .oneBusAwayNative : .israelMOT
+        let store = TransitProviderSelectionStore(userDefaults: appDefaults)
+        #expect(TransitProviderSelectionStore.currentProviderID(in: appDefaults) == expected)
+        #expect(store.activeProviderID == expected)
+        #expect(store.activeDescriptor.id == expected)
+        #expect(store.activeDescriptor.isAvailable)
+
+        store.publishWidgetSelection(to: widgetDefaults)
+        #expect(TransitProviderSelectionStore.currentProviderID(in: widgetDefaults) == expected)
+        #expect(widgetDefaults.string(forKey: TransitProviderSelectionStore.userDefaultsKey) == expected.rawValue)
+        #expect(appDefaults.string(forKey: TransitProviderSelectionStore.userDefaultsKey) == savedRaw,
+                "Resolving an invalid saved value must not erase or rewrite the user's preference")
+    }
+
     @Test
     func testCapabilityStatusInspection() {
         let motCaps = TransitProviderCapabilities.israelMOT
