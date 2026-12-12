@@ -17,15 +17,18 @@ import OTPKit
 nonisolated public final class MOTTripPlanningAPIService: Sendable {
     private let client: MOTHTTPClient
     private let endpoints: MOTEndpoints
+    private let optionsProvider: @Sendable () async -> MOTPlannerOptions
     public let baseURL: URL
 
     public init(
         baseURL: URL = URL(string: "https://api.bus.gov.il/prod/route-planner-prod/api/")!,
-        client: MOTHTTPClient = MOTHTTPClient()
+        client: MOTHTTPClient = MOTHTTPClient(),
+        optionsProvider: @escaping @Sendable () async -> MOTPlannerOptions = { .default }
     ) {
         self.baseURL = baseURL
         self.endpoints = MOTEndpoints(plannerBase: baseURL)
         self.client = client
+        self.optionsProvider = optionsProvider
     }
 
     /// Formats a Date in Asia/Jerusalem wall-clock time without a trailing 'Z',
@@ -46,6 +49,7 @@ nonisolated extension MOTTripPlanningAPIService: APIService {
     static var enabledTransportModes: [TransportMode] { [.transit] }
 
     public func fetchPlan(_ request: TripPlanRequest) async throws -> OTPResponse {
+        try Task.checkCancellation()
         let modes = request.wireTransportModes
         guard modes.contains(.transit), modes.allSatisfy({ $0 == .transit || $0 == .walk }) else {
             let description = request.transportModes.isEmpty
@@ -56,6 +60,12 @@ nonisolated extension MOTTripPlanningAPIService: APIService {
         guard request.viaPoint == nil else {
             throw MOTTripPlanningError.unsupportedTravelMode("מסלול דרך נקודת ביניים")
         }
+
+        // Read a single coherent snapshot. UI/store mutation during a request
+        // cannot mix fields from different option selections.
+        let plannerOptions = await optionsProvider()
+        try Task.checkCancellation()
+        try plannerOptions.validate()
 
         let originDTO = AddressResponseDTO(
             addressDetails: AddressLocationDTO(label: "Origin"),
@@ -85,12 +95,12 @@ nonisolated extension MOTTripPlanningAPIService: APIService {
 
         let optionsDTO = GetRoutesOptionsDTO(
             isAccessible: request.wheelchairAccessible,
-            changes: true,
-            transportations: ["bus", "privateBus", "lightRail", "regionalTrain"],
-            sortBy: 0,
-            maxTravelTime: 600,
-            maxWalkTime: 120,
-            transportationsForInitialUse: ["bus", "carmelit", "lightRail", "publicTaxi", "rahbalit", "train"],
+            changes: plannerOptions.allowsTransfers,
+            transportations: plannerOptions.transportations,
+            sortBy: plannerOptions.sortOrder.rawValue,
+            maxTravelTime: plannerOptions.maxTravelMinutes,
+            maxWalkTime: plannerOptions.maxWalkMinutes,
+            transportationsForInitialUse: plannerOptions.transportationsForInitialUse,
             arrivalTime: request.arriveBy ? isoDate : nil,
             departureTime: request.arriveBy ? nil : isoDate
         )

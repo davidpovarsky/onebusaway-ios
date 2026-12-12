@@ -14,7 +14,6 @@ import CoreLocation
 @testable import OTPKit
 #endif
 
-
 #if canImport(OTPKit)
 /// All planner acceptance requests are intercepted locally. Each host selects an
 /// immutable reply, so the tests need neither shared mutable handlers nor MOT.
@@ -52,6 +51,19 @@ private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unch
             Issue.record("An unsupported planner request reached the HTTP transport")
             client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
             return
+        case "options":
+            guard let encoded = request.value(forHTTPHeaderField: "X-MOT-Expected-Options"),
+                  let expectedData = Data(base64Encoded: encoded),
+                  let expected = try? JSONSerialization.jsonObject(with: expectedData) as? [String: Any],
+                  let actual = requestOptions(),
+                  let actualData = try? JSONSerialization.data(
+                    withJSONObject: actual.filter { expected[$0.key] != nil }, options: [.sortedKeys]),
+                  let normalizedExpected = try? JSONSerialization.data(withJSONObject: expected, options: [.sortedKeys]),
+                  actualData == normalizedExpected else {
+                send(#"{"success":false,"message":"Planner options POST differs from fixture contract","data":[]}"#, url: url)
+                return
+            }
+            body = Self.validResponse
         case "supported-transit":
             // Verify the existing MOT transit request contract remains intact.
             guard let options = requestOptions(),
@@ -143,6 +155,19 @@ private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unch
 
     override func stopLoading() {}
 }
+
+private actor MOTPlannerOptionsSnapshotProbe {
+    private(set) var reads = 0
+
+    func snapshot() -> MOTPlannerOptions {
+        reads += 1
+        return MOTPlannerOptions(
+            allowsTransfers: false, maxWalkMinutes: 15, maxTravelMinutes: 90,
+            sortOrder: .leastWalkingTime, selectedTransportations: [.train]
+        )
+    }
+}
+
 #endif
 
 @Suite(.serialized)
@@ -368,16 +393,26 @@ struct MOTTripPlanningTests {
         #expect(!formatted.hasSuffix("Z"))
     }
     #if canImport(OTPKit)
-    private func plannerFixture(_ scenario: String) -> MOTTripPlanningAPIService {
+    private func plannerFixture(
+        _ scenario: String,
+        optionsProvider: @escaping @Sendable () async -> MOTPlannerOptions = { .default },
+        expectedOptionsJSON: String? = nil
+    ) -> MOTTripPlanningAPIService {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MOTPlannerAcceptanceProtocol.self]
+        if let expectedOptionsJSON {
+            config.httpAdditionalHeaders = [
+                "X-MOT-Expected-Options": Data(expectedOptionsJSON.utf8).base64EncodedString()
+            ]
+        }
         let client = MOTHTTPClient(
             session: URLSession(configuration: config),
             policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: 0)
         )
         return MOTTripPlanningAPIService(
             baseURL: URL(string: "https://\(scenario).planner-fixture.invalid/")!,
-            client: client
+            client: client,
+            optionsProvider: optionsProvider
         )
     }
 
@@ -396,6 +431,169 @@ struct MOTTripPlanningTests {
             transportModes: transportModes,
             wheelchairAccessible: accessible, arriveBy: arriveBy, viaPoint: viaPoint
         )
+    }
+
+    /// Expected wire values are independent of the production mapping.
+    private func expectedPlannerOptions(
+        sortBy: Int = 0, changes: Bool = true, walkingMinutes: Int = 120, travelMinutes: Int = 600,
+        transportations: [String] = ["bus", "privateBus", "lightRail", "regionalTrain"],
+        initialTransportations: [String] = ["bus", "carmelit", "lightRail", "publicTaxi", "rahbalit", "train"],
+        accessible: Bool = false
+    ) throws -> String {
+        let values: [String: Any] = [
+            "sortBy": sortBy, "changes": changes, "maxWalkTime": walkingMinutes,
+            "maxTravelTime": travelMinutes, "transportations": transportations,
+            "transportationsForInitialUse": initialTransportations, "isAccessible": accessible
+        ]
+        return String(decoding: try JSONSerialization.data(withJSONObject: values), as: UTF8.self)
+    }
+
+    @Test
+    func testPlannerOptionsDefaultPOSTMatchesOfficialContract() async throws {
+        let result = try await plannerFixture("options", expectedOptionsJSON: expectedPlannerOptions())
+            .fetchPlan(plannerRequest())
+        #expect(result.plan?.itineraries.count == 1)
+    }
+
+    @Test(arguments: [0, 1, 2, 3])
+    func testPlannerSortOrderReachesPOST(_ expectedValue: Int) async throws {
+        let orders: [MOTPlannerOptions.SortOrder] = [
+            .frequencyAndTravelTime, .shortestTime, .leastWalkingTime, .fewestTransfers
+        ]
+        let options = MOTPlannerOptions(sortOrder: orders[expectedValue])
+        let service = plannerFixture("options", optionsProvider: { options },
+            expectedOptionsJSON: try expectedPlannerOptions(sortBy: expectedValue))
+        let result = try await service.fetchPlan(plannerRequest())
+        #expect(result.plan?.itineraries.count == 1)
+    }
+
+    @Test(arguments: [false, true])
+    func testPlannerTransferChoiceReachesPOST(_ allowsTransfers: Bool) async throws {
+        let options = MOTPlannerOptions(allowsTransfers: allowsTransfers)
+        let service = plannerFixture("options", optionsProvider: { options },
+            expectedOptionsJSON: try expectedPlannerOptions(changes: allowsTransfers))
+        let result = try await service.fetchPlan(plannerRequest())
+        #expect(result.plan?.itineraries.count == 1)
+    }
+
+    @Test(arguments: [0, 15, 120])
+    func testPlannerWalkingMinutesAreNotDistanceOrSeconds(_ minutes: Int) async throws {
+        let options = MOTPlannerOptions(maxWalkMinutes: minutes)
+        let service = plannerFixture("options", optionsProvider: { options },
+            expectedOptionsJSON: try expectedPlannerOptions(walkingMinutes: minutes))
+        let result = try await service.fetchPlan(plannerRequest())
+        #expect(result.plan?.itineraries.count == 1)
+    }
+
+    @Test(arguments: [0, 90, 600])
+    func testPlannerTravelMinuteBoundsReachPOST(_ minutes: Int) async throws {
+        let options = MOTPlannerOptions(maxTravelMinutes: minutes)
+        let service = plannerFixture("options", optionsProvider: { options },
+            expectedOptionsJSON: try expectedPlannerOptions(travelMinutes: minutes))
+        let result = try await service.fetchPlan(plannerRequest())
+        #expect(result.plan?.itineraries.count == 1)
+    }
+
+    @Test(arguments: ["bus", "train", "lightRail", "carmelit", "rahbalit", "publicTaxi", "mixed-rail"])
+    func testPlannerTransportMappingReachesPOST(_ scenario: String) async throws {
+        let selections: [MOTPlannerOptions.Transportation]
+        let wire: [String]
+        let original: [String]
+        switch scenario {
+        case "bus":
+            selections = [.bus]
+            wire = ["bus", "privateBus"]
+            original = ["bus"]
+        case "train":
+            selections = [.train]
+            wire = ["regionalTrain"]
+            original = ["train"]
+        case "lightRail":
+            selections = [.lightRail]
+            wire = ["lightRail"]
+            original = ["lightRail"]
+        case "carmelit":
+            selections = [.carmelit]
+            wire = ["lightRail"]
+            original = ["carmelit"]
+        case "rahbalit":
+            selections = [.rahbalit]
+            wire = ["lightRail"]
+            original = ["rahbalit"]
+        case "publicTaxi":
+            selections = [.publicTaxi]
+            wire = []
+            original = ["publicTaxi"]
+        default:
+            selections = [.rahbalit, .carmelit, .lightRail, .train, .bus, .publicTaxi]
+            wire = ["lightRail", "regionalTrain", "bus", "privateBus"]
+            original = ["rahbalit", "carmelit", "lightRail", "train", "bus", "publicTaxi"]
+        }
+        let options = MOTPlannerOptions(selectedTransportations: selections)
+        let service = plannerFixture("options", optionsProvider: { options },
+            expectedOptionsJSON: try expectedPlannerOptions(
+                transportations: wire, initialTransportations: original))
+        let result = try await service.fetchPlan(plannerRequest())
+        #expect(result.plan?.itineraries.count == 1)
+    }
+
+    @Test(arguments: ["empty", "walk-negative", "walk-above", "travel-negative", "travel-above"])
+    func testPlannerInvalidOptionsFailLocallyBeforePOST(_ scenario: String) async throws {
+        let options: MOTPlannerOptions
+        let expected: MOTPlannerOptions.ValidationError
+        switch scenario {
+        case "empty":
+            options = MOTPlannerOptions(selectedTransportations: [])
+            expected = .noTransportations
+        case "walk-negative":
+            options = MOTPlannerOptions(maxWalkMinutes: -1)
+            expected = .invalidWalkMinutes(-1)
+        case "walk-above":
+            options = MOTPlannerOptions(maxWalkMinutes: 121)
+            expected = .invalidWalkMinutes(121)
+        case "travel-negative":
+            options = MOTPlannerOptions(maxTravelMinutes: -1)
+            expected = .invalidTravelMinutes(-1)
+        default:
+            options = MOTPlannerOptions(maxTravelMinutes: 601)
+            expected = .invalidTravelMinutes(601)
+        }
+        do {
+            _ = try await plannerFixture("must-not-send", optionsProvider: { options })
+                .fetchPlan(plannerRequest())
+            Issue.record("Invalid local options must not reach HTTP or become a successful plan")
+        } catch let error as MOTPlannerOptions.ValidationError {
+            #expect(error == expected)
+            #expect(!error.localizedDescription.isEmpty)
+        }
+    }
+
+    @Test
+    func testPlannerReadsOneOptionsSnapshotPerRequest() async throws {
+        let probe = MOTPlannerOptionsSnapshotProbe()
+        let service = plannerFixture("options", optionsProvider: { await probe.snapshot() },
+            expectedOptionsJSON: try expectedPlannerOptions(
+                sortBy: 2, changes: false, walkingMinutes: 15, travelMinutes: 90,
+                transportations: ["regionalTrain"], initialTransportations: ["train"], accessible: true))
+        let result = try await service.fetchPlan(plannerRequest(accessible: true))
+        #expect(result.plan?.itineraries.count == 1)
+        let reads = await probe.reads
+        #expect(reads == 1)
+    }
+
+    @Test
+    func testPlannerOptionsCodablePreservesSelectedValues() throws {
+        let options = MOTPlannerOptions(
+            allowsTransfers: false, maxWalkMinutes: 15, maxTravelMinutes: 90,
+            sortOrder: .leastWalkingTime, selectedTransportations: [.train, .publicTaxi]
+        )
+        let encoded = try JSONEncoder().encode(options)
+        let decoded = try JSONDecoder().decode(MOTPlannerOptions.self, from: encoded)
+        #expect(decoded == options)
+        try decoded.validate()
+        let json = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(json["sortOrder"] as? Int == 2)
+        #expect(json["selectedTransportations"] as? [String] == ["train", "publicTaxi"])
     }
 
     @Test(arguments: ["walk", "bike", "car", "bike-rental", "transit-bike-rental", "mixed-car", "empty"])
