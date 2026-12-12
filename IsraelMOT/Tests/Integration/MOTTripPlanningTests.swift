@@ -18,7 +18,7 @@ import CoreLocation
 #if canImport(OTPKit)
 /// All planner acceptance requests are intercepted locally. Each host selects an
 /// immutable reply, so the tests need neither shared mutable handlers nor MOT.
-private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol {
+private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
