@@ -372,9 +372,214 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "App must remain healthy after ambient routes zoom")
     }
 
+    /// Provider options must be real UI controls, even when legacy OTP preferences exist.
+    /// No destination is supplied and this test never presses Find Routes.
+    func testIsraelPlannerOptionsReplaceGenericPreferencesInUIKit() throws {
+        try launchFixturePlanner(useMapPanel: false)
+        assertPlannerCannotSubmit()
+        assertGenericPlannerSummariesAreHidden()
+        XCTAssertTrue(app.buttons["נגיש לכיסא גלגלים"].waitForExistence(timeout: 5),
+                      "The standard wheelchair summary must remain available")
+
+        try openPlannerOptions()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "יציאה כעת"))
+            .firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["מסלולים נגישים לכיסאות גלגלים"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["אופטימיזציית מסלול"].exists)
+        XCTAssertFalse(app.staticTexts["מרחק הליכה"].exists)
+
+        for suffix in ["sort", "transfers", "walk_minutes", "travel_minutes"] {
+            _ = try revealOption(option(suffix))
+        }
+        for transport in ["bus", "carmelit", "lightRail", "publicTaxi", "rahbalit", "train"] {
+            _ = try revealOption(option("transport." + transport))
+        }
+
+        let arriveBy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "הגעה עד")).firstMatch
+        try revealOption(arriveBy, towardTop: true).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["בחר תאריך יציאה"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["בחר שעת יציאה"].firstMatch.exists)
+        app.buttons["otp.advanced_options.save"].tap()
+
+        XCTAssertTrue(app.buttons["otp.trip_planner.options"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "הגעה עד"))
+            .firstMatch.exists, "Saving the standard time option must still update its summary")
+        XCTAssertTrue(app.buttons["נגיש לכיסא גלגלים"].exists)
+        assertGenericPlannerSummariesAreHidden()
+        assertPlannerCannotSubmit()
+        recordPlannerScreenshot("Israel_UIKit_Provider_Options_And_Time")
+    }
+
+    /// Exercise the rendered bindings, process recreation, and provider-only reset.
+    /// The OBA route/stop data is local fixture data; Find Routes stays disabled.
+    func testIsraelPlannerOptionsPersistAndResetInSwiftUIPanel() throws {
+        try launchFixturePlanner(useMapPanel: true)
+        try openPlannerOptions()
+        try revealOption(option("reset")).tap()
+
+        let sort = try revealOption(option("sort"), towardTop: true)
+        sort.tap()
+        let leastWalking = app.buttons["מינימום הליכה"].firstMatch
+        XCTAssertTrue(leastWalking.waitForExistence(timeout: 5))
+        leastWalking.tap()
+        assertOptionText(option("sort"), contains: "מינימום הליכה")
+
+        let transfers = try revealOption(option("transfers"))
+        XCTAssertEqual(transfers.value as? String, "1")
+        transfers.tap()
+        XCTAssertEqual(transfers.value as? String, "0")
+
+        try decreaseMaximumTime(option("walk_minutes"), from: 120, to: 119)
+        try decreaseMaximumTime(option("travel_minutes"), from: 600, to: 599)
+        app.buttons["otp.advanced_options.save"].tap()
+        assertPlannerCannotSubmit()
+
+        // Recreate the app process: reopening the same sheet alone would only test memory.
+        app.terminate()
+        try launchFixturePlanner(useMapPanel: true)
+        try openPlannerOptions()
+        assertOptionText(try revealOption(option("sort")), contains: "מינימום הליכה")
+        XCTAssertEqual(try revealOption(option("transfers")).value as? String, "0")
+        assertOptionText(try revealOption(option("walk_minutes")), contains: "119")
+        assertOptionText(try revealOption(option("travel_minutes")), contains: "599")
+        recordPlannerScreenshot("Israel_Provider_Options_Restored")
+
+        try revealOption(option("reset")).tap()
+        assertOptionText(try revealOption(option("sort"), towardTop: true), contains: "תדירות וזמן נסיעה")
+        XCTAssertEqual(try revealOption(option("transfers")).value as? String, "1")
+        assertOptionText(try revealOption(option("walk_minutes")), contains: "120")
+        assertOptionText(try revealOption(option("travel_minutes")), contains: "600")
+        for transport in ["bus", "carmelit", "lightRail", "publicTaxi", "rahbalit", "train"] {
+            XCTAssertEqual(try revealOption(option("transport." + transport)).value as? String, "1")
+        }
+        app.buttons["otp.advanced_options.save"].tap()
+        assertPlannerCannotSubmit()
+        assertGenericPlannerSummariesAreHidden()
+    }
+
+    // MARK: - Provider Options Acceptance Helpers
+
+    private func launchFixturePlanner(useMapPanel: Bool) throws {
+        launchApp(
+            useMapPanel: useMapPanel,
+            location: CLLocation(latitude: 31.790, longitude: 35.210),
+            useRouteFixture: true,
+            additionalArguments: [
+                "-OTPKit.TripOptions.maxWalkingDistance", "402",
+                "-OTPKit.TripOptions.routePreference", "transfers",
+                "-OTPKit.TripOptions.wheelchairAccessible", "YES"
+            ]
+        )
+        XCTAssertTrue(try locateAndVerifyMap().exists)
+        let search = try XCTUnwrap([
+            app.buttons["oba.search_pill"], app.searchFields["oba.search_field"],
+            app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
+        ].first(where: { $0.waitForExistence(timeout: 3) }))
+        search.tap()
+        let field = try XCTUnwrap([
+            app.textFields["oba.search_field"], app.searchFields["oba.search_field"],
+            app.searchFields.firstMatch
+        ].first(where: { $0.waitForExistence(timeout: 3) }))
+        field.tap()
+        field.typeText("71\n")
+
+        let stop = app.buttons["oba.israel.timeline.stop.99171"].firstMatch
+        if !stop.waitForExistence(timeout: 5) {
+            let route = try XCTUnwrap([
+                app.buttons.containing(.staticText, identifier: "71").firstMatch,
+                app.cells.containing(.staticText, identifier: "71").firstMatch,
+                app.staticTexts["71"].firstMatch
+            ].first(where: { $0.waitForExistence(timeout: 5) }))
+            route.tap()
+        }
+        // UIKit's existing route list exposes the fixture stop's name rather than
+        // the SwiftUI timeline identifier. Both select exactly fixture stop 99171.
+        let stopTarget = stop.waitForExistence(timeout: 5) ? stop : app.staticTexts["מוצא בדיקה"].firstMatch
+        XCTAssertTrue(stopTarget.waitForExistence(timeout: 10))
+        stopTarget.tap()
+
+        let navigationMore = app.navigationBars.buttons["עוד"].firstMatch
+        let more = navigationMore.waitForExistence(timeout: 3) ? navigationMore : app.buttons["עוד"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 8))
+        more.tap()
+        // These stop actions currently retain their English strings in the Hebrew table.
+        let fromHere = app.buttons["Directions from Here"].firstMatch
+        XCTAssertTrue(fromHere.waitForExistence(timeout: 8))
+        fromHere.tap()
+        XCTAssertTrue(app.buttons["otp.trip_planner.options"].waitForExistence(timeout: 10))
+        assertPlannerCannotSubmit()
+    }
+
+    private func openPlannerOptions() throws {
+        app.buttons["otp.trip_planner.options"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["otp.advanced_options"].firstMatch
+            .waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["otp.advanced_options.save"].exists)
+        XCTAssertTrue(app.buttons["otp.advanced_options.cancel"].exists)
+    }
+
+    private func option(_ suffix: String) -> XCUIElement {
+        app.descendants(matching: .any)["israel.planner.options." + suffix].firstMatch
+    }
+
+    private func revealOption(_ element: XCUIElement, towardTop: Bool = false) throws -> XCUIElement {
+        let sheet = app.descendants(matching: .any)["otp.advanced_options"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        for _ in 0..<8 {
+            if element.exists && element.isHittable {
+                return element
+            }
+            if towardTop {
+                sheet.swipeDown()
+            } else {
+                sheet.swipeUp()
+            }
+        }
+        XCTAssertTrue(element.exists && element.isHittable,
+                      "The requested option must be reachable in the actual form")
+        return element
+    }
+
+    private func decreaseMaximumTime(_ element: XCUIElement, from maximum: Int, to expected: Int) throws {
+        let stepper = try revealOption(element)
+        assertOptionText(stepper, contains: String(maximum))
+        // At the documented maximum only decrement is enabled. This avoids
+        // depending on system-language button labels or RTL button positions.
+        let enabledButtons = stepper.buttons.allElementsBoundByIndex.filter(\.isEnabled)
+        XCTAssertEqual(enabledButtons.count, 1)
+        try XCTUnwrap(enabledButtons.first).tap()
+        assertOptionText(stepper, contains: String(expected))
+    }
+
+    private func assertOptionText(_ element: XCUIElement, contains expected: String) {
+        let text = ([element.label, element.value as? String ?? ""]
+                    + element.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " ")
+        XCTAssertTrue(text.contains(expected), "Expected \(expected) in option accessibility text: \(text)")
+    }
+
+    private func assertPlannerCannotSubmit() {
+        let findRoutes = app.buttons["otp.trip_planner.find_routes"]
+        XCTAssertTrue(findRoutes.waitForExistence(timeout: 5))
+        XCTAssertFalse(findRoutes.isEnabled, "Directions from Here must leave destination empty")
+    }
+
+    private func assertGenericPlannerSummariesAreHidden() {
+        XCTAssertFalse(app.buttons["מינימום החלפות"].exists,
+                       "A legacy generic route preference must not masquerade as a MOT option")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "0.25 מיל"))
+            .firstMatch.exists, "A legacy meter-distance preference must not appear as a MOT limit")
+    }
+
+    private func recordPlannerScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     // MARK: - Helpers
 
-    private func launchApp(useMapPanel: Bool, location: CLLocation, useRouteFixture: Bool = false) {
+    private func launchApp(useMapPanel: Bool, location: CLLocation, useRouteFixture: Bool = false, additionalArguments: [String] = []) {
         XCUIDevice.shared.location = XCUILocation(location: location)
 
         app.launchArguments = [
@@ -384,6 +589,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
             "-OBAAutomaticallySelectRegionUserDefaultsKey", "<false/>",
             "-OBAUseMapPanelExperience", useMapPanel ? "<true/>" : "<false/>"
         ]
+        app.launchArguments += additionalArguments
         app.launchEnvironment["TEST_SUPPRESS_ALERT_BULLETINS"] = "1"
         app.launchEnvironment["ISRAEL_MAP_STRESS_TEST"] = "1"
         app.launchEnvironment["ISRAEL_MAP_TEST_LAT"] = "\(location.coordinate.latitude)"
