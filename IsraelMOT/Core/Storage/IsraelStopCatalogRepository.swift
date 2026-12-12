@@ -22,7 +22,9 @@ nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable 
 
     public init(databaseURL: URL? = nil) {
         let resolvedURL: URL? = {
-            if let custom = databaseURL, FileManager.default.fileExists(atPath: custom.path) {
+            // An explicit catalog URL is authoritative. A missing custom file
+            // must not silently select the bundled catalog instead.
+            if let custom = databaseURL {
                 return custom
             }
             // 1. App Bundle (OneBusAway.app)
@@ -66,7 +68,8 @@ nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable 
 
         var connection: OpaquePointer?
         let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
-        if sqlite3_open_v2(url.path, &connection, flags, nil) == SQLITE_OK {
+        if sqlite3_open_v2(url.path, &connection, flags, nil) == SQLITE_OK,
+           Self.hasRequiredSchema(connection) {
             self.db = connection
         } else {
             if let connection = connection {
@@ -74,6 +77,24 @@ nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable 
             }
             self.db = nil
         }
+    }
+
+    private static func hasRequiredSchema(_ connection: OpaquePointer?) -> Bool {
+        // Verify the columns used by both text and spatial queries. SQLite can
+        // open an empty or unrelated database successfully.
+        let sql = """
+        SELECT s.stop_id, s.stop_code, s.name_he, s.name_en, s.name_ar,
+               s.street, s.city, s.platform_code, s.lat, s.lon,
+               s.location_type, s.parent_station,
+               r.min_lat, r.max_lat, r.min_lon, r.max_lon
+        FROM stops s JOIN stops_rtree r ON r.id = s.stop_id LIMIT 0;
+        """
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(connection, sql, -1, &statement, nil) == SQLITE_OK else {
+            return false
+        }
+        defer { sqlite3_finalize(statement) }
+        return sqlite3_step(statement) == SQLITE_DONE
     }
 
     public var isAvailable: Bool {
@@ -418,22 +439,21 @@ nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable 
         return meta
     }
 
-    public func totalStopCount() -> Int {
+    /// Nil means the catalog could not be read; zero is a successful empty count.
+    public func totalStopCount() -> Int? {
         lock.lock()
         defer { lock.unlock() }
-        guard let db = db else { return 0 }
+        guard let db = db else { return nil }
 
         let sql = "SELECT COUNT(*) FROM stops;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
-            return 0
+            return nil
         }
         defer { sqlite3_finalize(stmt) }
 
-        if sqlite3_step(stmt) == SQLITE_ROW {
-            return Int(sqlite3_column_int(stmt, 0))
-        }
-        return 0
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        return Int(sqlite3_column_int64(stmt, 0))
     }
 
     // MARK: - Internal Parsing

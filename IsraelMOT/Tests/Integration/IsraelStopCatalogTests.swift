@@ -8,6 +8,7 @@
 import Foundation
 import Testing
 import CoreLocation
+import SQLite3
 @testable import OBAKit
 @testable import OBAKitCore
 
@@ -15,14 +16,14 @@ import CoreLocation
 struct IsraelStopCatalogTests {
 
     @Test
-    func testCatalogAvailabilityAndMetadata() {
+    func testCatalogAvailabilityAndMetadata() throws {
         let repo = IsraelStopCatalogRepository.shared
         guard repo.isAvailable else {
             Issue.record("IsraelStopCatalogRepository is unavailable")
             return
         }
 
-        let count = repo.totalStopCount()
+        let count = try #require(repo.totalStopCount())
         #expect(count > 30000, "Expected >30,000 stops nationwide, got \(count)")
 
         let meta = repo.metadata()
@@ -285,4 +286,70 @@ struct IsraelStopCatalogTests {
         #expect(MOTIdentityFormatter.parseStopInternalID(fromScopedID: "mot:stop:4170") == nil)
         #expect(MOTIdentityFormatter.parseStopInternalID(fromScopedID: "4170") == nil)
     }
+    @Test
+    func testExplicitMissingCatalogDoesNotFallBackToBundledData() {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("missing-catalog-\(UUID().uuidString).sqlite")
+        let repo = IsraelStopCatalogRepository(databaseURL: url)
+        #expect(!repo.isAvailable)
+        #expect(repo.totalStopCount() == nil)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test
+    func testCorruptCatalogIsUnavailableWithoutZeroCount() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("corrupt-catalog-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("This is not a SQLite database.".utf8).write(to: url)
+        let repo = IsraelStopCatalogRepository(databaseURL: url)
+        #expect(!repo.isAvailable)
+        #expect(repo.totalStopCount() == nil)
+    }
+
+    @Test
+    func testCatalogWithMissingSpatialSchemaIsUnavailable() throws {
+        try withCatalog(sql: "CREATE TABLE stops (stop_id INTEGER);") { repo in
+            #expect(!repo.isAvailable)
+            #expect(repo.totalStopCount() == nil)
+        }
+    }
+
+    @Test(arguments: [0, 2])
+    func testValidCatalogCountIsReadFromTheInstalledDatabase(count: Int) throws {
+        let rows = (0..<count).map { index in
+            "INSERT INTO stops (stop_id, stop_code, name_he, lat, lon) VALUES (\(index), \(index), 'fixture', 31.78, 35.21);"
+        }.joined(separator: "\n")
+        try withCatalog(sql: """
+            CREATE TABLE stops (
+                stop_id INTEGER PRIMARY KEY, stop_code INTEGER,
+                name_he TEXT, name_en TEXT, name_ar TEXT, street TEXT,
+                city TEXT, platform_code TEXT, lat REAL, lon REAL,
+                location_type INTEGER, parent_station INTEGER
+            );
+            CREATE VIRTUAL TABLE stops_rtree USING rtree(id, min_lat, max_lat, min_lon, max_lon);
+            \(rows)
+            """) { repo in
+            #expect(repo.isAvailable)
+            #expect(repo.totalStopCount() == count)
+        }
+    }
+
+    private func withCatalog(
+        sql: String,
+        _ body: (IsraelStopCatalogRepository) throws -> Void
+    ) throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("catalog-fixture-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        var database: OpaquePointer?
+        let openResult = sqlite3_open(url.path, &database)
+        do {
+            defer { sqlite3_close_v2(database) }
+            try #require(openResult == SQLITE_OK)
+            try #require(sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK)
+        }
+        try body(IsraelStopCatalogRepository(databaseURL: url))
+    }
+
 }

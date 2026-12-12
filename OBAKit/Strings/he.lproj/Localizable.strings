@@ -2501,3 +2501,12 @@
 "mot_planner_options.validation.walk_minutes" = "זמן ההליכה המרבי חייב להיות בין 0 ל־120 דקות.";
 "mot_planner_options.validation.travel_minutes" = "משך המסלול המרבי חייב להיות בין 0 ל־600 דקות.";
 "route_stops_sheet.unavailable.title" = "לא ניתן לטעון את תחנות הקו.";
+
+/* Installed stop catalog status */
+"israel.catalog.title" = "מאגר תחנות מקומי";
+"israel.catalog.loading" = "קוראת את מאגר התחנות המותקן…";
+"israel.catalog.source" = "מקור הנתונים";
+"israel.catalog.mot_source" = "GTFS משרד התחבורה";
+"israel.catalog.count" = "תחנות במאגר זה";
+"israel.catalog.offline" = "מיקומי התחנות זמינים ללא רשת";
+"israel.catalog.unavailable" = "נתוני התחנות המקומיים אינם זמינים.";

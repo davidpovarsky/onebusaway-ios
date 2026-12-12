@@ -9,6 +9,13 @@ import SwiftUI
 
 public struct MOTProviderSettingsView: View {
     @ObservedObject private var store = TransitProviderSelectionStore.shared
+    @State private var catalogState: CatalogState = .loading
+
+    private enum CatalogState {
+        case loading
+        case available(Int)
+        case unavailable
+    }
 
     public init() {}
 
@@ -60,36 +67,33 @@ public struct MOTProviderSettingsView: View {
                 }
             }
 
-            Section(header: Text("מאגר תחנות ארצי מקומי")) {
-                HStack {
-                    Text("מקור נתונים")
-                    Spacer()
-                    Text("GTFS משרד התחבורה")
+            Section(header: Text(OBALoc("israel.catalog.title", comment: "Local stop catalog section"))) {
+                switch catalogState {
+                case .loading:
+                    ProgressView(OBALoc("israel.catalog.loading", comment: "Loading local catalog information"))
+                case .available(let count):
+                    HStack {
+                        Text(OBALoc("israel.catalog.source", comment: "Catalog data source"))
+                        Spacer()
+                        Text(OBALoc("israel.catalog.mot_source", comment: "MOT GTFS catalog attribution"))
+                            .foregroundColor(.secondary)
+                    }
+                    HStack {
+                        Text(OBALoc("israel.catalog.count", comment: "Number of stops in the installed catalog"))
+                        Spacer()
+                        Text(count.formatted())
+                            .monospacedDigit()
+                            .foregroundColor(.secondary)
+                            .accessibilityIdentifier("israel.catalog.stop_count")
+                    }
+                    Label(OBALoc("israel.catalog.offline", comment: "Installed stop catalog is available offline"),
+                          systemImage: "checkmark.circle")
                         .foregroundColor(.secondary)
-                }
-                HStack {
-                    Text("כיסוי תחנות")
-                    Spacer()
-                    Text("35,387 תחנות בכל הארץ")
+                case .unavailable:
+                    Label(OBALoc("israel.catalog.unavailable", comment: "Local stop data could not be read"),
+                          systemImage: "exclamationmark.triangle")
                         .foregroundColor(.secondary)
-                }
-                HStack {
-                    Text("אינדקס גיאוגרפי")
-                    Spacer()
-                    Text("SQLite R-Tree מקומי")
-                        .foregroundColor(.secondary)
-                }
-                HStack {
-                    Text("מצב שימוש ללא רשת")
-                    Spacer()
-                    Label("זמין אופליין", systemImage: "bolt.horizontal.circle.fill")
-                        .foregroundColor(.green)
-                }
-                HStack {
-                    Text("תנועת מפה (Pan/Zoom)")
-                    Spacer()
-                    Text("0 פניות רשת")
-                        .foregroundColor(.green)
+                        .accessibilityIdentifier("israel.catalog.unavailable")
                 }
             }
 
@@ -108,6 +112,17 @@ public struct MOTProviderSettingsView: View {
             }
         }
         .navigationTitle("ספקי תחבורה ונתונים")
+        .task {
+            let count = await Task.detached(priority: .utility) {
+                IsraelStopCatalogRepository.shared.totalStopCount()
+            }.value
+            guard !Task.isCancelled else { return }
+            if let count {
+                catalogState = .available(count)
+            } else {
+                catalogState = .unavailable
+            }
+        }
     }
 
     @ViewBuilder

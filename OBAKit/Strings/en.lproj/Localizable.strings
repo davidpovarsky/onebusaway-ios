@@ -2497,3 +2497,12 @@
 "mot_planner_options.validation.walk_minutes" = "Maximum walking time must be between 0 and 120 minutes.";
 "mot_planner_options.validation.travel_minutes" = "Maximum travel time must be between 0 and 600 minutes.";
 "route_stops_sheet.unavailable.title" = "Unable to load stops for this route.";
+
+/* Installed stop catalog status */
+"israel.catalog.title" = "Local stop catalog";
+"israel.catalog.loading" = "Reading the installed catalog…";
+"israel.catalog.source" = "Data source";
+"israel.catalog.mot_source" = "Ministry of Transport GTFS";
+"israel.catalog.count" = "Stops in this catalog";
+"israel.catalog.offline" = "Stop locations are available offline";
+"israel.catalog.unavailable" = "Local stop data is unavailable.";
