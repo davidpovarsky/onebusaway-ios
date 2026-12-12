@@ -118,8 +118,276 @@ private nonisolated final class MOTStopSearchAcceptanceProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
+/// Each ephemeral session selects its own reply through a header. There is no
+/// process-global mutable handler and no live network in these acceptance cases.
+private nonisolated final class MOTDetailAcceptanceProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, url.host == "api.bus.gov.il" else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL)); return
+        }
+        let scenario = request.value(forHTTPHeaderField: "X-MOT-Fixture") ?? ""
+        let isTimes = url.path.hasSuffix("/Routes/GetNextStopTimesAndLocation")
+        let isRouteStops = url.path.hasSuffix("/Routes/GetRouteStops")
+        let variant: String
+        if scenario.hasPrefix("times-") {
+            variant = isTimes ? String(scenario.dropFirst("times-".count)) : ""
+        } else if scenario.hasPrefix("routeStops-") {
+            variant = isRouteStops ? String(scenario.dropFirst("routeStops-".count)) : ""
+        } else {
+            variant = scenario
+        }
+
+        switch variant {
+        case "offline", "timeout", "cancelled":
+            let code: URLError.Code = variant == "offline" ? .notConnectedToInternet
+                : (variant == "timeout" ? .timedOut : .cancelled)
+            client?.urlProtocol(self, didFailWithError: URLError(code))
+            return
+        default: break
+        }
+
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        let stopCode = query?.first(where: { $0.name == "stopCode" })?.value.flatMap(Int.init) ?? 987654321
+        let stop: [String: Any] = [
+            "stopcode": stopCode, "stopid": 987654322, "lat": 31.8, "lng": 35.2,
+            "name": ["he": "תחנת בדיקה"]
+        ]
+        let route: [String: Any] = [
+            "routeId": 33285, "routeName": "31", "routeDesc": "15031-1-0",
+            "agencyId": 16, "agencyName": "סופרבוס"
+        ]
+        var data: Any
+        if url.path.hasSuffix("/Stops/GetStopFullData") {
+            var stopData = stop
+            if variant != "missingRoutes" {
+                var arrivalRoute = route
+                if variant == "missingDesc" { arrivalRoute.removeValue(forKey: "routeDesc") }
+                stopData["routesInStop"] = variant == "noRoutes" ? [] : [arrivalRoute]
+            }
+            data = stopData
+        } else if url.path.hasSuffix("/Routes/GetRouteFullData") {
+            var routeData = route
+            routeData["routeId"] = 987654321
+            if variant == "directStops" { routeData["stops"] = [stop] }
+            if variant == "emptyStops" { routeData["stops"] = [] as [[String: Any]] }
+            data = routeData
+        } else if isRouteStops {
+            var routeData = route
+            routeData["routeId"] = 987654321
+            if variant != "missingStops" { routeData["stops"] = [stop] }
+            data = ["route": routeData]
+        } else if isTimes {
+            let time: [String: Any] = [
+                "arrivalTime": variant == "invalidTime" ? "invalid timestamp" : "2030-12-12T10:00:00+02:00",
+                "staticTripId": "12345", "isRealTime": false, "stopOrder": 1
+            ]
+            let times: [[String: Any]] = variant == "empty" ? [] : [time]
+            switch variant {
+            case "missingKey": data = [:] as [String: Any]
+            case "nullStop": data = ["987654321": NSNull()]
+            case "missingTimes": data = ["987654321": [:] as [String: Any]]
+            default: data = ["987654321": ["stopTimes": times]]
+            }
+        } else if url.path.hasSuffix("/AutoComplete/SearchLines") {
+            data = [] as [[String: Any]]
+        } else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL)); return
+        }
+
+        var status = 200
+        switch variant {
+        case "notFound": status = 404
+        case "forbidden": status = 403
+        case "unavailable": status = 503
+        case "rateLimited": status = 429
+        default: break
+        }
+        // A complete direct stops array must avoid this secondary request.
+        if isRouteStops && ["directStops", "emptyStops"].contains(scenario) { status = 503 }
+        let payload: [String: Any] = [
+            "success": variant != "false",
+            "message": "fixture service error",
+            "data": variant == "missing" ? NSNull() : data
+        ]
+        do {
+            let bytes: Data
+            if variant == "malformed" {
+                bytes = Data("not JSON".utf8)
+            } else {
+                bytes = try JSONSerialization.data(withJSONObject: payload)
+            }
+            let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "application/json", "Retry-After": "3"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: bytes)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
 @Suite(.serialized)
 struct MOTCompatibilityDataLoaderTests {
+
+    private func detailFixture(
+        endpoint: String, scenario: String, stopCode: Int = 987654321, cache: MOTCache = MOTCache()
+    ) async throws -> (Data, URLResponse) {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MOTDetailAcceptanceProtocol.self]
+        config.httpAdditionalHeaders = ["X-MOT-Fixture": scenario]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let client = MOTHTTPClient(session: session,
+            policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: 0))
+        let loader = MOTCompatibilityDataLoader(client: client, fallbackLoader: TestMockDataLoader(), cache: cache)
+        let path: String
+        if endpoint == "routes-for-location" {
+            path = "routes-for-location.json?query=31"
+        } else {
+            let id = endpoint == "route" ? "mot:route:987654321" : "mot:stop:\(stopCode)"
+            path = "\(endpoint)/\(id).json?tripId=mot:trip:33285_12345&stopSequence=1"
+        }
+        let url = try #require(URL(string: "https://fixture.invalid/api/where/" + path))
+        return try await loader.data(for: URLRequest(url: url))
+    }
+
+    private func expectDetailFailure(endpoint: String, scenario: String, stopCode: Int = 987654321) async throws {
+        let cache = MOTCache()
+        let variant = scenario.split(separator: "-").last.map(String.init) ?? scenario
+        do {
+            _ = try await detailFixture(endpoint: endpoint, scenario: scenario, stopCode: stopCode, cache: cache)
+            Issue.record("Failed or incomplete \(scenario) response must not become success/404")
+        } catch is CancellationError {
+            #expect(variant == "cancelled")
+        } catch let error as MOTHTTPError {
+            switch (variant, error) {
+            case ("false", .serviceError),
+                 ("missing", .invalidResponse), ("missingRoutes", .invalidResponse),
+                 ("missingDesc", .invalidResponse), ("missingStops", .invalidResponse),
+                 ("missingKey", .invalidResponse), ("nullStop", .invalidResponse),
+                 ("missingTimes", .invalidResponse), ("invalidTime", .invalidResponse),
+                 ("malformed", .decodingError),
+                 ("forbidden", .httpError(statusCode: 403, responseBody: _)),
+                 ("notFound", .httpError(statusCode: 404, responseBody: _)),
+                 ("unavailable", .serviceUnavailable(statusCode: 503, message: _)),
+                 ("rateLimited", .rateLimited),
+                 ("timeout", .networkFailure), ("offline", .networkFailure):
+                break
+            default:
+                Issue.record("Incorrect classification for \(scenario): \(error)")
+            }
+        }
+        let cachedArrivals = await cache.getArrivals(stopCode: MOTStopCode(stopCode))
+        #expect(cachedArrivals == nil, "Failed requests must never populate an empty arrivals cache")
+    }
+
+    @Test(arguments: ["stop", "route"], ["missing", "false"])
+    func testDetailsRejectMissingDataAndUnsuccessfulPayloads(_ endpoint: String, _ scenario: String) async throws {
+        try await expectDetailFailure(endpoint: endpoint, scenario: scenario)
+    }
+
+    @Test(arguments: ["missing", "false", "malformed", "forbidden", "unavailable", "cancelled"])
+    func testKnownStopMetadataDoesNotHideProtocolFailures(_ scenario: String) async throws {
+        _ = try #require(IsraelStopCatalogRepository.shared.stop(forCode: MOTStopCode(5997)))
+        try await expectDetailFailure(endpoint: "stop", scenario: scenario, stopCode: 5997)
+    }
+
+    @Test(arguments: ["offline", "notFound"])
+    func testKnownStopMetadataRemainsAvailableOffline(_ scenario: String) async throws {
+        let knownStop = try #require(IsraelStopCatalogRepository.shared.stop(forCode: MOTStopCode(5997)))
+        let (bytes, response) = try await detailFixture(endpoint: "stop", scenario: scenario, stopCode: 5997)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<Stop>.self, from: bytes)
+        #expect(decoded.entry.id == "mot:stop:5997")
+        #expect(decoded.entry.name == knownStop.name.he)
+        #expect(abs(decoded.entry.location.coordinate.latitude - knownStop.location.latitude) < 0.000001)
+    }
+
+    @Test(arguments: ["stop", "route", "arrivals-and-departures-for-stop", "arrival-and-departure-for-stop"])
+    func testPrimaryLookupPreservesRealNotFound(_ endpoint: String) async throws {
+        let (bytes, response) = try await detailFixture(endpoint: endpoint, scenario: "notFound")
+        #expect((response as? HTTPURLResponse)?.statusCode == 404)
+        let envelope = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        #expect(envelope["code"] as? Int == 404)
+    }
+
+    @Test(arguments: ["arrivals-and-departures-for-stop", "arrival-and-departure-for-stop"],
+          ["missing", "false", "missingRoutes", "missingDesc"])
+    func testArrivalsRejectMissingStopInputs(_ endpoint: String, _ scenario: String) async throws {
+        try await expectDetailFailure(endpoint: endpoint, scenario: scenario)
+    }
+
+    @Test(arguments: ["arrivals-and-departures-for-stop", "arrival-and-departure-for-stop"],
+          ["false", "missing", "missingKey", "nullStop", "missingTimes", "invalidTime", "malformed",
+           "forbidden", "unavailable", "rateLimited", "timeout", "cancelled", "notFound"])
+    func testArrivalServiceFailuresAreNotEmptyOrCached(_ endpoint: String, _ variant: String) async throws {
+        try await expectDetailFailure(endpoint: endpoint, scenario: "times-" + variant)
+    }
+
+    @Test(arguments: ["noRoutes", "times-empty"])
+    func testGenuineEmptyArrivalsRemainSuccessful(_ scenario: String) async throws {
+        let (bytes, response) = try await detailFixture(endpoint: "arrivals-and-departures-for-stop", scenario: scenario)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: bytes)
+        #expect(decoded.entry.arrivalsAndDepartures.isEmpty)
+    }
+
+    @Test
+    func testGenuineEmptySingleArrivalRemainsNotFound() async throws {
+        let (_, response) = try await detailFixture(endpoint: "arrival-and-departure-for-stop", scenario: "times-empty")
+        #expect((response as? HTTPURLResponse)?.statusCode == 404)
+    }
+
+    @Test
+    func testSuccessfulArrivalRetainsServiceTimestamp() async throws {
+        let (bytes, _) = try await detailFixture(endpoint: "arrivals-and-departures-for-stop", scenario: "")
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: bytes)
+        let arrival = try #require(decoded.entry.arrivalsAndDepartures.first)
+        #expect(decoded.entry.arrivalsAndDepartures.count == 1)
+        #expect(arrival.tripID == "mot:trip:33285_12345")
+        #expect(!arrival.predicted)
+        let expected = try #require(MOTDateParser.parse("2030-12-12T10:00:00+02:00"))
+        #expect(abs(arrival.arrivalDepartureDate.timeIntervalSince(expected)) < 0.001)
+    }
+
+    @Test(arguments: ["missing", "false", "missingStops", "unavailable", "cancelled", "notFound"])
+    func testRouteDetailDoesNotHideSecondaryStopFailure(_ variant: String) async throws {
+        try await expectDetailFailure(endpoint: "route", scenario: "routeStops-" + variant)
+    }
+
+    @Test(arguments: ["directStops", "emptyStops"])
+    func testRouteDetailUsesCompleteDirectStopsWithoutSecondaryRequest(_ scenario: String) async throws {
+        let (bytes, response) = try await detailFixture(endpoint: "route", scenario: scenario)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        let envelope = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let data = try #require(envelope["data"] as? [String: Any])
+        let references = try #require(data["references"] as? [String: Any])
+        let stops = try #require(references["stops"] as? [[String: Any]])
+        #expect(stops.count == (scenario == "directStops" ? 1 : 0))
+    }
+
+    @Test(arguments: ["missing", "false"])
+    func testRouteSearchMissingDataIsNotAnEmptySuccess(_ scenario: String) async throws {
+        try await expectDetailFailure(endpoint: "routes-for-location", scenario: scenario)
+    }
+
+    @Test
+    func testRouteSearchGenuineEmptyRemainsSuccessful() async throws {
+        let (bytes, response) = try await detailFixture(endpoint: "routes-for-location", scenario: "")
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<[Route]>.self, from: bytes)
+        #expect(decoded.list.isEmpty)
+    }
 
     private func stopSearchFixture(_ query: String) async throws -> [Stop] {
         let config = URLSessionConfiguration.ephemeral

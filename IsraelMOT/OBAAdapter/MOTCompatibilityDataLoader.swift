@@ -272,6 +272,16 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         }
     }
 
+    private func stopDetailResponse(stop: TransitStop, requestedStopID: String, url: URL) throws -> (Data, URLResponse) {
+        let envelope = OBACompatibilityBridge.stopDetailResponse(
+            stop: stop,
+            requestedStopID: requestedStopID
+        )
+        let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
+        return (data, response)
+    }
+
     private func handleStopDetail(url: URL) async throws -> (Data, URLResponse) {
         let requestedStopID = url.deletingPathExtension().lastPathComponent
         guard let stopCode = extractStopCode(from: url) else {
@@ -290,74 +300,52 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         let targetURL = endpoints.stopFullDataURL(stopCode: stopCode)
         do {
             let res: StopFullDataResponseDTOServiceResponse = try await client.get(targetURL)
-            if let dto = res.data {
-                let remoteStop = MOTStopMapper.map(from: dto)
-                let domainStop: TransitStop
-                if let local = localStop {
-                    domainStop = TransitStop(
-                        code: local.code,
-                        internalID: local.internalID,
-                        name: local.name,
-                        cityName: local.cityName ?? remoteStop.cityName,
-                        streetName: local.streetName ?? remoteStop.streetName,
-                        location: local.location,
-                        platformNumber: local.platformNumber ?? remoteStop.platformNumber,
-                        isAccessible: local.isAccessible ?? remoteStop.isAccessible,
-                        routes: remoteStop.routes
-                    )
-                } else {
-                    domainStop = remoteStop
-                }
-                let envelope = OBACompatibilityBridge.stopDetailResponse(
-                    stop: domainStop,
-                    requestedStopID: requestedStopID
-                )
-                let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
-                let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
-                return (data, response)
-            } else if let local = localStop {
-                let envelope = OBACompatibilityBridge.stopDetailResponse(
-                    stop: local,
-                    requestedStopID: requestedStopID
-                )
-                let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
-                let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
-                return (data, response)
-            } else {
-                return try await notFoundResponse(for: url)
+            guard res.success else {
+                throw MOTHTTPError.serviceError(message: res.message ?? "MOT stop detail request was unsuccessful")
             }
-        } catch let error as MOTHTTPError {
-            if case .httpError(statusCode: 404, responseBody: _) = error {
-                if let local = localStop {
-                    let envelope = OBACompatibilityBridge.stopDetailResponse(
-                        stop: local,
-                        requestedStopID: requestedStopID
-                    )
-                    let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
-                    let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
-                    return (data, response)
-                }
-                return try await notFoundResponse(for: url)
+            guard let dto = res.data else {
+                throw MOTHTTPError.invalidResponse(expected: "stop data", actual: nil)
             }
-            throw error
-        } catch {
+            let remoteStop = MOTStopMapper.map(from: dto)
+            let domainStop: TransitStop
             if let local = localStop {
-                let envelope = OBACompatibilityBridge.stopDetailResponse(
-                    stop: local,
-                    requestedStopID: requestedStopID
+                domainStop = TransitStop(
+                    code: local.code,
+                    internalID: local.internalID,
+                    name: local.name,
+                    cityName: local.cityName ?? remoteStop.cityName,
+                    streetName: local.streetName ?? remoteStop.streetName,
+                    location: local.location,
+                    platformNumber: local.platformNumber ?? remoteStop.platformNumber,
+                    isAccessible: local.isAccessible ?? remoteStop.isAccessible,
+                    routes: remoteStop.routes
                 )
-                let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
-                let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
-                return (data, response)
+            } else {
+                domainStop = remoteStop
             }
-            throw error
+            return try stopDetailResponse(stop: domainStop, requestedStopID: requestedStopID, url: url)
+        } catch MOTHTTPError.httpError(statusCode: 404, responseBody: _) {
+            guard let local = localStop else {
+                return try await notFoundResponse(for: url)
+            }
+            return try stopDetailResponse(stop: local, requestedStopID: requestedStopID, url: url)
+        } catch let error as MOTHTTPError {
+            // The catalog can supply known stop metadata while offline. It
+            // cannot establish live arrivals or hide service/protocol errors.
+            guard case .networkFailure = error, let local = localStop else { throw error }
+            return try stopDetailResponse(stop: local, requestedStopID: requestedStopID, url: url)
         }
+    }
+
+    private enum StopLookupError: Error {
+        case notFound
     }
 
     private func fetchStopAndArrivals(
         stopCode: MOTStopCode,
         stopInternalID: MOTStopInternalID?
     ) async throws -> (domainStop: TransitStop, arrivals: [TransitArrival], siblingPlatforms: [TransitStop]) {
+        try Task.checkCancellation()
         let catalog = IsraelStopCatalogRepository.shared
         let localStop: TransitStop?
         if let internalID = stopInternalID {
@@ -376,9 +364,27 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         }
 
         let targetURL = endpoints.stopFullDataURL(stopCode: stopCode)
-        let res: StopFullDataResponseDTOServiceResponse = try await client.get(targetURL)
+        let res: StopFullDataResponseDTOServiceResponse
+        do {
+            res = try await client.get(targetURL)
+        } catch MOTHTTPError.httpError(statusCode: 404, responseBody: _) {
+            // Only the primary stop lookup can establish that the stop is
+            // missing; a failed per-route arrival endpoint cannot.
+            throw StopLookupError.notFound
+        }
+        guard res.success else {
+            throw MOTHTTPError.serviceError(message: res.message ?? "MOT stop arrivals request was unsuccessful")
+        }
         guard let dto = res.data else {
-            throw MOTHTTPError.httpError(statusCode: 404, responseBody: "Stop not found")
+            throw MOTHTTPError.invalidResponse(expected: "stop data", actual: nil)
+        }
+        guard let routesInStop = dto.routesInStop else {
+            throw MOTHTTPError.invalidResponse(expected: "routes at stop array", actual: nil)
+        }
+        guard routesInStop.allSatisfy({ route in
+            route.routeDesc?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        }) else {
+            throw MOTHTTPError.invalidResponse(expected: "arrival route descriptor", actual: nil)
         }
 
         let remoteStop = MOTStopMapper.map(from: dto)
@@ -400,7 +406,6 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         }
         await cache.setStop(domainStop, code: stopCode, ttl: 180)
 
-        let routesInStop = dto.routesInStop ?? []
         var stopTimesByRouteDesc: [String: [NextStopTimeDTO]] = [:]
         let nextStopURL = endpoints.nextStopTimesAndLocationURL()
 
@@ -418,24 +423,36 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         }
 
         for chunk in chunkedDescs {
-            await withTaskGroup(of: (String, [NextStopTimeDTO]).self) { group in
+            try await withThrowingTaskGroup(of: (String, [NextStopTimeDTO]).self) { group in
                 for routeDesc in chunk {
                     group.addTask {
                         let reqBody = GetNextStopDataRequestDTO(routeDesc: routeDesc, stopCodes: [stopCode.rawValue])
-                        let responseDTO: GetNextStopDataResponseDTOServiceResponse? = try? await client.post(
+                        let responseDTO: GetNextStopDataResponseDTOServiceResponse = try await client.post(
                             nextStopURL, body: reqBody, decodeAs: GetNextStopDataResponseDTOServiceResponse.self
                         )
+                        guard responseDTO.success else {
+                            throw MOTHTTPError.serviceError(message: responseDTO.message ?? "MOT arrival times request was unsuccessful")
+                        }
                         let stopKey = String(stopCode.rawValue)
-                        let times: [NextStopTimeDTO] = responseDTO?.data?[stopKey]??.stopTimes ?? []
+                        guard let data = responseDTO.data,
+                              let entry = data[stopKey],
+                              let stopData = entry,
+                              let times = stopData.stopTimes else {
+                            throw MOTHTTPError.invalidResponse(expected: "arrival times for stop \(stopKey)", actual: nil)
+                        }
+                        guard times.allSatisfy({ MOTDateParser.parse($0.arrivalTime) != nil }) else {
+                            throw MOTHTTPError.invalidResponse(expected: "valid arrival timestamps", actual: nil)
+                        }
                         return (routeDesc, times)
                     }
                 }
-                for await (routeDesc, times) in group {
+                for try await (routeDesc, times) in group {
                     stopTimesByRouteDesc[routeDesc] = times
                 }
             }
         }
 
+        try Task.checkCancellation()
         let arrivals = MOTArrivalsMapper.map(routesInStop: routesInStop, stopTimesByRouteDesc: stopTimesByRouteDesc)
         await cache.setArrivals(arrivals, stopCode: stopCode, ttl: 20)
         return (domainStop, arrivals, siblingPlatforms)
@@ -459,13 +476,8 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
             let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
             return (data, response)
-        } catch let error as MOTHTTPError {
-            if case .httpError(statusCode: 404, responseBody: _) = error {
-                return try await notFoundResponse(for: url)
-            }
-            throw error
-        } catch {
-            throw error
+        } catch StopLookupError.notFound {
+            return try await notFoundResponse(for: url)
         }
     }
 
@@ -504,13 +516,8 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
             let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
             return (data, response)
-        } catch let error as MOTHTTPError {
-            if case .httpError(statusCode: 404, responseBody: _) = error {
-                return try await notFoundResponse(for: url)
-            }
-            throw error
-        } catch {
-            throw error
+        } catch StopLookupError.notFound {
+            return try await notFoundResponse(for: url)
         }
     }
 
@@ -573,7 +580,9 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
                 throw MOTHTTPError.serviceError(message: response.message ?? "SearchLines failed")
             }
 
-            let rawList = response.data ?? []
+            guard let rawList = response.data else {
+                throw MOTHTTPError.invalidResponse(expected: "route search array", actual: nil)
+            }
             #if canImport(OBAKitCore)
             let elapsedStr = String(format: "%.2f", elapsed)
             Logger.info("[RouteSearch] SearchLines query='\(apiSearchQuery)' returned \(rawList.count) rows in \(elapsedStr)s")
@@ -638,27 +647,40 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         }
 
         let targetURL = endpoints.routeFullDataURL(routeID: routeID)
-        let stopsURL = endpoints.routeStopsURL(routeID: routeID)
-
+        let res: RouteFullDataResponseDTOServiceResponse
         do {
-            let res: RouteFullDataResponseDTOServiceResponse = try await client.get(targetURL)
-            guard let routeDTO = res.data else {
-                return try await notFoundResponse(for: url)
-            }
-            let stopsRes: RouteStopsResponseDTOServiceResponse? = try? await client.get(stopsURL)
-            let domainRoute = MOTRouteMapper.map(routeDTO: routeDTO, stopsDTO: stopsRes?.data?.route)
-            let envelope = OBACompatibilityBridge.routeDetailResponse(route: domainRoute)
-            let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
-            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
-            return (data, response)
-        } catch let error as MOTHTTPError {
-            if case .httpError(statusCode: 404, responseBody: _) = error {
-                return try await notFoundResponse(for: url)
-            }
-            throw error
-        } catch {
-            throw error
+            res = try await client.get(targetURL)
+        } catch MOTHTTPError.httpError(statusCode: 404, responseBody: _) {
+            return try await notFoundResponse(for: url)
         }
+        guard res.success else {
+            throw MOTHTTPError.serviceError(message: res.message ?? "MOT route detail request was unsuccessful")
+        }
+        guard let routeDTO = res.data else {
+            throw MOTHTTPError.invalidResponse(expected: "route data", actual: nil)
+        }
+
+        // An explicit stops array is complete, including a genuine empty one.
+        // Fetch the secondary endpoint only when the main payload omits it.
+        let stopsDTO: RouteWithStopsDTO?
+        if routeDTO.stops != nil {
+            stopsDTO = nil
+        } else {
+            let stopsURL = endpoints.routeStopsURL(routeID: routeID)
+            let stopsRes: RouteStopsResponseDTOServiceResponse = try await client.get(stopsURL)
+            guard stopsRes.success else {
+                throw MOTHTTPError.serviceError(message: stopsRes.message ?? "MOT route stops request was unsuccessful")
+            }
+            guard let route = stopsRes.data?.route, route.stops != nil else {
+                throw MOTHTTPError.invalidResponse(expected: "route stops array", actual: nil)
+            }
+            stopsDTO = route
+        }
+        let domainRoute = MOTRouteMapper.map(routeDTO: routeDTO, stopsDTO: stopsDTO)
+        let envelope = OBACompatibilityBridge.routeDetailResponse(route: domainRoute)
+        let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
+        return (data, response)
     }
 
     private func handleStopsForRoute(url: URL) async throws -> (Data, URLResponse) {
