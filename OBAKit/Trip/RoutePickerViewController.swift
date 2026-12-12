@@ -102,13 +102,14 @@ class RoutePickerViewController: UIViewController,
 
     private func bindViewModel() {
         // `@Published` publishes in `willSet`; hop to main so the sink reads the post-update value.
-        Publishers.CombineLatest3(
+        Publishers.CombineLatest4(
             viewModel.$filteredRoutes,
             viewModel.$didFinishLoading,
-            viewModel.$loadError
+            viewModel.$loadError,
+            viewModel.$isSearching
         )
         .receive(on: DispatchQueue.main)
-        .sink { [weak self] _, _, _ in
+        .sink { [weak self] _, _, _, _ in
             self?.listView.applyData()
         }
         .store(in: &cancellables)
@@ -129,8 +130,6 @@ class RoutePickerViewController: UIViewController,
     // MARK: - OBAListViewDataSource
 
     func items(for listView: OBAListView) -> [OBAListViewSection] {
-        if viewModel.loadError != nil { return [] }
-
         let rows: [AnyOBAListViewItem] = viewModel.filteredRoutes.map { route in
             let subtitleParts = [route.agency.name, route.longName].compactMap { $0 }.filter { !$0.isEmpty }
             let subtitle = subtitleParts.isEmpty ? (route.longName ?? route.agency.name) : subtitleParts.joined(separator: " • ")
@@ -147,15 +146,9 @@ class RoutePickerViewController: UIViewController,
     }
 
     func emptyData(for listView: OBAListView) -> OBAListView.EmptyData? {
-        if let loadError = viewModel.loadError {
-            return .standard(.init(
-                alignment: .center,
-                title: loadError.localizedDescription,
-                body: nil
-            ))
-        }
+        guard viewModel.filteredRoutes.isEmpty else { return nil }
 
-        if !viewModel.didFinishLoading {
+        if viewModel.isSearching || !viewModel.didFinishLoading {
             return .standard(.init(
                 alignment: .center,
                 title: OBALoc(
@@ -167,7 +160,15 @@ class RoutePickerViewController: UIViewController,
             ))
         }
 
-        if viewModel.allRoutes.isEmpty {
+        if let loadError = viewModel.loadError {
+            return .standard(.init(
+                alignment: .center,
+                title: loadError.localizedDescription,
+                body: nil
+            ))
+        }
+
+        if viewModel.filteredRoutes.isEmpty {
             return .standard(.init(
                 alignment: .center,
                 title: OBALoc(

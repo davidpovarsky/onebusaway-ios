@@ -39,7 +39,7 @@ final class RoutePickerViewModelTests: OBATestCase {
     /// Builds an `Application` with a real API service routing through the supplied
     /// `MockDataLoader`. The location service authorizes immediately and reports
     /// the canned Seattle location.
-    private func createApplication(dataLoader: MockDataLoader) -> Application {
+    private func createApplication(dataLoader: MockDataLoader, transport: URLDataLoader? = nil) -> Application {
         stubRegions(dataLoader: dataLoader)
         stubAgenciesWithCoverage(dataLoader: dataLoader, baseURL: Fixtures.pugetSoundRegion.OBABaseURL)
         Fixtures.stubAllAgencyAlerts(dataLoader: dataLoader)
@@ -51,7 +51,7 @@ final class RoutePickerViewModelTests: OBATestCase {
         let locationService = LocationService(userDefaults: userDefaults, locationManager: locManager)
         locationService.startUpdates()
 
-        return makeApp(dataLoader: dataLoader, locationService: locationService)
+        return makeApp(dataLoader: transport ?? dataLoader, locationService: locationService)
     }
 
     /// Like `createApplication`, but with a location manager that never reports a
@@ -68,7 +68,7 @@ final class RoutePickerViewModelTests: OBATestCase {
         return makeApp(dataLoader: dataLoader, locationService: locationService)
     }
 
-    private func makeApp(dataLoader: MockDataLoader, locationService: LocationService) -> Application {
+    private func makeApp(dataLoader: URLDataLoader, locationService: LocationService) -> Application {
         let config = AppConfig(
             regionsBaseURL: regionsURL,
             apiKey: apiKey,
@@ -458,4 +458,227 @@ final class RoutePickerViewModelTests: OBATestCase {
         #expect(vm.loadError == nil)
         #expect(vm.allRoutes.isEmpty)
     }
+
+    // MARK: - Search request ownership and recovery
+
+    private func stubRouteSearch(dataLoader: MockDataLoader, query: String, empty: Bool = false) throws {
+        let fixture = Fixtures.loadData(file: "routes-for-location-10.json")
+        var envelope = try #require(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        var payload = try #require(envelope["data"] as? [String: Any])
+        var routes = try #require(payload["list"] as? [[String: Any]])
+        var route = try #require(routes.first)
+        route["id"] = "1_\(query)"
+        route["shortName"] = query
+        routes = empty ? [] : [route]
+        payload["list"] = routes
+        envelope["data"] = payload
+        let data = try JSONSerialization.data(withJSONObject: envelope)
+        dataLoader.mock(data: data) { request in
+            guard let url = request.url, url.path.contains("/api/where/routes-for-location.json") else { return false }
+            return URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "query" })?.value == query
+        }
+    }
+
+    private func stubRouteSearchError(dataLoader: MockDataLoader, query: String) {
+        dataLoader.mock(response: MockDataResponse(data: nil, urlResponse: nil, error: URLError(.timedOut)) { request in
+            guard let url = request.url, url.path.contains("/api/where/routes-for-location.json") else { return false }
+            return URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "query" })?.value == query
+        })
+    }
+
+    @Test @MainActor
+    func nationwideSearchWithoutNearbyRoutesAndErrorRestoration() async throws {
+        let loader = MockDataLoader(testName: name)
+        try stubRouteSearch(dataLoader: loader, query: "31")
+        let app = createApplicationWithoutLocation(dataLoader: loader)
+        let vm = RoutePickerViewModel(application: app)
+
+        await vm.loadRoutes()
+        #expect(vm.loadError != nil)
+        await vm.performSearchAndWait("31")
+
+        #expect(vm.allRoutes.isEmpty)
+        #expect(vm.filteredRoutes.map(\.id) == ["1_31"])
+        #expect(vm.loadError == nil)
+        #expect(vm.didFinishLoading)
+        #expect(!vm.isSearching)
+
+        await vm.performSearchAndWait("   ")
+        #expect(vm.filteredRoutes.isEmpty)
+        #expect(vm.loadError != nil) // Nearby loading failed; this is not "zero routes".
+        #expect(!vm.isSearching)
+    }
+
+    @Test @MainActor
+    func searchFailureIsTerminalAndSameQueryCanRecover() async throws {
+        let loader = MockDataLoader(testName: name)
+        stubRouteSearchError(dataLoader: loader, query: "31")
+        let app = createApplication(dataLoader: loader)
+        let vm = RoutePickerViewModel(application: app)
+
+        await vm.performSearchAndWait("31")
+        #expect(vm.loadError != nil)
+        #expect(vm.didFinishLoading)
+        #expect(!vm.isSearching)
+
+        loader.replaceMappedResponses { replacement in
+            stubRegions(dataLoader: replacement)
+            stubAgenciesWithCoverage(dataLoader: replacement, baseURL: Fixtures.pugetSoundRegion.OBABaseURL)
+            Fixtures.stubAllAgencyAlerts(dataLoader: replacement)
+            try! stubRouteSearch(dataLoader: replacement, query: "31")
+        }
+        await vm.performSearchAndWait("31")
+
+        #expect(vm.filteredRoutes.map(\.id) == ["1_31"])
+        #expect(vm.loadError == nil)
+        #expect(!vm.isSearching)
+    }
+
+    @Test @MainActor
+    func olderAwaitedSearchCannotReplaceNewerResult() async throws {
+        let loader = MockDataLoader(testName: name)
+        try stubRouteSearch(dataLoader: loader, query: "31")
+        try stubRouteSearch(dataLoader: loader, query: "71")
+        let gate = GatedDataLoader(loader, gating: { request in
+            request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?
+                .queryItems?.first(where: { $0.name == "query" })?.value == "31"
+        }, holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let app = createApplication(dataLoader: loader, transport: gate)
+        let vm = RoutePickerViewModel(application: app)
+
+        let older = Task { await vm.performSearchAndWait("31") }
+        await gate.waitForRequest()
+        await vm.performSearchAndWait("71")
+        #expect(vm.filteredRoutes.map(\.id) == ["1_71"])
+
+        gate.releaseRequest()
+        await older.value
+        #expect(vm.filteredRoutes.map(\.id) == ["1_71"])
+        #expect(vm.loadError == nil)
+        #expect(!vm.isSearching)
+    }
+
+    @Test @MainActor
+    func olderFailureCannotReplaceSuccessfulEmptySearch() async throws {
+        let loader = MockDataLoader(testName: name)
+        stubRouteSearchError(dataLoader: loader, query: "31")
+        try stubRouteSearch(dataLoader: loader, query: "71", empty: true)
+        let gate = GatedDataLoader(loader, gating: { request in
+            request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?
+                .queryItems?.first(where: { $0.name == "query" })?.value == "31"
+        })
+        defer { gate.releaseRequest() }
+        let app = createApplication(dataLoader: loader, transport: gate)
+        let vm = RoutePickerViewModel(application: app)
+
+        let older = Task { await vm.performSearchAndWait("31") }
+        await gate.waitForRequest()
+        await vm.performSearchAndWait("71")
+        gate.releaseRequest()
+        await older.value
+
+        #expect(vm.filteredRoutes.isEmpty)
+        #expect(vm.loadError == nil)
+        #expect(vm.didFinishLoading)
+        #expect(!vm.isSearching)
+    }
+
+    @Test @MainActor
+    func clearingQueryPreventsInflightSearchFromRepopulatingIt() async throws {
+        let loader = MockDataLoader(testName: name)
+        try stubRouteSearch(dataLoader: loader, query: "31")
+        let gate = GatedDataLoader(loader, gating: { request in
+            request.url?.path.contains("/api/where/routes-for-location.json") ?? false
+        }, holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let app = createApplication(dataLoader: loader, transport: gate)
+        let vm = RoutePickerViewModel(application: app)
+
+        let search = Task { await vm.performSearchAndWait("31") }
+        await gate.waitForRequest()
+        vm.updateSearch("   ")
+        #expect(!vm.isSearching)
+        gate.releaseRequest()
+        await search.value
+
+        #expect(vm.filteredRoutes.isEmpty)
+        #expect(vm.loadError == nil)
+        #expect(!vm.isSearching)
+    }
+
+    @Test @MainActor
+    func explicitSearchReplacesPendingDebouncedQuery() async throws {
+        let loader = MockDataLoader(testName: name)
+        try stubRouteSearch(dataLoader: loader, query: "31")
+        try stubRouteSearch(dataLoader: loader, query: "71")
+        let app = createApplication(dataLoader: loader)
+        let vm = RoutePickerViewModel(application: app)
+
+        vm.updateSearch("31")
+        #expect(vm.isSearching) // Debouncing is loading, not a terminal empty state.
+        await vm.performSearchAndWait("71")
+        #expect(vm.filteredRoutes.map(\.id) == ["1_71"])
+        #expect(!vm.isSearching)
+
+        let queries = loader.recordedRequestURLs.compactMap {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "query" })?.value
+        }
+        #expect(queries == ["71"])
+    }
+
+    @Test @MainActor
+    func lateNearbyLoadingPreservesCurrentNationwideResult() async throws {
+        let loader = MockDataLoader(testName: name)
+        stubStopsForLocation(dataLoader: loader)
+        try stubRouteSearch(dataLoader: loader, query: "99999")
+        let gate = GatedDataLoader(loader, gating: { request in
+            request.url?.path.contains("/api/where/stops-for-location.json") ?? false
+        }, holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let app = createApplication(dataLoader: loader, transport: gate)
+        let vm = RoutePickerViewModel(application: app)
+
+        let nearby = Task { await vm.loadRoutes() }
+        await gate.waitForRequest()
+        await vm.performSearchAndWait("99999")
+        #expect(vm.filteredRoutes.map(\.id) == ["1_99999"])
+        gate.releaseRequest()
+        await nearby.value
+
+        #expect(!vm.allRoutes.isEmpty)
+        #expect(vm.filteredRoutes.map(\.id) == ["1_99999"])
+        #expect(vm.loadError == nil)
+    }
+
+    @Test @MainActor
+    func queryCacheIsBoundedAndRetainsRecentlyUsedResults() async throws {
+        let loader = MockDataLoader(testName: name)
+        for index in 0...32 {
+            try stubRouteSearch(dataLoader: loader, query: String(10000 + index))
+        }
+        let app = createApplication(dataLoader: loader)
+        let vm = RoutePickerViewModel(application: app)
+
+        for index in 0..<32 {
+            await vm.performSearchAndWait(String(10000 + index))
+        }
+        await vm.performSearchAndWait("10000") // Refresh its position without a request.
+        await vm.performSearchAndWait("10032") // Evicts the least-recently used 10001.
+        await vm.performSearchAndWait("10000")
+        await vm.performSearchAndWait("10001")
+
+        let queries = loader.recordedRequestURLs.compactMap {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "query" })?.value
+        }
+        #expect(queries.count == 34)
+        #expect(queries.filter { $0 == "10000" }.count == 1)
+        #expect(queries.filter { $0 == "10001" }.count == 2)
+        #expect(vm.filteredRoutes.map(\.id) == ["1_10001"])
+    }
+
 }

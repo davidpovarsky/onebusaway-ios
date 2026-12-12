@@ -69,27 +69,26 @@ struct RoutePickerView: View {
     /// funnels through the same entry point.
     private func startLoad() {
         guard loadTask == nil else { return }
+        let query = searchText
         loadTask = Task { [viewModel] in
-            await viewModel.loadRoutes()
+            if RoutePickerViewModel.normalizeQuery(query).isEmpty {
+                await viewModel.loadRoutes()
+            } else {
+                await viewModel.performSearchAndWait(query)
+            }
         }
     }
 
     @ViewBuilder
     private var content: some View {
-        if !viewModel.didFinishLoading && viewModel.allRoutes.isEmpty {
-            EmptyStateView(title: Strings.routePickerLoading, systemImage: AppSymbol.loading)
-        } else if let error = viewModel.loadError, viewModel.filteredRoutes.isEmpty {
-            EmptyStateView(title: error.localizedDescription, systemImage: AppSymbol.error) { retryButton }
-        } else if viewModel.allRoutes.isEmpty && !viewModel.isSearching {
-            EmptyStateView(title: Strings.routePickerNoRoutes, systemImage: AppSymbol.search)
-        } else if viewModel.filteredRoutes.isEmpty && !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            if viewModel.isSearching {
-                EmptyStateView(title: Strings.routePickerLoading, systemImage: AppSymbol.loading)
-            } else {
-                EmptyStateView(title: Strings.routePickerNoRoutes, systemImage: AppSymbol.search)
-            }
-        } else {
+        if !viewModel.filteredRoutes.isEmpty {
             routesList
+        } else if viewModel.isSearching || !viewModel.didFinishLoading {
+            EmptyStateView(title: Strings.routePickerLoading, systemImage: AppSymbol.loading)
+        } else if let error = viewModel.loadError {
+            EmptyStateView(title: error.localizedDescription, systemImage: AppSymbol.error) { retryButton }
+        } else {
+            EmptyStateView(title: Strings.routePickerNoRoutes, systemImage: AppSymbol.search)
         }
     }
 

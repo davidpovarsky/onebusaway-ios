@@ -49,21 +49,20 @@ final class RoutePickerViewModel: ObservableObject {
     /// Routes matching the current search filter. Drives the list.
     @Published private(set) var filteredRoutes: [Route] = []
 
-    /// `true` once `loadRoutes()` has resolved (success or failure).
+    /// `true` once nearby loading or an explicit search has resolved (success or failure).
     @Published private(set) var didFinishLoading: Bool = false
 
-    /// `true` while an asynchronous nationwide route search is in flight.
+    /// `true` while a nationwide route search is debouncing or in flight.
     @Published private(set) var isSearching: Bool = false
 
-    /// Error from the last `loadRoutes()` attempt, or `nil`. Kept as `Error` so a
+    /// Error for the current nearby load or search, or `nil`. Kept as `Error` so a
     /// SwiftUI consumer can classify on type rather than parsing a flattened
     /// `String`. The VC reads `localizedDescription` for display.
     @Published private(set) var loadError: Error?
 
     // MARK: - Direct Reads (not observed)
 
-    /// All routes available for selection, sorted alphabetically. VC reads to detect
-    /// the "no routes found" empty state.
+    /// Nearby routes available for selection, sorted alphabetically.
     private(set) var allRoutes: [Route] = []
 
     // MARK: - Private
@@ -72,6 +71,11 @@ final class RoutePickerViewModel: ObservableObject {
     private var searchQuery: String = ""
     private var searchTask: Task<Void, Never>?
     private var queryCache: [String: [Route]] = [:]
+    private var cachedQueryOrder: [String] = []
+    private static let maximumCachedQueries = 32
+    private var searchGeneration: UInt64 = 0
+    private var loadGeneration: UInt64 = 0
+    private var nearbyLoadError: Error?
 
     // MARK: - Init
 
@@ -82,8 +86,13 @@ final class RoutePickerViewModel: ObservableObject {
     // MARK: - Load
 
     func loadRoutes() async {
+        loadGeneration &+= 1
+        let generation = loadGeneration
         didFinishLoading = false
-        loadError = nil
+        nearbyLoadError = nil
+        if Self.normalizeQuery(searchQuery).isEmpty {
+            loadError = nil
+        }
 
         // Primary: extract routes from stops already loaded by MapRegionManager.
         let cachedStops = application.mapRegionManager.stops
@@ -94,21 +103,23 @@ final class RoutePickerViewModel: ObservableObject {
 
         // Fallback: fetch nearby stops from the API.
         guard let apiService = application.apiService else {
-            loadError = RoutePickerError.serviceUnavailable
+            recordNearbyLoadError(RoutePickerError.serviceUnavailable)
             didFinishLoading = true
             return
         }
 
         guard let location = application.locationService.currentLocation else {
-            loadError = RoutePickerError.locationUnavailable
+            recordNearbyLoadError(RoutePickerError.locationUnavailable)
             didFinishLoading = true
             return
         }
 
         do {
             let stops = try await apiService.getStops(coordinate: location.coordinate).list
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             applyRoutes(from: stops)
         } catch {
+            guard generation == loadGeneration else { return }
             let nsError = error as NSError
             let isCancelled = Task.isCancelled
                 || error is CancellationError
@@ -118,8 +129,16 @@ final class RoutePickerViewModel: ObservableObject {
                 return
             }
             Logger.error("Failed to load routes for picker: \(error)")
-            loadError = error
+            recordNearbyLoadError(error)
             didFinishLoading = true
+        }
+    }
+
+    private func recordNearbyLoadError(_ error: Error) {
+        nearbyLoadError = error
+        // Nearby loading must not replace a newer nationwide search outcome.
+        if Self.normalizeQuery(searchQuery).isEmpty {
+            loadError = error
         }
     }
 
@@ -129,64 +148,70 @@ final class RoutePickerViewModel: ObservableObject {
     /// for instant feedback, then triggers a debounced nationwide route search
     /// against the transit API.
     func updateSearch(_ query: String) {
-        searchQuery = query
-        recomputeLocalFilteredRoutes()
+        let (normalized, generation) = beginSearch(query)
+        guard !normalized.isEmpty else { return }
 
-        let normalized = Self.normalizeQuery(query)
-        if normalized.isEmpty {
-            searchTask?.cancel()
-            searchTask = nil
-            isSearching = false
-            return
-        }
-
-        searchTask?.cancel()
         searchTask = Task { [weak self] in
-            // Debounce for 250ms
+            // Debounce for 250ms.
             try? await Task.sleep(nanoseconds: 250_000_000)
-            guard !Task.isCancelled, let self = self else { return }
-            await self.performSearch(normalized)
+            guard !Task.isCancelled, let self else { return }
+            await self.performSearch(normalized, generation: generation)
         }
     }
 
     /// Directly awaitable search method for testing and explicit submission.
     func performSearchAndWait(_ query: String) async {
-        searchQuery = query
-        recomputeLocalFilteredRoutes()
-        let normalized = Self.normalizeQuery(query)
-        if normalized.isEmpty {
-            filteredRoutes = allRoutes
-            return
-        }
-        await performSearch(normalized)
+        let (normalized, generation) = beginSearch(query)
+        guard !normalized.isEmpty else { return }
+        await performSearch(normalized, generation: generation)
     }
 
-    private func performSearch(_ query: String) async {
+    private func beginSearch(_ query: String) -> (String, UInt64) {
+        searchTask?.cancel()
+        searchTask = nil
+        searchGeneration &+= 1
+        searchQuery = query
+        let normalized = Self.normalizeQuery(query)
+        loadError = normalized.isEmpty ? nearbyLoadError : nil
+        recomputeLocalFilteredRoutes()
+        // Includes the debounce so an empty list never briefly looks terminal.
+        isSearching = !normalized.isEmpty
+        return (normalized, searchGeneration)
+    }
+
+    private func performSearch(_ query: String, generation: UInt64) async {
+        guard generation == searchGeneration else { return }
+        defer {
+            // A superseded request must not stop the current request's spinner.
+            if generation == searchGeneration {
+                isSearching = false
+            }
+        }
+
+        guard !Task.isCancelled else { return }
         if let cached = queryCache[query] {
+            touchCachedQuery(query)
             applySearchResults(cached, for: query)
-            isSearching = false
             return
         }
 
-        guard let apiService = application.apiService else { return }
-
-        isSearching = true
-        defer {
-            if !Task.isCancelled {
-                isSearching = false
-            }
+        guard let apiService = application.apiService else {
+            loadError = RoutePickerError.serviceUnavailable
+            didFinishLoading = true
+            return
         }
 
         let circularRegion = resolveSearchRegion()
 
         do {
             let response = try await apiService.getRoute(query: query, region: circularRegion)
-            guard !Task.isCancelled else { return }
+            guard generation == searchGeneration, !Task.isCancelled else { return }
             let results = response.list
             queryCache[query] = results
+            touchCachedQuery(query)
             applySearchResults(results, for: query)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard generation == searchGeneration, !Task.isCancelled else { return }
             let nsError = error as NSError
             let isCancelled = error is CancellationError
                 || (nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled)
@@ -196,6 +221,15 @@ final class RoutePickerViewModel: ObservableObject {
             if filteredRoutes.isEmpty {
                 loadError = error
             }
+            didFinishLoading = true
+        }
+    }
+
+    private func touchCachedQuery(_ query: String) {
+        cachedQueryOrder.removeAll { $0 == query }
+        cachedQueryOrder.append(query)
+        while cachedQueryOrder.count > Self.maximumCachedQueries {
+            queryCache.removeValue(forKey: cachedQueryOrder.removeFirst())
         }
     }
 
@@ -226,6 +260,8 @@ final class RoutePickerViewModel: ObservableObject {
     }
 
     private func applySearchResults(_ results: [Route], for query: String) {
+        loadError = nil
+        recomputeLocalFilteredRoutes()
         var seenIDs = Set<RouteID>()
         var combined: [Route] = []
 
@@ -279,16 +315,23 @@ final class RoutePickerViewModel: ObservableObject {
         }
 
         allRoutes = uniqueRoutes.localizedCaseInsensitiveSort()
+        nearbyLoadError = nil
         didFinishLoading = true
         recomputeLocalFilteredRoutes()
+        let normalized = Self.normalizeQuery(searchQuery)
+        if let cached = queryCache[normalized] {
+            applySearchResults(cached, for: normalized)
+        } else if normalized.isEmpty || !filteredRoutes.isEmpty {
+            loadError = nil
+        }
     }
 
     private func recomputeLocalFilteredRoutes() {
-        if searchQuery.isEmpty {
+        let normalized = Self.normalizeQuery(searchQuery).lowercased()
+        if normalized.isEmpty {
             filteredRoutes = allRoutes
             return
         }
-        let normalized = Self.normalizeQuery(searchQuery).lowercased()
         let query = searchQuery.lowercased()
 
         filteredRoutes = allRoutes.filter { route in
