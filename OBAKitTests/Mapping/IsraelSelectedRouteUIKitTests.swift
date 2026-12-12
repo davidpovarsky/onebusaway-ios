@@ -211,7 +211,11 @@ final class IsraelSelectedRouteUIKitTests: OBATestCase {
         #expect(manager.selectedIsraelRouteSession?.route.id == "mot:route:101")
         #expect(layer.selectedRouteID == "mot:route:101")
         #expect(!manager.isMapLayerEnabled(id: layer.id))
-        #expect(manager.mapView.visibleMapRect == rect, "An empty route must not send a null camera rectangle")
+        let actualRect = manager.mapView.visibleMapRect
+        #expect(actualRect.origin.x == rect.origin.x && actualRect.origin.y == rect.origin.y,
+                "An empty route must not move the map origin")
+        #expect(actualRect.size.width == rect.size.width && actualRect.size.height == rect.size.height,
+                "An empty route must not change the map span")
         manager.cancelSearch()
         #expect(manager.selectedIsraelRouteSession == nil)
         #expect(layer.selectedRouteID == nil)
