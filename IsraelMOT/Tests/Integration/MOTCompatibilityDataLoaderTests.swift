@@ -236,7 +236,8 @@ private nonisolated final class MOTDetailAcceptanceProtocol: URLProtocol, @unche
 struct MOTCompatibilityDataLoaderTests {
 
     private func detailFixture(
-        endpoint: String, scenario: String, stopCode: Int = 987654321, cache: MOTCache = MOTCache()
+        endpoint: String, scenario: String, stopCode: Int = 987654321, cache: MOTCache = MOTCache(),
+        throughRESTAPI: Bool = false
     ) async throws -> (Data, URLResponse) {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MOTDetailAcceptanceProtocol.self]
@@ -254,6 +255,11 @@ struct MOTCompatibilityDataLoaderTests {
             path = "\(endpoint)/\(id).json?tripId=mot:trip:33285_12345&stopSequence=1"
         }
         let url = try #require(URL(string: "https://fixture.invalid/api/where/" + path))
+        if throughRESTAPI {
+            let configuration = APIServiceConfiguration(baseURL: url, uuid: "detail-fixture", regionIdentifier: 972)
+            let appAPI = RESTAPIService(configuration, dataLoader: loader)
+            return try await appAPI.getData(for: url)
+        }
         return try await loader.data(for: URLRequest(url: url))
     }
 
@@ -306,16 +312,26 @@ struct MOTCompatibilityDataLoaderTests {
         let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
             .decode(RESTAPIResponse<Stop>.self, from: bytes)
         #expect(decoded.entry.id == "mot:stop:5997")
-        #expect(decoded.entry.name == knownStop.name.he)
+        // The bridge uses the device locale when presenting preserved stop metadata.
+        #expect(decoded.entry.name == knownStop.name.localizedName())
+        #expect(!decoded.entry.name.isEmpty)
         #expect(abs(decoded.entry.location.coordinate.latitude - knownStop.location.latitude) < 0.000001)
+        #expect(abs(decoded.entry.location.coordinate.longitude - knownStop.location.longitude) < 0.000001)
     }
 
     @Test(arguments: ["stop", "route", "arrivals-and-departures-for-stop", "arrival-and-departure-for-stop"])
     func testPrimaryLookupPreservesRealNotFound(_ endpoint: String) async throws {
         let (bytes, response) = try await detailFixture(endpoint: endpoint, scenario: "notFound")
         #expect((response as? HTTPURLResponse)?.statusCode == 404)
-        let envelope = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
-        #expect(envelope["code"] as? Int == 404)
+        #expect(bytes.isEmpty)
+
+        // The OBA consumer recognizes HTTP 404 before trying to decode its empty body.
+        do {
+            _ = try await detailFixture(endpoint: endpoint, scenario: "notFound", throughRESTAPI: true)
+            Issue.record("The OBA consumer must preserve a true HTTP 404")
+        } catch APIError.requestNotFound(let notFoundResponse) {
+            #expect(notFoundResponse.statusCode == 404)
+        }
     }
 
     @Test(arguments: ["arrivals-and-departures-for-stop", "arrival-and-departure-for-stop"],
