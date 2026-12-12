@@ -109,6 +109,18 @@ public struct TripActivityPresenter {
         return color(for: first)
     }
 
+    /// An empty Israel activity can mean the exact tracked trip could not be
+    /// resolved. It must not claim there are no departures. Call only when
+    /// there is no upcoming arrival; nil preserves other regions' presentation.
+    public func unavailableArrivalText(for staticData: TripAttributes.StaticData) -> String? {
+        guard staticData.regionID == 972 else { return nil }
+        return OBALoc(
+            "live_activity.israel_arrival_unavailable",
+            value: "Arrival information is currently unavailable.",
+            comment: "Shown and spoken for an Israel Live Activity with no reliable upcoming arrival."
+        )
+    }
+
     // MARK: - Accessibility
 
     /// One piece of the card's spoken label. Countdowns stay symbolic so the
@@ -142,6 +154,8 @@ public struct TripActivityPresenter {
             segments.append(.countdown(primary.departureDate))
             segments.append(.text(timeDisplay(for: primary).accessibilityTimeDescription))
             segments.append(.text(deviationLabel(for: primary, now: now)))
+        } else if let unavailable = unavailableArrivalText(for: staticData) {
+            segments.append(.text(unavailable))
         }
 
         let later = upcoming.dropFirst()

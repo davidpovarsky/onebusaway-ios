@@ -175,4 +175,66 @@ final class TripActivityPresenterTests {
         let label = spokenLabel(arrivals: [arrival(offsetSeconds: 300, status: .unknown, now: now)])
         #expect(label.contains(Strings.scheduledNotRealTime))
     }
+
+    // MARK: - Israel missing-arrival presentation
+
+    /// Route/headsign are already present in the label. Missing ETA must still
+    /// be a spoken segment because the card hides its child views from VoiceOver.
+    @Test(arguments: [false, true], [false, true])
+    func israelMissingArrivalIsSpokenWithIdentityAndStaleWarning(expiredArrival: Bool, isStale: Bool) throws {
+        let israel = TripAttributes.StaticData(
+            routeShortName: "71", routeHeadsign: "מרכז העיר", stopID: "MOT_99171", regionID: 972
+        )
+        let unavailable = try #require(presenter.unavailableArrivalText(for: israel))
+        let state = TripAttributes.ContentState(arrivals: expiredArrival
+            ? [arrival(offsetSeconds: -360, now: now)] : [])
+        let segments = presenter.accessibilitySegments(
+            staticData: israel, contentState: state, isStale: isStale, now: now
+        )
+        var expected: [TripActivityPresenter.SpokenSegment] = [
+            .text(formatters.accessibilityLabelForArrivalDeparture(routeAndHeadsign: "71")),
+            .text("מרכז העיר"),
+            .text(unavailable)
+        ]
+        if isStale {
+            expected.append(.text(LiveActivityStaleChrome.warningText))
+        }
+        #expect(segments == expected)
+        #expect(TripActivityPresenter.spokenString(segments, now: now).contains(unavailable))
+    }
+
+    @Test
+    func israelArrivalRecoveryRestoresCountdownWithoutUnavailableText() throws {
+        let israel = TripAttributes.StaticData(
+            routeShortName: "71", routeHeadsign: "מרכז העיר", stopID: "MOT_99171", regionID: 972
+        )
+        let unavailable = try #require(presenter.unavailableArrivalText(for: israel))
+        let missing = presenter.accessibilitySegments(
+            staticData: israel, contentState: TripAttributes.ContentState(arrivals: []),
+            isStale: false, now: now
+        )
+        #expect(missing.contains(.text(unavailable)))
+        let next = arrival(offsetSeconds: 300, now: now)
+        let recovered = presenter.accessibilitySegments(
+            staticData: israel, contentState: TripAttributes.ContentState(arrivals: [next]),
+            isStale: false, now: now
+        )
+        #expect(recovered.contains(.countdown(next.departureDate)))
+        #expect(!recovered.contains(.text(unavailable)))
+        #expect(recovered.first == missing.first)
+        #expect(recovered.dropFirst().first == missing.dropFirst().first)
+    }
+
+    @Test(arguments: [0, 1])
+    func nonIsraelEmptyActivityRetainsOriginalSpokenLabel(regionID: Int) {
+        let native = TripAttributes.StaticData(
+            routeShortName: "49", routeHeadsign: "Downtown Seattle", stopID: "1_75403", regionID: regionID
+        )
+        #expect(presenter.unavailableArrivalText(for: native) == nil)
+        let segments = presenter.accessibilitySegments(
+            staticData: native, contentState: TripAttributes.ContentState(arrivals: []),
+            isStale: false, now: now
+        )
+        #expect(TripActivityPresenter.spokenString(segments, now: now) == "Route 49, Downtown Seattle")
+    }
 }

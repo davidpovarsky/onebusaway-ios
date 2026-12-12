@@ -43,6 +43,9 @@ struct TripLiveActivity: Widget {
         } dynamicIsland: { context in
             let upcoming = context.state.upcomingArrivals()
             let primary = upcoming.first
+            let unavailableText = primary == nil
+                ? presenter.unavailableArrivalText(for: context.attributes.staticData)
+                : nil
             let staleOpacity = LiveActivityStaleChrome.contentOpacity(isStale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -98,7 +101,9 @@ struct TripLiveActivity: Widget {
                                     Circle()
                                         .fill(Color(presenter.primaryColor(for: context.state)))
                                         .frame(width: 6, height: 6)
-                                    Text(primary.map { presenter.statusText(for: $0) } ?? NSLocalizedString("live_activity.no_upcoming_departures", value: "No upcoming departures", comment: "No upcoming departures"))
+                                    Text(primary.map { presenter.statusText(for: $0) }
+                                         ?? unavailableText
+                                         ?? NSLocalizedString("live_activity.no_upcoming_departures", value: "No upcoming departures", comment: "No upcoming departures"))
                                         .font(.caption)
                                         .fontWeight(.medium)
                                         .foregroundColor(Color(presenter.primaryColor(for: context.state)))
@@ -159,11 +164,18 @@ struct TripLiveActivity: Widget {
                     )
                     .frame(minWidth: 20)
                 } else {
-                    Text("—")
-                        .font(.system(.body, design: .rounded))
-                        .fontWeight(.bold)
-                        .foregroundColor(.secondary)
-                        .frame(minWidth: 20)
+                    Group {
+                        if let unavailableText {
+                            Text("—")
+                                .accessibilityLabel(Text(verbatim: unavailableText))
+                        } else {
+                            Text("—")
+                        }
+                    }
+                    .font(.system(.body, design: .rounded))
+                    .fontWeight(.bold)
+                    .foregroundColor(.secondary)
+                    .frame(minWidth: 20)
                 }
             } minimal: {
                 // Keep the countdown when stale — minimal has no room for both
@@ -183,6 +195,21 @@ struct TripLiveActivity: Widget {
                             ? "\(LiveActivityStaleChrome.warningText), \(minuteText)"
                             : nil
                     )
+                } else if unavailableText != nil {
+                    // Minimal has no route/headsign sibling, so speak the full
+                    // identity and unavailable state, including any stale warning.
+                    let label = TripActivityPresenter.spokenString(
+                        presenter.accessibilitySegments(
+                            staticData: context.attributes.staticData,
+                            contentState: context.state,
+                            isStale: context.isStale
+                        ),
+                        now: Date()
+                    )
+                    Text("—")
+                        .font(.system(.callout, design: .rounded, weight: .heavy))
+                        .foregroundColor(.secondary)
+                        .accessibilityLabel(Text(verbatim: label))
                 } else {
                     Image(systemName: "bus.fill")
                         .font(.system(.callout, design: .rounded, weight: .heavy))
