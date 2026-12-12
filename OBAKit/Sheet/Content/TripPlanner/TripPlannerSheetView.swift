@@ -262,9 +262,14 @@ private struct TripPlannerSheetContent: View {
         // GraphQL (OTP 2.x) is preferred; REST (OTP 1.x) is the fallback.
         let serverURL: URL
         let apiService: OTPKit.APIService
+        var routeOptionsContent: (@MainActor () -> AnyView)?
         if region.regionIdentifier == 972 {
             serverURL = region.openTripPlannerURL ?? URL(string: "https://api.bus.gov.il/prod/RoutePlanning/GetRoutes")!
-            apiService = MOTTripPlanningAPIService(baseURL: serverURL)
+            let optionsStore = MOTPlannerOptionsStore.shared
+            apiService = MOTTripPlanningAPIService(baseURL: serverURL, optionsProvider: { [optionsStore] in
+                await optionsStore.options
+            })
+            routeOptionsContent = { AnyView(MOTPlannerOptionsView(store: optionsStore)) }
         } else if let graphQLURL = region.openTripPlannerGraphQLURL {
             serverURL = graphQLURL
             apiService = GraphQLAPIService(baseURL: graphQLURL)
@@ -292,7 +297,8 @@ private struct TripPlannerSheetContent: View {
             themeConfiguration: .init(
                 primaryColor: Color(uiColor: ThemeColors().brand)
             ),
-            searchRegion: searchRegion
+            searchRegion: searchRegion,
+            routeOptionsContent: routeOptionsContent
         )
 
         let tripPlanner = TripPlanner(

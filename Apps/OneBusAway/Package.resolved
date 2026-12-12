@@ -132,8 +132,7 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/davidpovarsky/otpkit.git",
       "state": {
-        "branch": "feature/hebrew-localization",
-        "revision": "4503e368cb3819c5921bdb3452d80b2ec55b4a3a"
+        "revision": "78a40ff1825c5b94fbe72ce710241f0360b4a517"
       }
     },
     {

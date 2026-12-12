@@ -2474,3 +2474,26 @@
 "israel_mot.settings.use_live_api" = "Connect to Live Bus.gov.il API";
 "israel_mot.settings.waf_status" = "WAF Shield Status: Protected";
 "israel_mot.settings.inspect_endpoints" = "Inspect Live Endpoints";
+
+/* Israel route planner options. */
+"mot_planner_options.sort.title" = "Route order";
+"mot_planner_options.transfers" = "Allow transfers";
+"mot_planner_options.time_limits" = "Time limits";
+"mot_planner_options.walk_minutes" = "Maximum walking time (minutes)";
+"mot_planner_options.travel_minutes" = "Maximum journey time (minutes)";
+"mot_planner_options.transport.title" = "Transport types";
+"mot_planner_options.reset" = "Reset journey options";
+"mot_planner_options.sort.recommended" = "Frequency and journey time";
+"mot_planner_options.sort.fastest" = "Fastest journey";
+"mot_planner_options.sort.least_walking" = "Least walking";
+"mot_planner_options.sort.fewest_transfers" = "Fewest transfers";
+"mot_planner_options.transport.bus" = "Bus";
+"mot_planner_options.transport.carmelit" = "Carmelit";
+"mot_planner_options.transport.light_rail" = "Light rail";
+"mot_planner_options.transport.public_taxi" = "Shared taxi";
+"mot_planner_options.transport.cable_car" = "Cable car";
+"mot_planner_options.transport.train" = "Train";
+"mot_planner_options.validation.no_transportations" = "Select at least one transport type.";
+"mot_planner_options.validation.walk_minutes" = "Maximum walking time must be between 0 and 120 minutes.";
+"mot_planner_options.validation.travel_minutes" = "Maximum travel time must be between 0 and 600 minutes.";
+"route_stops_sheet.unavailable.title" = "Unable to load stops for this route.";

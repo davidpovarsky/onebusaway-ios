@@ -22,10 +22,9 @@
     {
       "identity" : "otpkit",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/OneBusAway/otpkit.git",
+      "location" : "https://github.com/davidpovarsky/otpkit.git",
       "state" : {
-        "branch" : "main",
-        "revision" : "45438b555cb7071ab9ee47336425aaa1709fbdb4"
+        "revision" : "78a40ff1825c5b94fbe72ce710241f0360b4a517"
       }
     },
     {

@@ -2478,3 +2478,26 @@
 "israel_mot.settings.use_live_api" = "חיבור לממשק חי Bus.gov.il";
 "israel_mot.settings.waf_status" = "סטטוס הגנת WAF: מוגן ומאובטח";
 "israel_mot.settings.inspect_endpoints" = "בדיקת ממשקי קצה חיים";
+
+/* Israel route planner options. */
+"mot_planner_options.sort.title" = "סדר המסלולים";
+"mot_planner_options.transfers" = "אפשר החלפות";
+"mot_planner_options.time_limits" = "מגבלות זמן";
+"mot_planner_options.walk_minutes" = "זמן הליכה מרבי (דקות)";
+"mot_planner_options.travel_minutes" = "משך נסיעה מרבי (דקות)";
+"mot_planner_options.transport.title" = "אמצעי תחבורה";
+"mot_planner_options.reset" = "איפוס אפשרויות הנסיעה";
+"mot_planner_options.sort.recommended" = "תדירות וזמן נסיעה";
+"mot_planner_options.sort.fastest" = "הנסיעה המהירה ביותר";
+"mot_planner_options.sort.least_walking" = "מינימום הליכה";
+"mot_planner_options.sort.fewest_transfers" = "מינימום החלפות";
+"mot_planner_options.transport.bus" = "אוטובוס";
+"mot_planner_options.transport.carmelit" = "כרמלית";
+"mot_planner_options.transport.light_rail" = "רכבת קלה";
+"mot_planner_options.transport.public_taxi" = "מונית שירות";
+"mot_planner_options.transport.cable_car" = "רכבלית";
+"mot_planner_options.transport.train" = "רכבת";
+"mot_planner_options.validation.no_transportations" = "יש לבחור לפחות אמצעי תחבורה אחד.";
+"mot_planner_options.validation.walk_minutes" = "זמן ההליכה המרבי חייב להיות בין 0 ל־120 דקות.";
+"mot_planner_options.validation.travel_minutes" = "משך המסלול המרבי חייב להיות בין 0 ל־600 דקות.";
+"route_stops_sheet.unavailable.title" = "לא ניתן לטעון את תחנות הקו.";

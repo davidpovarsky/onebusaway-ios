@@ -82,7 +82,11 @@ jobs:
             -only-testing:OBAKitTests/MOTHTTPClientTests \
             -only-testing:OBAKitTests/MOTCompatibilityDataLoaderTests \
             -only-testing:OBAKitTests/MOTTripPlanningTests \
+            -only-testing:OBAKitTests/MOTPlannerOptionsStoreTests \
             -only-testing:OBAKitTests/RoutePickerViewModelTests \
+            -only-testing:OBAKitTests/RouteStopsPresentationTests \
+            -only-testing:OBAKitTests/IsraelSelectedRouteUIKitTests \
+            -only-testing:OBAKitTests/MapSearchDisplayModelTests \
             -only-testing:OBAKitTests/MOTGetRoutesEncodingTests \
             -only-testing:OBAKitTests/MOTFlexiblePolylineTests \
             -only-testing:OBAKitTests/MOTLocationWeatherTests \
@@ -161,5 +165,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: DerivedData/Logs/Test
+          path: |
+            DerivedData/Logs/Test
+            OBAKit.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           retention-days: 7
