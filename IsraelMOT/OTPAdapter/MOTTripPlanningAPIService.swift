@@ -51,13 +51,22 @@ nonisolated extension MOTTripPlanningAPIService: APIService {
             coordinates: CoordinateDTO(lat: request.destination.latitude, lng: request.destination.longitude)
         )
 
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "Asia/Jerusalem") ?? TimeZone(secondsFromGMT: 7200)!
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        let isoDate = formatter.string(from: request.date)
+        // OTPKit keeps the selected calendar day and clock time separately.
+        // Preserve both in the MOT service's timezone, even when the time
+        // picker's carrier date falls in a different daylight-saving season.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Jerusalem") ?? TimeZone(secondsFromGMT: 7200)!
+        var components = calendar.dateComponents([.year, .month, .day], from: request.date)
+        let clock = calendar.dateComponents([.hour, .minute, .second], from: request.time)
+        components.hour = clock.hour
+        components.minute = clock.minute
+        components.second = clock.second
+        guard let selectedDateTime = calendar.date(from: components) else {
+            throw MOTTripPlanningError.serverError("לא ניתן לעבד את התאריך והשעה שנבחרו.")
+        }
+        let isoDate = Self.formatRequestDate(selectedDateTime)
 
-        let isFuture = request.arriveBy || request.date >= Date().addingTimeInterval(-60)
+        let isFuture = request.arriveBy || selectedDateTime >= Date().addingTimeInterval(-60)
 
         let optionsDTO = GetRoutesOptionsDTO(
             isAccessible: request.wheelchairAccessible,
@@ -93,14 +102,29 @@ nonisolated extension MOTTripPlanningAPIService: APIService {
 
         do {
             let response: RouteResponseDTOListServiceResponse = try await client.post(url, body: requestDTO)
-            guard response.success, let routes = response.data, !routes.isEmpty else {
+            guard response.success else {
+                throw MOTHTTPError.serviceError(message: response.message ?? "")
+            }
+            guard let routes = response.data else {
+                throw MOTHTTPError.invalidResponse(expected: "GetRoutes data array", actual: nil)
+            }
+            guard !routes.isEmpty else {
                 throw MOTTripPlanningError.noRoutesFound
             }
-            return MOTItineraryMapper.map(
+            let result = MOTItineraryMapper.map(
                 from: response,
                 requestOrigin: request.origin,
                 requestDest: request.destination
             )
+            // A nonempty payload whose routes cannot be mapped is incomplete
+            // server data, not evidence that no journey exists.
+            guard let itineraries = result.plan?.itineraries, !itineraries.isEmpty else {
+                throw MOTHTTPError.invalidResponse(
+                    expected: "GetRoutes routes with usable sections and times",
+                    actual: "No usable itineraries"
+                )
+            }
+            return result
         } catch let error as MOTHTTPError {
             switch error {
             case .wafBlocked(let supportID):
