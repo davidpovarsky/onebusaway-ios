@@ -43,4 +43,46 @@ final class TripAttributesContentStateTests {
         #expect(TripAttributes.ContentState.ScheduleStatusValue.delayed.scheduleStatus == ScheduleStatus.delayed)
         #expect(TripAttributes.ContentState.ScheduleStatusValue.unknown.scheduleStatus == ScheduleStatus.unknown)
     }
+
+    // MARK: - Upcoming departure window
+
+    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+
+    private func arrival(offsetSeconds: Int) -> TripAttributes.ContentState.ArrivalInfo {
+        TripAttributes.ContentState.ArrivalInfo(
+            departureTime: Int(now.timeIntervalSince1970) + offsetSeconds,
+            scheduleStatus: .onTime, scheduleDeviation: 0, isArrival: false
+        )
+    }
+
+    @Test(arguments: [-60, -61])
+    func upcomingArrivalsHonorsDocumentedGraceBoundary(offsetSeconds: Int) {
+        let departure = arrival(offsetSeconds: offsetSeconds)
+        let state = TripAttributes.ContentState(arrivals: [departure])
+        let expected = offsetSeconds == -60 ? [departure] : []
+        #expect(state.upcomingArrivals(now: now) == expected)
+    }
+
+    @Test
+    func upcomingArrivalsDoesNotReviveLastExpiredDeparture() {
+        let state = TripAttributes.ContentState(arrivals: [
+            arrival(offsetSeconds: -600),
+            arrival(offsetSeconds: -300),
+            arrival(offsetSeconds: -120)
+        ])
+        #expect(state.upcomingArrivals(now: now).isEmpty)
+    }
+
+    @Test
+    func upcomingArrivalsSelectsFutureDeparturesFromMixedState() {
+        let firstFuture = arrival(offsetSeconds: 120)
+        let nextFuture = arrival(offsetSeconds: 300)
+        let state = TripAttributes.ContentState(arrivals: [
+            arrival(offsetSeconds: -300),
+            arrival(offsetSeconds: -61),
+            firstFuture,
+            nextFuture
+        ])
+        #expect(state.upcomingArrivals(now: now) == [firstFuture, nextFuture])
+    }
 }
