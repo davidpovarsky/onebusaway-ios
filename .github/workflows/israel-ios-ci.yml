@@ -104,7 +104,9 @@ jobs:
             -only-testing:OBAKitTests/IsraelLocalLiveActivityCoordinatorTests \
             -only-testing:OBAKitTests/IsraelTripBackgroundTrackingCoordinatorTests \
             -only-testing:OBAKitTests/IsraelTargetMembershipTests \
-            -only-testing:OBAKitTests/ScreenAwakeCoordinatorTests
+            -only-testing:OBAKitTests/ScreenAwakeCoordinatorTests \
+            -only-testing:OBAKitTests/TripActivityPresenterTests \
+            -only-testing:OBAKitTests/TripAttributesContentStateTests
 
       - name: Run Focused Israel UI Tests
         run: |
@@ -146,7 +148,7 @@ jobs:
           zip -qry OneBusAway-Israel-unsigned.ipa Payload
           ls -lh OneBusAway-Israel-unsigned.ipa
           # Verify IPA contents and bundled SQLite stop catalog
-          unzip -l OneBusAway-Israel-unsigned.ipa | head -n 30
+          unzip -l OneBusAway-Israel-unsigned.ipa | sed -n '1,30p'
           echo "Verifying IsraelStopCatalog.sqlite inside packaged IPA:"
           unzip -l OneBusAway-Israel-unsigned.ipa | grep "IsraelStopCatalog.sqlite"
           echo "Verifying UIBackgroundModes (location) inside packaged Info.plist:"
