@@ -102,7 +102,9 @@ extension MapViewController {
         }
 
         var enabledModes: [TransportMode] = [.transit, .walk, .bike, .car]
-        if region.isBikeshareEnabled {
+        if region.regionIdentifier == 972 {
+            enabledModes = MOTTripPlanningAPIService.enabledTransportModes
+        } else if region.isBikeshareEnabled {
             // The capability filter in OTPKit hides these again if the service
             // can't actually plan rental trips (e.g. the REST fallback).
             enabledModes.append(contentsOf: [.transitBikeRental, .bikeRental])

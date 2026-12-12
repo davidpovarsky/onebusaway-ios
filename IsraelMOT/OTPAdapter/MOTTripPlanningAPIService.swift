@@ -41,7 +41,22 @@ nonisolated public final class MOTTripPlanningAPIService: Sendable {
 
 #if canImport(OTPKit)
 nonisolated extension MOTTripPlanningAPIService: APIService {
+    /// The current MOT adapter implements public transit with walking access.
+    /// Standalone walking, driving and cycling must not silently become transit.
+    static var enabledTransportModes: [TransportMode] { [.transit] }
+
     public func fetchPlan(_ request: TripPlanRequest) async throws -> OTPResponse {
+        let modes = request.wireTransportModes
+        guard modes.contains(.transit), modes.allSatisfy({ $0 == .transit || $0 == .walk }) else {
+            let description = request.transportModes.isEmpty
+                ? "לא נבחרה תחבורה ציבורית"
+                : request.transportModes.map(\.displayName).joined(separator: ", ")
+            throw MOTTripPlanningError.unsupportedTravelMode(description)
+        }
+        guard request.viaPoint == nil else {
+            throw MOTTripPlanningError.unsupportedTravelMode("מסלול דרך נקודת ביניים")
+        }
+
         let originDTO = AddressResponseDTO(
             addressDetails: AddressLocationDTO(label: "Origin"),
             coordinates: CoordinateDTO(lat: request.origin.latitude, lng: request.origin.longitude)

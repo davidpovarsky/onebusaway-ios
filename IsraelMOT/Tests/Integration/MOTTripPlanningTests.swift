@@ -48,6 +48,20 @@ private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unch
 
         let body: String
         switch scenario {
+        case "must-not-send":
+            Issue.record("An unsupported planner request reached the HTTP transport")
+            client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
+            return
+        case "supported-transit":
+            // Verify the existing MOT transit request contract remains intact.
+            guard let options = requestOptions(),
+                  options["transportations"] as? [String] == ["bus", "privateBus", "lightRail", "regionalTrain"],
+                  options["changes"] as? Bool == true,
+                  options["maxWalkTime"] as? Int == 120 else {
+                send(#"{"success":false,"message":"Transit request options changed","data":[]}"#, url: url)
+                return
+            }
+            body = Self.validResponse
         case "service-false":
             body = #"{"success":false,"message":"planner fixture service failure","data":[]}"#
         case "missing-data":
@@ -371,14 +385,63 @@ struct MOTTripPlanningTests {
         date: Date = Date(timeIntervalSince1970: 1_800_000_000),
         time: Date = Date(timeIntervalSince1970: 1_700_000_000),
         arriveBy: Bool = false,
-        accessible: Bool = false
+        accessible: Bool = false,
+        transportModes: [TransportMode] = [.transit, .walk],
+        viaPoint: CLLocationCoordinate2D? = nil
     ) -> TripPlanRequest {
         TripPlanRequest(
             origin: CLLocationCoordinate2D(latitude: 31.79, longitude: 35.21),
             destination: CLLocationCoordinate2D(latitude: 31.78, longitude: 35.22),
             date: date, time: time,
-            wheelchairAccessible: accessible, arriveBy: arriveBy
+            transportModes: transportModes,
+            wheelchairAccessible: accessible, arriveBy: arriveBy, viaPoint: viaPoint
         )
+    }
+
+    @Test(arguments: ["walk", "bike", "car", "bike-rental", "transit-bike-rental", "mixed-car", "empty"])
+    func testPlannerRejectsUnsupportedModeBeforePOST(_ scenario: String) async throws {
+        let modes: [TransportMode]
+        switch scenario {
+        case "walk": modes = [.walk]
+        case "bike": modes = [.bike, .walk]
+        case "car": modes = [.car]
+        case "bike-rental": modes = [.bikeRental, .walk]
+        case "transit-bike-rental": modes = [.transitBikeRental]
+        case "mixed-car": modes = [.transit, .walk, .car]
+        default: modes = []
+        }
+
+        do {
+            _ = try await plannerFixture("must-not-send").fetchPlan(plannerRequest(transportModes: modes))
+            Issue.record("An unsupported transport mode must not become a transit journey")
+        } catch MOTTripPlanningError.unsupportedTravelMode(let description) {
+            #expect(!description.isEmpty)
+        }
+    }
+
+    @Test
+    func testPlannerRejectsViaPointBeforePOST() async throws {
+        do {
+            _ = try await plannerFixture("must-not-send").fetchPlan(
+                plannerRequest(viaPoint: CLLocationCoordinate2D(latitude: 31.785, longitude: 35.215))
+            )
+            Issue.record("An unsupported via point must not be silently dropped")
+        } catch MOTTripPlanningError.unsupportedTravelMode(let description) {
+            #expect(description.contains("נקודת ביניים"))
+        }
+    }
+
+    @Test
+    func testPlannerEnabledModesAndTransitOnlyReachPOST() async throws {
+        let enabledModes = MOTTripPlanningAPIService.enabledTransportModes
+        #expect(!enabledModes.isEmpty) // An empty picker must not make this a vacuous pass.
+        let requests = enabledModes.map(\.apiModes) + [[TransportMode.transit]]
+        for modes in requests {
+            let response = try await plannerFixture("supported-transit").fetchPlan(
+                plannerRequest(transportModes: modes)
+            )
+            #expect(response.plan?.itineraries.count == 1)
+        }
     }
 
     @Test(arguments: ["service-false", "missing-data", "null-data", "empty-sections", "missing-times"])

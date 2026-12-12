@@ -275,10 +275,11 @@ private struct TripPlannerSheetContent: View {
             return nil
         }
 
-        // Transport modes: always [.transit, .walk, .bike, .car];
-        // append rental modes if region supports bike rental.
+        // Only expose modes the active planning adapter can honor.
         var enabledModes: [TransportMode] = [.transit, .walk, .bike, .car]
-        if region.isBikeshareEnabled {
+        if region.regionIdentifier == 972 {
+            enabledModes = MOTTripPlanningAPIService.enabledTransportModes
+        } else if region.isBikeshareEnabled {
             enabledModes.append(contentsOf: [.transitBikeRental, .bikeRental])
         }
 
