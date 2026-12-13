@@ -132,7 +132,7 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/davidpovarsky/otpkit.git",
       "state": {
-        "revision": "1305cbffa250fb36d35c36ed440e74fdeb8cda35"
+        "revision": "0385c88cdc5a5435a1101de96316362c8c1cc00b"
       }
     },
     {
@@ -158,8 +158,8 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/tevelee/SwiftUI-Flow.git",
       "state": {
-        "revision": "798364823cdfc6afb4aff43eff5a3ddbca89b54f",
-        "version": "3.4.0"
+        "revision": "196e7256758333914eb2313e349032fcd057ba6e",
+        "version": "3.5.5"
       }
     }
   ],
