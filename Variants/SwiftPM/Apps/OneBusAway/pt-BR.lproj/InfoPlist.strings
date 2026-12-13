@@ -1,0 +1,10 @@
+/* Shown when a nearby (proximity) alert asks for Always location access. Opens with the When In Use sentence, then names the background use. */
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Veja onde você está em relação ao transporte público e navegue com mais facilidade. Os avisos de proximidade também usam sua localização em segundo plano para avisar quando você estiver chegando perto de uma parada escolhida, mesmo com o app fechado.";
+"NSLocationWhenInUseUsageDescription" = "Veja onde você está em relação ao transporte público e navegue com mais facilidade.";
+
+/* Purpose string for the one-time precise location request (NSLocationTemporaryUsageDescriptionDictionary key "MapStatusView"). */
+"MapStatusView" = "Veja onde você está em relação ao transporte público e navegue com mais facilidade.";
+
+/* Purpose strings shown when the app requests speech recognition / microphone for voice search. */
+"NSSpeechRecognitionUsageDescription" = "A busca por voz converte o que você diz em uma consulta de transporte.";
+"NSMicrophoneUsageDescription" = "A busca por voz escuta para você procurar paradas, linhas e lugares falando.";

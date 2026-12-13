@@ -1,0 +1,2570 @@
+/* Text for the table header for bookmarking an entire stop. */
+"add_bookmark_controller.bookmark_stop_header" = "将此车站加入书签";
+
+/* Text for the table header for bookmarking an individual trip. */
+"add_bookmark_controller.bookmark_trip_header" = "将车程加入书签";
+
+/* Explanatory text shown when route bookmarking is unavailable due to no upcoming departures. */
+"add_bookmark_controller.trip_bookmark_unavailable" = "只有当此车站有即将离站的班次时，才能添加车程书签。";
+
+/* Text field placeholder on the Add Group Alert. */
+"add_group_alert.placeholder" = "新分类的名称";
+
+/* Title of the Add Bookmark Group controller */
+"add_group_alert.title" = "添加分类";
+
+/* Action to call agency */
+"agencies_controller.call_agency" = "致电交通局";
+
+/* Error dialog title */
+"agencies_controller.error_title" = "错误";
+
+/* Error message for invalid phone */
+"agencies_controller.invalid_phone" = "电话号码无效。";
+
+/* Action to open agency website */
+"agencies_controller.open_website" = "打开网站";
+
+/* Title of the Agencies controller */
+"agencies_controller.title" = "交通局网站";
+
+/* The title of the Agency Alerts controller. */
+"agency_alerts_controller.title" = "通知";
+
+/* {X} minutes. always plural. */
+"alarm_builder_controller.minutes_fmt" = "%d分钟";
+
+/* One minute/1 minute */
+"alarm_builder_controller.one_minute" = "1 分钟";
+
+/* Explains what the Alarm Time Picker page does. */
+"alarm_time_picker.description" = "在公交车离站多久前提醒我：";
+
+/* Title of the Alarm Time Picker page. */
+"alarm_time_picker.title" = "添加闹钟";
+
+/* Toggle label that starts a Live Activity widget on the Lock Screen when an alarm is set. */
+"alarm_time_picker.track_on_lock_screen" = "在锁定屏幕上追踪";
+
+/* VoiceOver announcement after the rider removes a departure alarm. */
+"alarms.a11y_removed" = "已移除闹钟";
+
+/* Shown on transit alert sheet when the requested alert cannot be found */
+"app_sheet.transit_alert_not_found" = "未找到提醒";
+
+/* Placeholder shown when a sheet route is pushed but its screen has not been built yet. */
+"app_sheet.unimplemented_route.placeholder" = "此页面即将推出。";
+
+/* Shown when the rider taps a link or notification for a stop that belongs to a transit region other than the currently selected one. */
+"application.stop_in_other_region" = "此站点位于与您当前使用的地区不同的地区，因此无法打开。";
+
+/* Filter option to show all departures regardless of real-time data availability */
+"arrival_departure_filter.all_departures" = "所有班次";
+
+/* Filter option to show only departures with real-time estimated data */
+"arrival_departure_filter.real_time_only" = "仅实时";
+
+/* Filter option to show only departures with scheduled data and no real-time information */
+"arrival_departure_filter.scheduled_only" = "仅时刻表";
+
+/* Shown on a trip bookmark card with the estimated arrival time at the bookmark's destination stop, based on real-time data. 1st placeholder is the destination stop's name, 2nd is the time, e.g. 'Arrives 5:41 PM · Pine St'. */
+"bookmark_card.destination.arrives_fmt" = "%2$@ 到达 · %1$@";
+
+/* Shown on a trip bookmark card with the scheduled arrival time at the bookmark's destination stop, when no real-time data is available. 1st placeholder is the destination stop's name, 2nd is the time. */
+"bookmark_card.destination.arrives_scheduled_fmt" = "%2$@ 到达（计划）· %1$@";
+
+/* VoiceOver sentence for a trip bookmark's scheduled arrival time at its destination stop, when no real-time data is available. 1st placeholder is the destination stop's name, 2nd is the time. */
+"bookmark_card.destination.arrives_scheduled_spoken_fmt" = "%2$@ 到达%1$@（计划）";
+
+/* VoiceOver sentence for a trip bookmark's estimated arrival time at its destination stop, based on real-time data. 1st placeholder is the destination stop's name, 2nd is the time, e.g. 'Arrives Pine St at 5:41 PM'. */
+"bookmark_card.destination.arrives_spoken_fmt" = "%2$@ 到达%1$@";
+
+/* Shown on a trip bookmark card while the arrival time at the bookmark's destination stop is loading. The placeholder is the destination stop's name. */
+"bookmark_card.destination.loading_fmt" = "正在加载到达%@的时间…";
+
+/* Shown on a trip bookmark card when none of the upcoming trips on the route stop at the bookmark's destination stop. The placeholder is the destination stop's name. */
+"bookmark_card.destination.not_served_fmt" = "接下来的车次不停靠%@";
+
+/* Shown on a bookmark card when the device is offline and the departures shown are the last ones the app saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"bookmark_card.offline_saved_fmt" = "离线，保存于 %@";
+
+/* Shown on a bookmark card when the device is offline, the departures the app saved have all left, and the times shown come from the stop's saved timetable instead. */
+"bookmark_card.offline_timetable" = "离线，按时刻表";
+
+/* Context menu action that pins a bookmark to the top of the home sheet's bookmarks section. */
+"bookmarks_controller.context_menu.pin" = "置顶";
+
+/* Action to start a Live Activity, which follows the next arrival for a specific bookmark on the Lock Screen */
+"bookmarks_controller.context_menu.track_live_activity" = "在锁定屏幕上追踪";
+
+/* Context menu action that removes a bookmark's pin, returning it to the normal ordering. */
+"bookmarks_controller.context_menu.unpin" = "取消置顶";
+
+/* The title to display to confirm the user's action to delete a bookmark. */
+"bookmarks_controller.delete_bookmark.actionsheet.title" = "删除书签";
+
+/* Groups button title in Bookmarks controller */
+"bookmarks_controller.groups_button_title" = "编辑";
+
+/* Shown on a bookmark card when arrival data has loaded but there are no departures in the near future */
+"bookmarks_controller.no_upcoming_departures" = "暂无即将发车的班次";
+
+/* VoiceOver suffix announcing that a bookmark row is pinned. */
+"bookmarks_controller.pinned.a11y_label" = "已置顶";
+
+/* A menu item that allows the user to sort their bookmarks by distance from the user. */
+"bookmarks_controller.sort_menu.sort_by_distance" = "按距离排序";
+
+/* A menu item that allows the user to sort their bookmarks into groups. */
+"bookmarks_controller.sort_menu.sort_by_group" = "按分组排序";
+
+/* The table section header on the bookmarks controller for when bookmarks are sorted by distance. */
+"bookmarks_controller.sorted_by_distance_header" = "按距离排序";
+
+/* Title of the Bookmarks tab */
+"bookmarks_controller.title" = "书签";
+
+/* Header of the Bookmarks list section holding bookmarks that aren't in a group, shown below the user's bookmark groups. */
+"bookmarks_controller.other_bookmarks_section.title" = "其他";
+
+/* The title for the bookmarks controller section that shows bookmarks that aren't in a group. */
+"bookmarks_controller.ungrouped_bookmarks_section.title" = "未分类书签";
+
+/* This is displayed to confirm that something has been copied to clipboard. */
+"clipboard.copied_text_confirmation" = "已复制到剪贴板";
+
+/* Body of the the alert that appears when you try sending an email without Mail.app set up */
+"contact_us_helper.cant_send_email.body_fmt" = "若您想要联系我们或提供反馈，请发邮件至%@。为了帮助我们更好地解决问题，请点击“复制排错信息”，然后将复制的内容包含在您的邮件中一并发送给我们。";
+
+/* A button that lets the user copy an email address to the clipboard. */
+"contact_us_helper.cant_send_email.copy_email_button" = "复制收件人邮箱";
+
+/* A button that lets the user copy a default message, including debug info, to the clipboard. */
+"contact_us_helper.cant_send_email.copy_message_button" = "复制排错信息";
+
+/* Title of the alert that appears when the user's device isn't configured to send email. */
+"contact_us_helper.cant_send_email.title" = "无法通过邮件App发送电子邮件";
+
+/* Feedback email template subject for the app developers. %@ is the app name. */
+"contact_use_helper.feedback_subject.app" = "为%@提供的反馈";
+
+/* Feedback email template subject for the transit agency */
+"contact_use_helper.feedback_subject.transit_agency" = "来自公交乘客的反馈";
+
+/* Title of the Credits controller */
+"credits_controller.title" = "致谢";
+
+/* An explanation of what the Base URL field of a custom region requires. */
+"custom_region_builder_controller.base_url_section.explanation" = "该地区 API 服务器的根地址,无需包含会自动添加的\"/api/where\"部分。默认为\"https://\"。";
+
+/* Title of the Base URL header. */
+"custom_region_builder_controller.base_url_section.header_title" = "根路径";
+
+/* Navigation bar title when editing an existing custom region. */
+"custom_region_builder_controller.edit_title" = "编辑自定义地区";
+
+/* Example custom region name */
+"custom_region_builder_controller.example_data.region_name" = "我的自定义地区";
+
+/* An explanation of the optional custom region name field. */
+"custom_region_builder_controller.name_section.explanation" = "可选。如果留空,该地区将以其第一个交通机构命名。";
+
+/* Title of the Name header. */
+"custom_region_builder_controller.name_section.header_title" = "名称";
+
+/* Navigation bar title when creating a new custom region. */
+"custom_region_builder_controller.new_title" = "新建自定义地区";
+
+/* An error message displayed when a custom region's server cannot be validated. First parameter is the server URL, second is the underlying error message. */
+"custom_region_builder_controller.server_validation_error_fmt" = "无法连接到 %1$@ 上兼容的交通 API 服务器。请检查基础 URL 并重试。\n\n%2$@";
+
+/* An explanation of dragging the map to highlight the service area of a custom region. */
+"custom_region_builder_controller.service_area_section.explanation" = "拖动地图，使其大致覆盖此地区的服务范围。";
+
+/* Title of the Service Area header. */
+"custom_region_builder_controller.service_area_section.header_title" = "服务地区";
+
+/* Action button title for the DataMigrationBulletinPage. */
+"data_migration_bulletin.action_button" = "继续";
+
+/* Title for the DataMigrationBulletinPage. */
+"data_migration_bulletin.data_upgrade_title" = "数据升级";
+
+/* Dismissal button title for the DataMigrationBulletinPage. */
+"data_migration_bulletin.dismiss_button" = "以后再说";
+
+/* An error message that appears when the user needs to have data migrated, but is not connected to the Internet. */
+"data_migration_bulletin.errors.no_api_service_available" = "请检查网络连接后重新尝试。";
+
+/* An error message that appears when the data migrator runs but no data can be migrated. */
+"data_migration_bulletin.errors.no_data_to_migrate" = "没有需要升级的数据";
+
+/* An error message that appears when the data migrator runs without a pending migration. */
+"data_migration_bulletin.errors.no_migration_pending" = "没有待迁移的数据";
+
+/* First bullet point of DataMigrationBulletinPage explanation */
+"data_migration_bulletin.explanation_1" = "请升级您的“最近浏览过的车站”和书签，以便在最新版本的应用中使用。此操作只需进行一次。";
+
+/* Second bullet point of DataMigrationBulletinPage explanation */
+"data_migration_bulletin.explanation_2" = "升级完成前，您将无法查看“最近浏览过的车站”或书签。";
+
+/* Third bullet point of DataMigrationBulletinPage explanation */
+"data_migration_bulletin.explanation_3" = "升级可能需要一些时间，升级期间需要连接无线局域网或蜂窝网络。";
+
+/* This comment is displayed after the user's data is upgraded in the DataMigrationBulletinPage. */
+"data_migration_bulletin.finished_loading" = "数据升级完成！";
+
+/* Data migration report label for showing the number of failed migration tasks. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"data_migration_bulletin.report_summary_number_of_failures" = "%d项失败";
+
+/* Data migration report label for showing the number of successful migration tasks. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"data_migration_bulletin.report_summary_number_of_successes" = "%d项成功";
+
+/* Title for the Summary section of a data migration report */
+"data_migration_bulletin.report_summary_title" = "摘要";
+
+/* Button title to let the user view a data migration report. */
+"data_migration_bulletin.view_report_button" = "查看报告";
+
+/* Error shown when the boarding stop cannot be found in the trip's stop list. */
+"destination_stop_picker.error_boarding_stop_not_found" = "无法确定您在本次车程中的上车站点。";
+
+/* Error shown when the API service is unavailable in the destination stop picker. */
+"destination_stop_picker.error_no_service" = "无法连接到公交服务。";
+
+/* Title shown while loading the list of stops for destination selection. */
+"destination_stop_picker.loading_title" = "正在加载站点";
+
+/* Body text shown when there are no stops available after the boarding stop. */
+"destination_stop_picker.no_stops_body" = "本次车程没有剩余站点。";
+
+/* Title shown when there are no stops available after the boarding stop. */
+"destination_stop_picker.no_stops_title" = "没有可用站点";
+
+/* Button to retry loading stops after an error. */
+"destination_stop_picker.retry_button" = "重试";
+
+/* Section header prompting user to select their destination stop. */
+"destination_stop_picker.select_destination_header" = "您在哪里下车？";
+
+/* VoiceOver label for the navigation bar button that shares the trip when no destination could be loaded. */
+"destination_stop_picker.share_without_destination_a11y_label" = "不选择目的地站点，直接分享车程";
+
+/* Short navigation bar button that shares the trip without a destination stop, used where the full phrase will not fit. */
+"destination_stop_picker.share_without_destination_bar_button" = "仍然分享";
+
+/* Button shown when a trip has no remaining stops, letting the user share the trip without picking a destination. */
+"destination_stop_picker.share_without_destination_button" = "不选目的地直接分享";
+
+/* Navigation bar title for the destination stop picker when sharing a trip. */
+"destination_stop_picker.title" = "选择目的地";
+
+/* Body of the donation widget that appears on the stop view controller */
+"donation_cell.body" = "本App目前完全由志愿者开发，我们需要您的帮助来资助未来的开发工作。";
+
+/* Title of the button that shows the donation UI. */
+"donation_cell.donate_button_title" = "立即捐款";
+
+/* Title of the button that shows the donation explanation UI. */
+"donation_cell.learn_more_button_title" = "了解更多";
+
+/* Title of the donation widget that appears on the stop view controller. %@ is the app name. */
+"donation_cell.title" = "🚨 %@需要您的帮助";
+
+/* Button at the bottom of the donation explanation screen that opens the donation page on the project's website. */
+"donation_learn_more.donate_button" = "在我们的网站上捐款";
+
+/* Full explanation on the donation explanation screen. %1$@ is the app name and appears four times. $27.50 is an amount in US dollars; keep it in dollars. 501(c)(3) is a US tax status; keep it unchanged. */
+"donation_learn_more.explanation_fmt" = "我们有许多改进%1$@的宏大计划，但没有您的帮助就无法实现。本App目前100%%由志愿者开发，我们需要您的帮助来资助未来的开发工作。\n\n作为Open Transit Software Foundation（一家501(c)(3)非营利组织）的核心项目，我们依靠像您这样的用户的善意来维持运转并不断改进这款软件。\n\n每年只有一小部分用户捐款，但每一份贡献，无论多少，都有助于让%1$@保持免费、持续更新并人人可用。一笔小小的捐款，哪怕只是一周的通勤费用27.50美元，也能带来巨大改变。\n\n您的捐款可抵税，它确保%1$@对所有人保持免费和可用。让我们一起塑造公共交通的未来！\n\n谢谢！\n%1$@团队";
+
+/* Heading above the explanation on the donation explanation screen. */
+"donation_learn_more.header" = "我们为什么需要您的帮助";
+
+/* Credit for the header photo on the donation explanation screen. Keep the photographer's name, the license name and the URL unchanged. */
+"donation_learn_more.photo_credit" = "照片：Timothy Neesam / 许可协议：CC-BY-ND 2.0 (https://flickr.com/photos/neesam)";
+
+/* Button on the donation explanation screen that expands the truncated explanation to its full length. */
+"donation_learn_more.read_more" = "阅读更多...";
+
+/* Button on the donation-dismiss alert that permanently stops donation requests. */
+"donations.donations_dismiss_alert.button_dismiss" = "我现在不想提供帮助";
+
+/* Button on the donation-dismiss alert that defers donation requests rather than stopping them. */
+"donations.donations_dismiss_alert.button_remind_later" = "稍后提醒我";
+
+/* Body of the alert that appears when the user chooses to dismiss the donations request UI on a stop page. %@ is the app name. */
+"donations.donations_dismiss_alert.message" = "%@是一个由志愿者运营、几乎没有资金来源的组织。我们需要您的帮助来维持本App的运转。";
+
+/* Title of the alert that appears when the user chooses to dismiss the donations request UI on a stop page */
+"donations.donations_dismiss_alert.title" = "请不要忽略这个请求";
+
+/* Title of the button that lets the user add a new Bookmark Group. */
+"edit_bookmark_controller.add_group_button_title" = "添加书签分类";
+
+/* Default name for a trip bookmark with a destination stop. 1st placeholder is the boarding stop's name, 2nd is the destination stop's name, 3rd is the route's short name, e.g. 'Pine St → Main St (10)'. */
+"edit_bookmark_controller.destination_default_name_fmt" = "%1$@ → %2$@ (%3$@)";
+
+/* Value of the Destination Stop row on the Add Bookmark screen when no destination stop has been chosen. */
+"edit_bookmark_controller.destination_row.none" = "无";
+
+/* Title of the row on the Add Bookmark screen that opens the list of stops to choose the trip's destination from. */
+"edit_bookmark_controller.destination_row.title" = "目的地车站";
+
+/* Footer under the destination stop row on the Add Bookmark screen. */
+"edit_bookmark_controller.destination_section.footer" = "可选。选择您下车的地点，即可同时查看此车次何时到达。";
+
+/* Header above the destination stop on the Add/Edit Bookmark screen. */
+"edit_bookmark_controller.destination_section.header_title" = "目的地";
+
+/* Indicates that the user wants to create a duplicate bookmark. */
+"edit_bookmark_controller.duplicate_alert.affirmative_button" = "复制并新建";
+
+/* Body of an alert telling the user they have already bookmarked this thing. */
+"edit_bookmark_controller.duplicate_alert.body" = "您已将此设为书签，是否复制并新建一个？";
+
+/* The title of an alert telling the user that they have already bookmarked this thing. Noun form of 'duplicate', not the verb. */
+"edit_bookmark_controller.duplicate_alert.title" = "书签已存在";
+
+/* Title of the Bookmark Group header. */
+"edit_bookmark_controller.group_section.header_title" = "书签分类";
+
+/* Title of the Bookmark Name header. */
+"edit_bookmark_controller.name_section.header_title" = "书签名称";
+
+/* Button on the Add Bookmark screen that clears the chosen destination stop. */
+"edit_bookmark_controller.remove_destination_button" = "移除目的地";
+
+/* Header above the read-only Stop ID on the Edit Bookmark screen. */
+"edit_bookmark_controller.stop_id_section.header_title" = "站点 ID";
+
+/* Footer under the Stop ID row on the Edit Bookmark screen. */
+"edit_bookmark_controller.stop_id_section.footer" = "加载此书签到站信息时使用。点按即可复制。";
+
+/* Title of the read-only Stop ID row on the Edit Bookmark screen. */
+"edit_bookmark_controller.stop_id_row.title" = "站点 ID";
+
+/* VoiceOver hint for the read-only Stop ID row on the Edit Bookmark screen. Activating the row copies the stop ID. */
+"edit_bookmark_controller.stop_id_row.accessibility_hint" = "复制站点 ID。";
+
+/* Don't add this bookmark to a group. */
+"edit_bookmark_controller.no_group_row" = "（未分类）";
+
+/* Body of an alert shown when a bookmark cannot be saved because the current region is unavailable. */
+"edit_bookmark_controller.region_error.body" = "当前地区不可用。请重试。";
+
+/* Title of an alert shown when a bookmark cannot be saved because the current region is unavailable. */
+"edit_bookmark_controller.region_error.title" = "无法保存";
+
+/* Body of an alert shown when a bookmark cannot be saved because the arrival's stop reference did not resolve. */
+"edit_bookmark_controller.stop_error.body" = "此行程的站点不可用。请重试。";
+
+/* Title of an alert shown when a bookmark cannot be saved because the arrival's stop is unavailable. */
+"edit_bookmark_controller.stop_error.title" = "无法保存";
+
+/* Title next to the switch that toggles whether a bookmark will appear in the today view. */
+"edit_bookmark_controller.show_in_today_view_switch_title" = "在“今天”视图小组件中显示";
+
+/* Title for the Edit Bookmark controller in edit mode */
+"edit_bookmark_controller.title_edit" = "编辑书签";
+
+/* A button that says continue and don't show again. */
+"fare_payments.dont_show_again" = "继续并且不再显示此消息";
+
+/* Defers the feedback prompt. */
+"feedback_prompt.later_button" = "以后再问";
+
+/* Body of the follow-up alert after negative feedback. */
+"feedback_prompt.negative.body" = "能告诉我们哪里有问题吗？我们会阅读每一条留言。";
+
+/* Declines to send feedback. */
+"feedback_prompt.negative.decline_button" = "不用了";
+
+/* Opens the feedback email composer. */
+"feedback_prompt.negative.send_button" = "发送反馈";
+
+/* Title of the follow-up alert after negative feedback. */
+"feedback_prompt.negative.title" = "很抱歉。";
+
+/* Negative answer to the feedback prompt. */
+"feedback_prompt.negative_button" = "不太喜欢";
+
+/* Positive answer to the feedback prompt. */
+"feedback_prompt.positive_button" = "喜欢！";
+
+/* Title of the alert asking how the rider likes the app. %@ is the app name. */
+"feedback_prompt.title" = "喜欢%@吗？";
+
+/* A voiceover title describing the 'grabber' for controlling the visibility of a card. */
+"floating_panel.controller.accessibility_label" = "卡片控制器";
+
+/* A voiceover title describing the action to minimize (or collapse) the visibility of a card. */
+"floating_panel.controller.collapse_action_name" = "折叠";
+
+/* A voiceover title describing the action to expand the visibility of a card. */
+"floating_panel.controller.expand_action_name" = "扩展";
+
+/* No comment provided by engineer. */
+"floating_panel.controller.full_sheet_voiceover_change_alert.message" = "旁白功能开启时，此页面会自动展开。前往“设置”关闭此功能。";
+
+/* No comment provided by engineer. */
+"floating_panel.controller.full_sheet_voiceover_change_alert.title" = "旁白可用";
+
+/* A voiceover title describing that the card's visibility is taking up the full screen. */
+"floating_panel.controller.position.full" = "全屏";
+
+/* A voiceover title describing that the card's visibility is taking up half of the screen. */
+"floating_panel.controller.position.half" = "半屏";
+
+/* A voiceover title describing that the card's visibility taking up the minimum amount of screen. */
+"floating_panel.controller.position.minimized" = "已最小化";
+
+/* Body for the home sheet's empty state, shown when there are no nearby stops, no recent stops, and no bookmarks. */
+"home_sheet.empty_set.body" = "附近的车站、您查看过的车站以及您的书签将显示在这里。";
+
+/* Title for the home sheet's empty state, shown when there are no nearby stops, no recent stops, and no bookmarks. */
+"home_sheet.empty_set.title" = "这里还没有内容";
+
+/* Title of a shortcut on the map panel's home sheet that opens the trip planner. Short: it sits under a small round icon. */
+"home_sheet.explore.plan_trip" = "规划行程";
+
+/* Title of a shortcut on the map panel's home sheet that shows or hides rental bikes and scooters on the map. Short: it sits under a small round icon. */
+"home_sheet.explore.rentals" = "共享单车和滑板车";
+
+/* Header of a section on the map panel's home sheet that holds shortcuts to other features: the trip planner, bikes and scooters on the map, and alarms. */
+"home_sheet.explore.title" = "探索";
+
+/* VoiceOver hint for a home sheet section header, which opens that section's full list. */
+"home_sheet.section_header.a11y_hint" = "显示此部分的所有项目。";
+
+/* Subtitle of the Customize Map row on the map panel's home sheet. */
+"home_sheet.settings.customize_map.subtitle" = "更改地图显示选项";
+
+/* Title of a row on the map panel's home sheet that opens the map display options: basemap, routes and layers. */
+"home_sheet.settings.customize_map.title" = "自定地图";
+
+/* Subtitle of the More row on the map panel's home sheet, listing some of what the More screen holds. */
+"home_sheet.settings.more.subtitle" = "捐款、更改地区、提供反馈等";
+
+/* Subtitle of the More row on the map panel's home sheet, in an app without donations, listing some of what the More screen holds. */
+"home_sheet.settings.more.subtitle_no_donations" = "更改地区、提供反馈等";
+
+/* Subtitle of the Settings row on the map panel's home sheet. */
+"home_sheet.settings.settings.subtitle" = "更改 App 设置";
+
+/* Header of the last section on the map panel's home sheet, which holds rows for map display options, app settings, and the More screen. */
+"home_sheet.settings.title" = "设置及更多";
+
+/* Alert message for Live Activity error. \"Settings\" is the iOS Settings app. */
+"live_activity.error.message" = "请在“设置”中检查“实时活动”的相关设置。";
+
+/* Alert title when Live Activity fails to start */
+"live_activity.error.title" = "无法开始追踪";
+
+/* Alert title when a Live Activity starts */
+"live_activity.started.title" = "正在锁定屏幕上追踪";
+
+/* Loading state text */
+"loading" = "加载中……";
+
+/* Description of why we need location services */
+"location_permission_bulletin.description_text" = "请允许本App使用您的定位信息，以便更好地帮您找到附近的公交车站。";
+
+/* Title of the alert that appears to request your location. */
+"location_permission_bulletin.title" = "您好！";
+
+/* No comment provided by engineer. */
+"locationservices_alert_gotosettings.button" = "前往“设置”页面打开定位分享";
+
+/* No comment provided by engineer. */
+"locationservices_alert_keepoff.button" = "继续拒绝分享定位";
+
+/* Body of the alert prompting the user to turn on location services. */
+"locationservices_alert_off.message" = "您将可以在地图上看到自己的位置和周围的公交车站，帮您更轻易地找到您要去的乘车站。";
+
+/* Title of the alert prompting the user to turn on location services. %@ is the app name. */
+"locationservices_alert_off.title" = "%@在使用您的定位信息时可以提供最佳服务";
+
+/* Message shown when there are no logs to display */
+"log_viewer_controller.no_logs" = "暂无日志。";
+
+/* Message for alert when there are no logs to share */
+"log_viewer_controller.no_logs_to_share.message" = "没有可分享的日志文件。";
+
+/* Title for alert when there are no logs to share */
+"log_viewer_controller.no_logs_to_share.title" = "无日志";
+
+/* Title of the Logs viewer controller */
+"log_viewer_controller.title" = "日志";
+
+/* Explains the purpose of the Manage Bookmarks controller */
+"manage_bookmarks.controller_footer" = "您可以在本页面删除书签或者对书签重新分类。";
+
+/* Segmented control item for bookmarks */
+"manage_bookmarks_groups.toggle.bookmarks" = "书签";
+
+/* Segmented control item for Groups */
+"manage_bookmarks_groups.toggle.groups" = "分类";
+
+/* 'Add Bookmark Group' button text */
+"manage_groups_controller.add_group_button" = "添加书签分类";
+
+/* Footer explanation on the Groups section of the Manage Groups controller. */
+"manage_groups_controller.groups.footer_text" = "您可以对书签分类进行重命名、添加、删除，以及重新排序。删除一个分类并不会导致属于它的书签被删除。";
+
+/* Placeholder text for Bookmark Group. */
+"manage_groups_controller.text_field_placeholder" = "分类名称";
+
+/* Map controller for centering the map on the user's current location. */
+"map_controller.center_user_location" = "使地图居中于当前位置";
+
+/* Subtitle of a pin the user dropped on the map when looking up its address failed. */
+"map_controller.dropped_pin_no_details" = "无法获取位置详细信息";
+
+/* Name given to a pin the user dropped on the map by long-pressing it, when the location has no better name. Also read by VoiceOver. */
+"map_controller.dropped_pin_title" = "已放置的大头针";
+
+/* Change Region button on the alert that appears when the user is updating their current region manually. */
+"map_controller.change_region_alert.button" = "更改地区";
+
+/* Body of the alert that appears when the user is updating their current region manually. */
+"map_controller.change_region_alert.message_fmt" = "您要更改地区至%@吗？";
+
+/* Title of the alert that appears when the user is updating their current region manually. */
+"map_controller.change_region_alert.title" = "确定要更改地区？";
+
+/* Voiceover text for the button that opens the Map settings sheet, which covers the base map, points of interest, transit layers and other travel modes. */
+"map_controller.map_settings.accessibility_label" = "地图设置";
+
+/* Voiceover value combining the base map type with the number of enabled map layers. %1$@ is the base map type, %2$d is the layer count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"map_controller.map_type.accessibility_value_with_layers_fmt" = "%1$@，已开启 %2$d 个图层";
+
+/* Voiceover text indicating the current map type as the hybrid base map (satellite view with labels). */
+"map_controller.map_type.hybrid.accessibility_value" = "混合";
+
+/* Voiceover text indicating the current map type as the satellite base map. */
+"map_controller.map_type.satellite.accessibility_value" = "卫星";
+
+/* Voiceover text indicating the current map type as the standard base map. */
+"map_controller.map_type.standard.accessibility_value" = "标准";
+
+/* A generic message shown when the user's search query produces no search results. */
+"map_controller.no_search_results_found" = "未找到结果。";
+
+/* Accessibility label for a button that provides the current forecast */
+"map_controller.show_weather_button" = "显示天气预报";
+
+/* Title of the list shown when tapping a map pin that groups several stops at the same location. */
+"map_controller.stop_cluster_picker.title" = "选择站点";
+
+/* VoiceOver hint for a map pin that groups several nearby stops. Activating it opens a list of those stops to choose from. */
+"map_controller.stop_cluster.accessibility_hint" = "列出此处的站点。";
+
+/* VoiceOver hint for a map stop pin. Activating it opens the stop's departures. */
+"map_controller.stop_annotation.accessibility_hint" = "显示此站点的出发班次。";
+
+/* This message appears when a searched-for vehicle doesn't have an assigned trip. */
+"map_controller.vehicle_not_on_trip_error" = "您选择的公交车辆并未被安排出行，所以我们无法为您显示它。";
+
+/* Search bar placeholder on the map floating panel when the trip planner is enabled. */
+"map_floating_panel.where_are_you_going" = "您要去哪里？";
+
+/* About section header */
+"map_item_controller.about_header" = "关于";
+
+/* Call button */
+"map_item_controller.call" = "致电";
+
+/* Accessibility label for call button */
+"map_item_controller.call_accessibility" = "拨打电话号码";
+
+/* Accessibility label for close button */
+"map_item_controller.close_button" = "关闭";
+
+/* Accessibility label for Look Around preview */
+"map_item_controller.look_around" = "“四处看看”预览。轻点以打开全屏查看器";
+
+/* Button to view nearby stops
+   Nearby stops button */
+"map_item_controller.nearby_stops" = "附近的车站";
+
+/* Accessibility label for nearby stops button */
+"map_item_controller.nearby_stops_accessibility" = "查看附近的公交车站";
+
+/* Plan trip button */
+"map_item_controller.plan_trip" = "规划行程";
+
+/* Accessibility label for plan trip button */
+"map_item_controller.plan_trip_accessibility" = "规划前往此地点的行程";
+
+/* Button to remove a dropped pin from the map */
+"map_item_controller.remove_pin" = "移除大头针";
+
+/* Name shown in the trip planner for a destination that has no name of its own, such as a point on the map. */
+"map_item_controller.destination_fallback_title" = "目的地";
+
+/* Accessibility label for remove pin button */
+"map_item_controller.remove_pin_accessibility" = "从地图上移除此大头针";
+
+/* Accessibility label for share button */
+"map_item_controller.share_button" = "分享位置";
+
+/* Website button */
+"map_item_controller.website" = "网站";
+
+/* Accessibility label for website button */
+"map_item_controller.website_accessibility" = "打开网站";
+
+/* VoiceOver hint on a vehicle marker drawn for an open stop on the map panel. Tapping it opens the vehicle's trip. */
+"map_panel.stop_vehicle.hint" = "显示此车程。";
+
+/* Displayed in the map status view at the top of the map when the user has declined to give the app access to their location */
+"map_status_view.location_services_unavailable" = "无法获取位置";
+
+/* Displayed in the map status view at the top of the map when the user has declined to give the app access to their precise location */
+"map_status_view.precise_location_unavailable" = "无法获取准确位置";
+
+/* Displayed in the map status view at the top of the map when the user must zoom in to see stops on the map */
+"map_status_view.zoom_in_for_stops" = "放大地图以查看车站";
+/* Displayed in the map status view at the top of the map when a bikes or scooters layer is on but the map is zoomed out too far to show rental vehicles */
+"map_status_view.zoom_in_for_rentals" = "放大地图以查看单车和滑板车";
+
+/* Title of the alert shown when location services are disabled for the app. */
+"map_status_alert.location_services_off.title" = "定位服务已关闭";
+
+/* Header for a section that shows the user information about this app. */
+"more_controller.about_app" = "关于这个App";
+
+/* Alerts for region row in the More controller */
+"more_controller.alerts_for_region" = "通知";
+
+/* Title of the action sheet option for contacting the developers of the app. */
+"more_controller.contact_developers" = "功能请求/故障报告";
+
+/* Title of the action sheet option for contacting a user's transit agency. */
+"more_controller.contact_transit" = "公交车辆/时刻表问题";
+
+/* A button to contact transit agency/developers. */
+"more_controller.contact_us" = "联系我们";
+
+/* Contact Us alert title. */
+"more_controller.contact_us_alert_title" = "联系我们";
+
+/* Credits - like who should get credit for creating this. */
+"more_controller.credits_row_title" = "致谢";
+
+/* Header for the custom links section configured by the transit agency. */
+"more_controller.custom_links.header" = "资源";
+
+/* Title for a button that will crash the app. */
+"more_controller.debug_section.crash_row" = "使App崩溃";
+
+/* This is displayed instead of the user's push ID if the value is not available. */
+"more_controller.debug_section.push_id.not_available" = "无";
+
+/* Title for the Push Notification ID row in the More Controller */
+"more_controller.debug_section.push_id.title" = "App消息推送账号";
+
+/* Request to help develop the app */
+"more_controller.develop_the_app" = "帮助修复问题/扩展新功能";
+
+/* Header for the donate section. */
+"more_controller.donate" = "成为支持者";
+
+/* Call to action for donations. %@ is the app name. */
+"more_controller.donate_description_fmt" = "向%@捐款";
+
+/* Header for the volunteer section. */
+"more_controller.help_out" = "帮助我们提升app";
+
+/* A button that will open a web based donation portal. */
+"more_controller.manage_donations" = "管理捐款";
+
+/* Title of the Agencies row in the My Location section */
+"more_controller.my_location.agencies" = "交通局网站";
+
+/* 'My Location' section header on the 'More' controller. */
+"more_controller.my_location.header" = "我的定位";
+
+/* Title of the mobile fare payment row */
+"more_controller.my_location.pay_fare" = "购买车票";
+
+/* Title of the row that lets the user choose their current region. */
+"more_controller.my_location.region_row_title" = "地区";
+
+/* A link to the app's Privacy Policy */
+"more_controller.privacy_row_title" = "隐私条款";
+
+/* A row that opens the App Store review form. %@ is the app name. */
+"more_controller.rate_app" = "评价%@";
+
+/* Title of the More tab
+   Title of the More tab / accessibility label for the map-panel more button. */
+"more_controller.title" = "更多";
+
+/* Request to help localize the app */
+"more_controller.translate_the_app" = "帮助我们翻译app";
+
+/* Updates and Alerts header text */
+"more_controller.updates_and_alerts.header" = "更新与通知";
+
+/* A link to view application logs */
+"more_controller.view_logs_row_title" = "查看日志";
+
+/* Explanation about how this app is built and maintained by volunteers. */
+"more_header.support_us_label_text" = "本App由志愿者开发并提供支持";
+
+/* Body for the empty set indicator on the Nearby controller. */
+"nearby_controller.empty_set.body" = "通过缩小或者左右移动地图发现公交车站";
+
+/* Button to search wider area */
+"nearby_controller.empty_set.button" = "扩大搜索范围";
+
+/* Title for the empty set indicator on the Nearby controller */
+"nearby_controller.empty_set.title" = "附近没有公交车站";
+
+/* How far a nearby stop is from the rider, read by VoiceOver after the stop's name. e.g. '500 feet away' */
+"nearby_stops.accessibility_distance_fmt" = "距离%@";
+
+/* Body for the empty set indicator on the Nearby Stops controller. */
+"nearby_stops_controller.empty_set.body" = "这附近没有其他的公交车站。";
+
+/* Title for the empty set indicator on the Nearby Stops controller. */
+"nearby_stops_controller.empty_set.title" = "附近没有公交车站";
+
+/* Error shown on the Nearby Stops screen when no API service is configured (e.g. no region selected). */
+"nearby_stops_controller.no_api_service_error" = "没有可用的公交数据服务。请在“设置”中选择一个地区。";
+
+/* The title of the Nearby Stops controller. */
+"nearby_stops_controller.title" = "附近的车站";
+
+/* Body shown on the Nearby Stops index sheet when no map viewport, device location, or region is available to search around. */
+"nearby_stops_sheet.no_location.body" = "移动地图或开启定位服务，即可查看附近的公交车站。";
+
+/* Siri asks which stop to report departures for when the user didn't name one. */
+"next_departures_at_stop_intent.choose_stop" = "哪个车站？";
+
+/* Short button on the Next Departures card that starts a Live Activity for the bookmark */
+"next_departures_card.track_button" = "追踪";
+
+/* Siri response when the requested bookmark was deleted or belongs to a different region. */
+"next_departures_intent.bookmark_unavailable" = "该书签在你当前的地区不可用。";
+
+/* Siri asks which trip bookmark to report departures for when the user has more than one. */
+"next_departures_intent.choose_bookmark" = "哪个书签？";
+
+/* Siri response naming the next departure. {Route short name} to {Headsign} departs {'now' or 'in X minutes'}. */
+"next_departures_intent.first_departure_fmt" = "开往%2$@的%1$@路%3$@出发。";
+
+/* Siri response: a vehicle departs in {X} minutes. Plural forms in Localizable.stringsdict. */
+"next_departures_intent.in_minutes_fmt" = "%d分钟后";
+
+/* Siri response listing the departures after the next one. {List of 'in X minutes'} */
+"next_departures_intent.later_departures_fmt" = "之后还有%@的班次。";
+
+/* Siri response when departures could not be fetched. {Bookmark or stop name} */
+"next_departures_intent.load_failed_fmt" = "无法加载%@的离站信息。请检查网络连接后重试。";
+
+/* Siri response when the user asks for their next departures but has no trip bookmarks in the current region. */
+"next_departures_intent.no_bookmarks" = "你还没有收藏任何行程。请先在站点将线路添加为书签。";
+
+/* Siri response when a bookmarked trip has no upcoming departures. {Bookmark name} */
+"next_departures_intent.no_departures_fmt" = "未来一小时内%@没有离站班次。";
+
+/* Siri response when the user asks for their next departures before the app knows their region. */
+"next_departures_intent.no_region" = "请先在应用中选择一个公交地区。";
+
+/* Siri response: a vehicle departs now. Completes 'Route 550 to Seattle departs {now}'. */
+"next_departures_intent.now" = "现在";
+
+/* Joins two complete Siri sentences: {first departure sentence} {later departures sentence}. Use the language's separator between sentences; Chinese uses none. */
+"next_departures_intent.sentences_join_fmt" = "%1$@%2$@";
+
+/* Siri response: one departure from a stop. {Route short name} to {Headsign} {'now' or 'in X minutes'}, for example '8 to Downtown in 4 minutes'. */
+"next_departures_intent.stop_departure_fmt" = "开往%2$@的%1$@路%3$@";
+
+/* Siri response: one departure from a stop whose trip has no destination name. {Route short name} {'now' or 'in X minutes'}, for example '8 in 4 minutes'. */
+"next_departures_intent.stop_departure_no_headsign_fmt" = "%1$@路%2$@";
+
+/* Siri response listing the next departures from a stop. {Stop name}: {list of departures, such as '8 to Downtown in 4 minutes and 49 to Capitol Hill in 12 minutes'}. */
+"next_departures_intent.stop_departures_fmt" = "%1$@的下一班：%2$@。";
+
+/* Siri response when nothing leaves a stop in the next hour. {Stop name} */
+"next_departures_intent.stop_no_departures_fmt" = "未来一小时内没有从%@发出的班次。";
+
+/* Siri response when the requested stop belongs to a different region than the one the app is using. */
+"next_departures_intent.stop_unavailable" = "该车站不在你当前的地区。";
+
+/* Vehicle occupancy is very high */
+"occupancy_status.crushed_standing_room_only" = "站立空间非常拥挤";
+
+/* Vehicle occupancy is zero */
+"occupancy_status.empty" = "空车";
+
+/* Vehicle occupancy is medium */
+"occupancy_status.few_seats_available" = "剩余座位很少";
+
+/* Vehicle occupancy is full */
+"occupancy_status.full" = "车辆已满";
+
+/* A format string that denotes that the associated occupancy status is historical data. e.g. 'Historical: Standing room only' */
+"occupancy_status.historical_fmt" = "历史数据：%@";
+/* VoiceOver label for historical vehicle occupancy status */
+"occupancy_status.accessibility_historical_fmt" = "拥挤程度：%@，历史数据";
+/* VoiceOver label for real-time vehicle occupancy status */
+"occupancy_status.accessibility_realtime_fmt" = "拥挤程度：%@，实时";
+
+/* Vehicle occupancy is low */
+"occupancy_status.many_seats_available" = "剩余座位充足";
+
+/* Vehicle is not accepting any passengers */
+"occupancy_status.not_accepting_passengers" = "不接收乘客";
+
+/* Short occupancy label: crushed standing room only */
+"occupancy_status.short.crowded" = "拥挤";
+
+/* Short occupancy label: vehicle is empty */
+"occupancy_status.short.empty" = "空车";
+
+/* Short occupancy label: vehicle is full */
+"occupancy_status.short.full" = "已满";
+
+/* Short occupancy label: many seats available */
+"occupancy_status.short.many_seats" = "座位充足";
+
+/* Short occupancy label: vehicle is not accepting passengers */
+"occupancy_status.short.not_boarding" = "不载客";
+
+/* Short occupancy label: few seats available */
+"occupancy_status.short.some_seats" = "少量座位";
+
+/* Short occupancy label: standing room only */
+"occupancy_status.short.standing_room" = "仅剩站位";
+
+/* Short occupancy label: occupancy is unknown */
+"occupancy_status.short.unknown" = "未知";
+
+/* Vehicle occupancy is high */
+"occupancy_status.standing_room_only" = "仅剩站立空间";
+
+/* Vehicle occupancy status is unknown. */
+"occupancy_status.unknown" = "未知";
+
+/* Recap row label for notification permission */
+"onboarding.done.alerts_row" = "提醒";
+
+/* Body of the final onboarding screen; the argument is a region name */
+"onboarding.done.body_fmt" = "%@ 已准备就绪。来找找你的公交车吧。";
+
+/* Recap row label for location permission */
+"onboarding.done.location_row" = "位置";
+
+/* Primary button on the final onboarding screen */
+"onboarding.done.primary_button" = "开始探索";
+
+/* Recap row label for the chosen region */
+"onboarding.done.region_row" = "地区";
+
+/* Title of the final onboarding screen */
+"onboarding.done.title" = "一切就绪";
+
+/* Recap value for a disabled setting */
+"onboarding.done.value_off" = "关闭";
+
+/* Recap value for an enabled setting */
+"onboarding.done.value_on" = "开启";
+
+/* Detail for the map-centering benefit */
+"onboarding.location.benefit_map_body" = "直接打开显示你周围的环境 — 无需搜索。";
+
+/* Heading for a benefit of granting location access */
+"onboarding.location.benefit_map_title" = "将地图居中显示你的位置";
+
+/* Detail for the nearby-stops benefit */
+"onboarding.location.benefit_nearby_body" = "按距离排序显示你附近的公交和地铁。";
+
+/* Heading for a benefit of granting location access */
+"onboarding.location.benefit_nearby_title" = "查看附近站点";
+
+/* Footnote of the location onboarding screen; the argument is the app name */
+"onboarding.location.footnote_fmt" = "除非你开启接近提醒，否则 %@ 仅在应用打开时使用你的位置信息。你可以随时在设置中更改此设置。";
+
+/* Title of the location onboarding screen */
+"onboarding.location.title" = "查看你周围的交通";
+
+/* Body of the screen that introduces the app's new map layout, on iPhone. 'Home', 'Settings' and 'More' name items in the app. */
+"onboarding.map_panel_intro.body" = "地图现已铺满整个屏幕，站点、书签和搜索位于可向上滑动的面板中。“设置”和“更多”位于“首页”列表底部。";
+
+/* Body of the screen that introduces the app's new map layout, on iPad and other wide screens. 'Settings' and 'More' name items in the app. */
+"onboarding.map_panel_intro.body_regular" = "地图现已铺满整个屏幕，站点、书签和搜索位于面板中。“设置”位于面板底部，“更多”是地图上的按钮。";
+
+/* Footnote of the screen that introduces the app's new map layout. 'Classic tab bar layout' is the name of the switch in Settings and must match its translation (settings_controller.layout_section.classic_tab_bar). */
+"onboarding.map_panel_intro.footnote" = "更喜欢标签栏？请在“设置”中打开“经典标签栏布局”。";
+
+/* Badge on the screen that introduces the app's new map layout to people who used the previous one */
+"onboarding.map_panel_intro.new_badge" = "新";
+
+/* Title of the screen that introduces the app's new map layout to people who used the previous tab bar layout */
+"onboarding.map_panel_intro.title" = "全新外观";
+
+/* Body of the notifications onboarding screen */
+"onboarding.notifications.body" = "接收关于全区域服务提醒的通知 — 冰暴、洪水以及改变交通运行方式的重大事件。";
+
+/* Example service alert shown on the notifications onboarding screen */
+"onboarding.notifications.example_event" = "今日大赛:加开开往体育场的列车";
+
+/* Example service alert shown on the notifications onboarding screen */
+"onboarding.notifications.example_ferry" = "轮渡延误:等待时间最长可达 40 分钟";
+
+/* Example service alert shown on the notifications onboarding screen */
+"onboarding.notifications.example_storm" = "冬季风暴 — 12 条线路服务缩减";
+
+/* Footnote of the notifications onboarding screen */
+"onboarding.notifications.footnote" = "仅限重要的全区域提醒。没有垃圾信息 — 其余内容由你在设置中自行控制。";
+
+/* Badge shown when the notifications step appears alone for existing users */
+"onboarding.notifications.new_badge" = "新";
+
+/* Title of the notifications onboarding screen */
+"onboarding.notifications.title" = "提前了解服务中断情况";
+
+/* Accessibility label for the onboarding progress bar */
+"onboarding.progress.accessibility_label" = "引导进度";
+
+/* VoiceOver value of the onboarding progress bar, e.g. Step 1 of 3. {current step} of {total steps} */
+"onboarding.progress.accessibility_value_fmt" = "第%1$d步，共%2$d步";
+
+/* Body of the region onboarding screen when the region was detected from the rider's location */
+"onboarding.region.body" = "我们找到了离你最近的交通网络。";
+
+/* Body of the region onboarding screen prompting the rider to choose a transit network */
+"onboarding.region.body_choose" = "选择你乘坐的交通网络。";
+
+/* Header above the regions list when no region has been detected or selected yet */
+"onboarding.region.choose_header" = "选择你的地区";
+
+/* Label on the region card when the region was already selected by app configuration or an earlier launch rather than detected from the rider's location */
+"onboarding.region.current_label" = "当前地区";
+
+/* Label on the detected-region card */
+"onboarding.region.detected_label" = "在你附近检测到";
+
+/* Header above the alternate-regions list */
+"onboarding.region.other_header" = "或选择其他地区";
+
+/* Link to the full region picker */
+"onboarding.region.see_all_button" = "查看所有地区";
+
+/* Label on the region card when the rider chose the region from the list rather than it being detected from their location */
+"onboarding.region.selected_label" = "你的选择";
+
+/* Title of the region onboarding screen */
+"onboarding.region.title" = "你的地区";
+
+/* Body of the first onboarding screen */
+"onboarding.welcome.body" = "你乘坐的公交、地铁和轮渡的实时到站信息 — 由公共交通乘客打造,免费且开源。";
+
+/* Footnote of the first onboarding screen */
+"onboarding.welcome.footnote" = "可在全球数十个交通地区使用";
+
+/* Primary button on the first onboarding screen */
+"onboarding.welcome.primary_button" = "开始使用";
+
+/* Title of the first onboarding screen; the argument is the app name */
+"onboarding.welcome.title_fmt" = "欢迎使用%@";
+
+/* Body of the destination alert notification. %@ is the name of the rider's destination stop. */
+"proximity_alert.notification.body_fmt" = "您即将到达%@。";
+
+/* Title of the notification shown when the rider nears the stop they set a destination alert on. */
+"proximity_alert.notification.title" = "即将到达您的站点";
+
+/* A button below the list of recent stops that deletes all of them, after asking. */
+"recent_stops.clear_all" = "清除最近浏览过的车站";
+
+/* Title for a confirmation alert displayed before the user deletes all of their recent stops. */
+"recent_stops.confirmation_alert.title" = "您确定要删除所有最近浏览过的公交车站吗？";
+
+/* A button that deletes all of the recent stops in the app. */
+"recent_stops.delete_all" = "全部删除";
+
+/* Body for the empty set indicator on the Recent Stops controller. */
+"recent_stops.empty_set.body" = "这里将显示您最近浏览过的所有公交车站";
+
+/* The button title for taking the user to the map view to find stops. */
+"recent_stops.empty_set.button" = "在地图上寻找公交车站";
+
+/* Title for the empty set indicator on the Recent Stops controller. */
+"recent_stops.empty_set.title" = "没有最近浏览过的车站";
+
+/* Alert message directing the user to the Bookmarks tab when a stop has multiple bookmarks. */
+"recent_stops.multiple_bookmarks.body" = "此车站有多个书签。请使用“书签”标签页进行管理。";
+
+/* Alert title shown when quick-unbookmarking a stop that has more than one stop bookmark. */
+"recent_stops.multiple_bookmarks.title" = "多个书签";
+
+/* Title of the Alarms section of the Recents controller */
+"recent_stops_controller.alarms_section.title" = "闹钟";
+
+/* The title of the Recent Stops controller. */
+"recent_stops_controller.title" = "最近浏览";
+
+/* Formatted alert body shown when there is a mismatch between the user location and selected region. e.g. 'Your region is set to Puget Sound, but you appear to be in San Diego.' */
+"region_mismatch_bulletin.body_fmt" = "您的所选地区为%1$@，但您的所在地区为%2$@。";
+
+/* A button on the region mismatch alert that changes the user's current region. e.g. 'Change to San Diego' */
+"region_mismatch_bulletin.change_region_button_fmt" = "更改地区至%@";
+
+/* Alert title shown when there is a mismatch between the user location and selected region. */
+"region_mismatch_bulletin.title" = "确定要更改地区？";
+
+/* A button on the region mismatch alert that updates the map's current location to be the specified region. e.g. 'Show Puget Sound on the map' */
+"region_mismatch_bulletin.update_map_button_fmt" = "在地图上显示%@";
+
+/* Help text displayed on a custom (user-created) region. */
+"region_picker.custom_region_help_text" = "自定义地区";
+
+/* Help text displayed on an experimental region. */
+"region_picker.experimental_region_help_text" = "实验性地区";
+
+/* Help text displayed on an inactive region. */
+"region_picker.inactive_region_help_text" = "未启用的地区";
+
+/* Title of the menu on the region picker that holds the New Custom Region button and the Show Inactive and Show Experimental toggles. */
+"region_picker.more_options_button" = "更多选项";
+
+/* Title of a button that shows a region creation view controller. */
+"region_picker.new_custom_region_button" = "新建自定义地区";
+
+/* Title of a toggle that shows experimental (beta) regions. */
+"region_picker.show_experimental_regions_toggle" = "显示实验性地区";
+
+/* Title of a toggle that shows inactive regions. */
+"region_picker.show_inactive_regions_toggle" = "显示未启用的地区";
+
+/* Title of the Region Picker Item, which lets the user choose a new region from the map. */
+"region_picker.title" = "选择地区";
+
+/* Error message of Custom Region URL if it's invalid or does not point to a functional OBA server */
+"region_url.error_messsage" = "所提供的区域URL无效或未指向功能正常的OBA服务器";
+
+/* Title of the Report Problem view controller. */
+"report_problem.title" = "报告一个问题";
+
+/* Title of the sheet listing the members of a rental cluster. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"rental_cluster.title_fmt" = "这里有 %d 辆车";
+
+/* Report a problem with the stop at {Stop Name} */
+"report_problem_controller.report_stop_problem_fmt" = "报告%@车站的问题";
+
+/* A table header in the 'Report Problem' view controller. */
+"report_problem_controller.stop_problem.header" = "该车站有问题";
+
+/* A table header in the 'Report Problem' view controller. */
+"report_problem_controller.trip_problem.header" = "行程问题";
+
+/* Title shown when a route's stop list could not be loaded or is empty. */
+"route_stops_sheet.empty.title" = "无站点";
+
+/* Label for date picker in schedule view */
+"schedule_view.date" = "日期";
+
+/* Label for direction picker in schedule view */
+"schedule_view.direction" = "方向";
+
+/* Default direction label when no headsign is available */
+"schedule_view.direction_number_fmt" = "方向 %d";
+
+/* Error message shown when the schedule-for-route API endpoint is not available on the server. */
+"schedule_view.feature_not_supported" = "此地区不支持时刻表功能。公交公司的服务器未提供该功能。";
+
+/* Accessibility text when there is no departure time */
+"schedule_view.no_departure" = "无发车时间";
+
+/* Message shown when schedule data is not available */
+"schedule_view.no_schedule_data" = "无可用时刻表数据";
+
+/* Message when no stops are available for the selected direction */
+"schedule_view.no_stops_found" = "此方向未找到站点";
+
+/* Headsign label showing destination */
+"schedule_view.to_headsign_fmt" = "开往：%@";
+
+/* Error message when schedule fails to load */
+"schedule_view.unable_to_load" = "无法加载时刻表";
+
+/* Title of the Bookmarks search header */
+"search_controller.bookmarks.header" = "搜索书签";
+
+/* Body for the empty set indicator on the Search controller. */
+"search_controller.empty_set.body" = "输入搜索地址，公交线路，车站名称，或者服务车辆编号";
+
+/* Title for the empty set indicator on the Search controller. */
+"search_controller.empty_set.title" = "搜索";
+
+/* Subtitle on search error row prompting the user to retry. */
+"search_controller.placemarks.error_retry" = "轻点以重试";
+
+/* Placemark search header */
+"search_controller.placemarks.header" = "结果";
+
+/* Loading message for placemark search */
+"search_controller.placemarks.loading" = "正在搜索地点……";
+
+/* No results message for placemark search */
+"search_controller.placemarks.no_results" = "未找到结果";
+
+/* Quick Search section header in search */
+"search_controller.quick_search.header" = "快速搜索";
+
+/* Quick search prefix for Address. */
+"search_interactor.quick_search.address_prefix" = "地址：";
+
+/* Quick search prefix for Route. */
+"search_interactor.quick_search.route_prefix" = "公交线路：";
+
+/* Quick search prefix for Stop. */
+"search_interactor.quick_search.stop_prefix" = "公交车站：";
+
+/* Quick search prefix for Vehicle. */
+"search_interactor.quick_search.vehicle_prefix" = "服务车辆：";
+
+/* Title shown when a search query returns no results. %@ is the search query. */
+"search_results_controller.empty_set.title_fmt" = "未找到“%@”的结果";
+
+/* Error shown when vehicle search is attempted with no API service configured (e.g. no region selected). */
+"search_results_controller.no_api_service_error" = "没有可用的公交数据服务。请在“设置”中选择一个地区。";
+
+/* Error message shown when a vehicle has no trips available. */
+"search_results_controller.no_trips_available" = "该车辆当前没有行程。";
+
+/* Title shown when a search found results but none of them can be displayed in the list. */
+"search_results_controller.results_unavailable.title" = "无法显示结果";
+
+/* A format string for address searches. In English, this is just the address itself without any adornment. */
+"search_results_controller.subtitle.address_fmt" = "%@";
+
+/* A format string for route searches. e.g. in english: Route \"{SEARCH TEXT}\" */
+"search_results_controller.subtitle.route_fmt" = "%@号公交线路";
+
+/* A format string for stop number searches. e.g. in english: Stop number \"{SEARCH TEXT}\" */
+"search_results_controller.subtitle.stop_number_fmt" = "%@号公交车站";
+
+/* A format string for vehicle ID searches. e.g. in english: Vehicle ID \"{SEARCH TEXT}\" */
+"search_results_controller.subtitle.vehicle_id_fmt" = "%@号服务车辆";
+
+/* The title of the Search Results controller. */
+"search_results_controller.title" = "搜索结果";
+
+/* Title shown when a disambiguation sheet has no results to show. */
+"search_results_sheet.empty.title" = "无结果";
+
+/* Header showing how many results a search matched, e.g. '12 results'. %d is the number of results. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"search_results_sheet.result_count_fmt" = "%d 个结果";
+
+/* Error shown when a tapped search result cannot be turned into something to display. */
+"search_results_sheet.unresolvable_result" = "无法打开此搜索结果。";
+
+/* Search scope tag showing all search result types. */
+"search_scope.all" = "全部";
+
+/* Search scope tag filtering results to places and addresses. */
+"search_scope.places" = "地点";
+
+/* Search scope tag filtering results to transit routes. */
+"search_scope.routes" = "线路";
+
+/* The transit agencies affected by this service alert. */
+"service_alert_controller.affected_agencies" = "受此影响的公交公司";
+
+/* The routes affected by this service alert. */
+"service_alert_controller.affected_routes" = "受此影响的公交线路";
+
+/* The stops affected by this service alert. */
+"service_alert_controller.affected_stops" = "受此影响的公交车站";
+
+/* The trips affected by this service alert. */
+"service_alert_controller.affected_trips" = "受此影响的公交车程";
+
+/* As in 'this is in effect/occurring' from/to */
+"service_alert_controller.in_effect" = "已生效";
+
+/* Directs the user to tap on the link that comes at the end of the string. Learn more: <HYPERLINK IS INSERTED HERE> */
+"service_alert_controller.learn_more_fmt" = "了解更多%@";
+
+/* 设置 > 辅助功能 > 缩小新车站和行程页面的间距 */
+"settings_controller.accessibility_section.compact_stop_trip" = "紧凑车站和行程页";
+
+/* Settings > Accessibility section > Always show full sheet on Voiceover */
+"settings_controller.accessibility_section.default_full_sheet_voiceover" = "旁白开启时显示全屏";
+
+/* Settings > Accessibility section > Haptic feedback on reload */
+"settings_controller.accessibility_section.enable_reload_haptic" = "重新加载时发送手机振动";
+
+/* Settings > Accessibility section > Toggle that renders stop page route badges as a thin color bar beside plain text instead of a colored square */
+"settings_controller.accessibility_section.reduce_stop_colors" = "在车站页面上减少颜色";
+
+/* Settings > Accessibility section > Show route labels on the map */
+"settings_controller.accessibility_section.show_stop_annotation_labels" = "在地图上显示线路标签";
+
+/* Settings > Accessibility section title */
+"settings_controller.accessibility_section.title" = "辅助功能";
+
+/* Settings > Debug section > Display test alerts */
+"settings_controller.alerts_section.display_test_alerts" = "显示测试通知";
+
+/* Settings section title for controlling which arrivals/departures are shown */
+"settings_controller.arrival_display_section.title" = "到站与离站信息显示";
+
+/* Settings > Arrival & Departure Display > Toggle that highlights the rider's trip in a stop's departures when they open that stop from the trip */
+"settings_controller.arrival_display_section.highlight_trip" = "在车站页面突出显示你的行程";
+
+/* Settings > Arrival & Departure Display > Footer describing the trip highlight and region time zone toggles */
+"settings_controller.arrival_display_section.footer" = "突出显示行程：从行程打开车站时，该行程的班次会在车站页面中突出显示。区域时区：时钟时间使用交通区域时区，手机时区不同时会显示简短标记。两者互不影响。";
+
+/* Settings > Arrival & Departure Display > Opt-in toggle for displaying arrival clocks in the transit region's time zone */
+"settings_controller.arrival_display_section.region_time_zone" = "以区域时区显示时间";
+
+/* Title for the departure filter setting row */
+"settings_controller.arrival_filter.title" = "显示班次";
+
+/* Settings > Bike Mode section title */
+"settings_controller.bike_mode_section.title" = "骑行模式";
+
+/* Settings > Bike Mode section footer */
+"settings_controller.bike_mode_section.footer" = "在到站时间估算、预计到达时间和车站页面中使用更快的出行速度。";
+
+/* Settings > Bike Mode > on/off toggle */
+"settings_controller.bike_mode.title" = "骑行模式";
+
+/* Settings > Debug section > Refresh regions on every launch */
+"settings_controller.debug_section.always_refresh_regions" = "启动应用时刷新地区信息";
+
+/* Settings > Debug section > Debug mode */
+"settings_controller.debug_section.debug_mode" = "调试模式";
+
+/* Settings > Debug section > Toggle that draws a vehicle's last reported GPS position and the server's position beside its estimated marker */
+"settings_controller.debug_section.show_raw_vehicle_fix" = "显示车辆上报的位置";
+
+/* Settings > Debug section title */
+"settings_controller.debug_section.title" = "排错";
+
+/* Settings > Experimental section > Toggle that merges overlapping stop pins on the map into a single numbered pin */
+"settings_controller.experimental_section.cluster_stops" = "在地图上合并相邻车站";
+
+/* Settings > Experimental section > Toggle that moves a followed trip's vehicle along its route between real-time updates, instead of showing it where it last reported */
+"settings_controller.experimental_section.estimate_vehicle_positions" = "估算车辆当前位置";
+
+/* Settings > Experimental section title */
+"settings_controller.experimental_section.title" = "实验性功能";
+
+/* Settings > Feedback section > Debug toggle that bypasses the prompt's gating */
+"settings_controller.feedback_section.always_show" = "始终显示反馈提示";
+
+/* Settings > Feedback section > Footer noting that resetting the prompt state does not turn the debug toggle off */
+"settings_controller.feedback_section.footer" = "重置会清除已保存的提示状态，但此开关仍保持开启。";
+
+/* Settings > Feedback section > Clears all feedback prompt bookkeeping */
+"settings_controller.feedback_section.reset" = "重置反馈提示状态";
+
+/* Settings > Feedback section title */
+"settings_controller.feedback_section.title" = "反馈";
+
+/* Settings > Layout section > Toggle that replaces the full-screen map and sliding panel with the tab bar layout from earlier versions of the app */
+"settings_controller.layout_section.classic_tab_bar" = "经典标签栏布局";
+
+/* Settings > Layout section footer explaining the Classic tab bar layout toggle */
+"settings_controller.layout_section.footer" = "使用早期版本的标签栏，而不是带滑动面板的全屏地图。";
+
+/* Settings > Layout section title. The section chooses how the app's main screen is arranged. */
+"settings_controller.layout_section.title" = "布局";
+
+/* Settings > Map section > Show my current heading */
+"settings_controller.map_section.shows_heading" = "显示我现在的朝向";
+
+/* Settings > Map section > Shows scale */
+"settings_controller.map_section.shows_scale" = "显示比例尺";
+
+/* Settings > Map section > Shows traffic */
+"settings_controller.map_section.shows_traffic" = "显示交通状况";
+
+/* Settings > Map section title */
+"settings_controller.map_section.title" = "地图";
+
+/* Settings > Privacy section > Send usage data */
+"settings_controller.privacy_section.reporting_enabled" = "向开发者发送使用数据";
+
+/* Settings > Privacy section title */
+"settings_controller.privacy_section.title" = "隐私";
+
+/* Settings > Surveys section > Always show surveys on stops */
+"settings_controller.survey_section.always_show_on_stops" = "始终在车站页面显示";
+
+/* Settings > Surveys section title */
+"settings_controller.survey_section.title" = "问卷";
+
+/* Apple Maps walking directions provider option */
+"settings_controller.walking_directions.apple" = "苹果地图";
+
+/* Walking directions provider option that keeps the maps app chooser */
+"settings_controller.walking_directions.ask" = "每次询问";
+
+/* Google Maps walking directions provider option */
+"settings_controller.walking_directions.google" = "谷歌地图";
+
+/* Settings picker for the default external walking directions provider */
+"settings_controller.walking_directions.title" = "步行导航";
+
+/* Settings > Walking Speed > Average preset label */
+"settings_controller.walking_speed.avg" = "中等（约3英里/小时）";
+
+/* Settings > Walking Speed > Fast preset label */
+"settings_controller.walking_speed.fast" = "快速（约4英里/小时）";
+
+/* Settings > Walking Speed > Slow preset label */
+"settings_controller.walking_speed.slow" = "慢速（约2英里/小时）";
+
+/* Settings > Walking Speed section > Speed picker */
+"settings_controller.walking_speed.title" = "步行速度";
+
+/* Settings > Walking Speed section title */
+"settings_controller.walking_speed_section.title" = "步行速度";
+
+/* A message that appears when a user's alarm is created. */
+"stop_controller.alarm_created_message" = "闹钟添加成功";
+
+/* Title for the menu that filters departures by data type */
+"stop_controller.arrival_filter.menu_title" = "班次类型";
+
+/* An error message displayed when a stop is shown by tapping on a bookmark—and the bookmark doesn't seem to point to a valid stop any longer. This problem will occur when a transit agency changes its stop IDs, perhaps as part of an annual transit system realignment. */
+"stop_controller.bad_bookmark_error_message" = "此书签已失效。公交公司或许对线路做出了调整。请尝试删除此书签后重新创建一个书签。";
+
+/* A string listing the data providers (agencies) for this stop's data. It contains one or more providers separated by commas. e.g. Data provided by King County Metro, Sound Transit */
+"stop_controller.data_attribution_format" = "数据由%@提供";
+
+/* Message shown when an external survey link cannot be opened */
+"stop_controller.external_survey_error.message" = "无法打开此问卷链接。请稍后重试。";
+
+/* Title shown when an external survey link cannot be opened */
+"stop_controller.external_survey_error.title" = "无法打开问卷";
+
+/* Title of a transit stop in Shortcuts and Siri when the app has no name for it. The parameter is the stop's ID, such as 1_75403. */
+"stop_entity.fallback_title_fmt" = "车站 %@";
+
+/* Spoken suffix on the currently-focused route chip. */
+"stop_header.chip.highlighted" = "在地图上高亮显示";
+
+/* Spoken suffix on a route chip whose route has a vehicle on the map. */
+"stop_header.chip.live_tracking" = "实时跟踪";
+
+/* Error shown when a departure alarm can't be cancelled because the region's alarm service is unreachable. */
+"stop_page.alarm_cancel_unavailable" = "闹钟服务当前不可用，无法取消此闹钟。请稍后重试。";
+
+/* Body of the alert shown when the user tries to set a departure alarm but notifications are denied in Settings. %@ is the app name. */
+"stop_page.alarm_permission_denied.message" = "若要接收离站闹钟提醒，请在“设置”中允许%@发送通知。";
+
+/* Button that opens the system Settings app so the user can enable notifications. */
+"stop_page.alarm_permission_denied.open_settings" = "打开“设置”";
+
+/* Title of the alert shown when the user tries to set a departure alarm but notifications are denied in Settings. */
+"stop_page.alarm_permission_denied.title" = "通知已关闭";
+
+/* VoiceOver description of the bike divider. %d is bike minutes. */
+"stop_page.bike_divider_a11y_fmt" = "此分隔线以上的班次会在您骑行%d分钟到达车站之前离站";
+
+/* Bike chip on the header card. %d is the bike time in minutes. */
+"stop_page.bike_chip_minutes_fmt" = "骑行%d分钟";
+
+/* Shown in place of the minutes countdown when the vehicle is departing now */
+"stop_page.countdown.now" = "现在";
+
+/* VoiceOver hint on the stop page's bike-time buttons (header pill and departures divider) when the region has a trip planner. */
+"stop_page.directions.bike_a11y_hint" = "提供前往此车站的骑行路线。";
+
+/* Title of the sheet shown when the rider taps a bike time on the stop page. */
+"stop_page.directions.bike_sheet_title" = "骑行前往此车站";
+
+/* Action that hands walking directions to this stop to a maps app. */
+"stop_page.directions.open_in_maps" = "在地图中打开";
+
+/* Action that plans a bike trip to this stop in the app's trip planner. */
+"stop_page.directions.show_bike_directions" = "显示骑行路线";
+
+/* Action that plans a walk to this stop in the app's trip planner. */
+"stop_page.directions.show_walking_directions" = "显示步行路线";
+
+/* VoiceOver hint on the stop page's walk-time buttons (header pill and departures divider) when the region has a trip planner. */
+"stop_page.directions.walk_a11y_hint" = "提供前往此车站的步行路线。";
+
+/* Title of the sheet shown when the rider taps a walk time on the stop page. */
+"stop_page.directions.walk_sheet_title" = "步行前往此车站";
+
+/* Empty state shown when every route at the stop is hidden by the user's filter. */
+"stop_page.empty.all_filtered" = "此车站的所有线路均已被筛选隐藏";
+
+/* Empty state shown when the Departure Type filter (real-time only / scheduled only) hides every departure at the stop. */
+"stop_page.empty.departure_filter" = "没有符合当前班次类型筛选条件的班次";
+
+/* Empty state shown when the stop has no upcoming departures within the loaded time window. %d is the number of minutes. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"stop_page.empty.no_departures_fmt" = "未来%d分钟内没有离站班次";
+
+/* Button that retries loading departures after an error. */
+"stop_page.empty.retry" = "重试";
+
+/* Button that resets the Departure Type filter so every departure is shown. */
+"stop_page.empty.show_all_departure_types" = "显示所有班次类型";
+
+/* Button that clears the route filter so all routes are shown. */
+"stop_page.empty.show_all_routes" = "显示所有线路";
+
+/* VoiceOver value of the route-filter bar button when the filter is inactive. */
+"stop_page.filter.a11y_off" = "已关闭";
+
+/* VoiceOver value of the route-filter bar button when the filter is active. */
+"stop_page.filter.a11y_on" = "已开启";
+
+/* VoiceOver value of a grouped route card whose departure list is hidden. */
+"stop_page.grouped.a11y_collapsed" = "已折叠";
+
+/* VoiceOver value of a grouped route card whose departure list is showing. */
+"stop_page.grouped.a11y_expanded" = "已展开";
+
+/* VoiceOver label for a grouped route card */
+"stop_page.grouped.a11y_fmt" = "%1$@号公交线路，开往%2$@，下一班将在%3$d分钟后离站，%4$@。另外加载了%5$d个班次。";
+"stop_page.grouped.a11y_arrives_fmt" = "%1$@号公交线路，开往%2$@，下一班将在%3$d分钟后到站，%4$@。另外加载了%5$d个班次。";
+
+/* VoiceOver custom action on a grouped route card's header that cancels the alarm already set for the next departure. */
+"stop_page.grouped.a11y_remove_alarm" = "移除闹钟";
+
+/* VoiceOver custom action on a grouped route card's header that creates an alarm for the next departure. */
+"stop_page.grouped.a11y_set_alarm" = "设置闹钟";
+
+/* Caption above the upcoming-departure minute chips on a grouped route card at accessibility text sizes. */
+"stop_page.grouped.next_departures" = "后续班次";
+
+/* VoiceOver hint on the header card's walk-time button. */
+"stop_page.header.walk_a11y_hint" = "打开前往此车站的步行导航。";
+
+/* Extends the departure time window */
+"stop_page.load_more" = "加载更多";
+
+/* Caption under the spinner shown while the stop page's departure list loads. */
+"stop_page.loading_departures" = "正在加载班次……";
+
+/* Stop page mode toggle: flat time-sorted list */
+"stop_page.mode.time" = "时间";
+
+/* Stop page mode toggle: grouped by route */
+"stop_page.mode.route" = "线路";
+
+/* Button hiding recently departed trips */
+"stop_page.past_toggle_hide" = "隐藏已离站";
+
+/* VoiceOver label for the button hiding recently departed trips */
+"stop_page.past_toggle_hide_a11y" = "隐藏已离站的班次";
+
+/* VoiceOver label for the button revealing recently departed trips. %d is the count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"stop_page.past_toggle_show_a11y_fmt" = "显示%d个已离站的班次";
+
+/* Body of the alert shown when location is denied for the app. %@ is the app name. */
+"stop_page.proximity_alert.location_denied.message_fmt" = "若要接收接近提醒，请在“设置”中允许%@使用定位。";
+
+/* Title of the alert shown when the rider tries to set a nearby alert but location is denied for the app. */
+"stop_page.proximity_alert.location_denied.title" = "定位已关闭";
+
+/* Body of the alert shown when location access is restricted on the device. */
+"stop_page.proximity_alert.location_restricted.message" = "接近提醒需要定位权限，该权限可能受此设备上的某项设置限制。";
+
+/* Title of the alert shown when location may be limited by a device restriction the rider does not control. */
+"stop_page.proximity_alert.location_restricted.title" = "定位不可用";
+
+/* Body of the alert asking the rider to widen location access from While Using to Always. %@ is the app name. */
+"stop_page.proximity_alert.location_when_in_use.message_fmt" = "%@仅在打开时才能访问位置。接近提醒还需要后台位置权限，这样手机放在口袋里也能提醒你。";
+
+/* Title of the alert shown when the rider has granted location only While Using, which nearby alerts cannot work with. */
+"stop_page.proximity_alert.location_when_in_use.title" = "始终允许定位";
+
+/* Stop Location menu action that takes down the approach notification already set on this stop. */
+"stop_page.proximity_alert.menu.cancel" = "取消接近提醒";
+
+/* Stop Location menu action that sets a notification for when the rider approaches this stop. */
+"stop_page.proximity_alert.menu.set" = "接近时提醒我";
+
+/* Body of the alert shown when notifications are denied. %@ is the app name. */
+"stop_page.proximity_alert.notifications_denied.message_fmt" = "接近提醒以通知形式送达。请在“设置”中允许%@发送通知。";
+
+/* Title of the alert shown when the rider tries to set a nearby alert but notifications are denied in Settings. */
+"stop_page.proximity_alert.notifications_denied.title" = "通知已关闭";
+
+/* Button that opens the system Settings app so the rider can grant what a nearby alert needs. */
+"stop_page.proximity_alert.open_settings" = "打开“设置”";
+
+/* Body of the alert shown when the app is already monitoring every region iOS allows. %1$@ is the app name and %2$d is the number of regions. */
+"stop_page.proximity_alert.region_limit.message_fmt" = "iOS 只允许%1$@同时监视 %2$d 个地点。请先取消一个，再添加新的。";
+
+/* Title of the alert shown when iOS will not monitor another region because the app is already at its limit. */
+"stop_page.proximity_alert.region_limit.title" = "提醒过多";
+
+/* Toast shown when the rider's nearby alert for this stop couldn't be taken down. The alert stays set. */
+"stop_page.proximity_alert.toast.cancel_failed" = "无法取消接近提醒";
+
+/* Toast confirming the rider's nearby alert for this stop was taken down. */
+"stop_page.proximity_alert.toast.cancelled" = "已取消接近提醒";
+
+/* Toast shown when a nearby alert couldn't be saved, so none was set. */
+"stop_page.proximity_alert.toast.set_failed" = "无法设置接近提醒";
+
+/* Toast confirming a nearby alert was set. %@ is the name of the stop. */
+"stop_page.proximity_alert.toast.set_fmt" = "接近%@时我们会提醒你";
+/* VoiceOver suffix indicating a departure alarm is active */
+"stop_page.row.a11y_alarm_set" = "已设置闹钟";
+
+/* VoiceOver label for a departure row: route, headsign, minutes, status. */
+"stop_page.row.a11y_fmt" = "%1$@号公交线路，开往%2$@，将在%3$d分钟后离站，%4$@";
+"stop_page.row.a11y_arrives_fmt" = "%1$@号公交线路，开往%2$@，将在%3$d分钟后到站，%4$@";
+
+/* VoiceOver clause appended to a departure row that's upcoming but not reachable on foot before it leaves. */
+"stop_page.row.a11y_missed" = "很可能赶不上——此班次的离站时间早于您步行到车站所需的时间";
+
+/* VoiceOver label for a departure row that has already departed: route, headsign, minutes ago, status. */
+"stop_page.row.a11y_past_fmt" = "%1$@号公交线路，开往%2$@，已在%3$d分钟前离站，%4$@";
+
+/* Swipe/context menu action that cancels an existing arrival alarm. */
+"stop_page.row.remove_alarm" = "移除闹钟";
+
+/* Context menu action opening the full trip screen */
+"stop_page.row.show_trip" = "查看车程详情";
+
+/* VoiceOver label for the button that returns the stop page's departure list to the top. */
+"stop_page.scroll_to_top" = "滚动到顶部";
+
+/* Fallback title for a service alert that has no summary text. */
+"stop_page.service_alert_fallback" = "服务通知";
+
+/* VoiceOver value of the service-alerts card header when the alert list is hidden. */
+"stop_page.service_alerts.a11y_collapsed" = "已折叠";
+
+/* VoiceOver value of the service-alerts card header when the alert list is showing. */
+"stop_page.service_alerts.a11y_expanded" = "已展开";
+
+/* Row that expands the service alerts section to show every alert. %d is the total number of alerts. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"stop_page.service_alerts.show_all_fmt" = "显示全部%d条服务通知";
+
+/* Collapsed summary row for the service alerts section. %d is the number of alerts. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"stop_page.service_alerts.summary_fmt" = "%d条服务通知";
+
+/* Title of the card shown above a stop's departures when refreshing them failed, so the times on screen are from the last successful update. */
+"stop_page.stale.title" = "无法更新班次信息";
+
+/* VoiceOver status suffix for a live departure. %@ is the adherence label. */
+"stop_page.status.a11y_live_fmt" = "实时追踪，%@";
+
+/* VoiceOver status suffix for a schedule-only departure */
+"stop_page.status.a11y_scheduled" = "仅为计划时间，无实时数据";
+
+/* Adherence label for an early departure. %d is minutes early. */
+"stop_page.status.early_fmt" = "提前%d分钟";
+
+/* Adherence label for a late departure. %d is minutes late. */
+"stop_page.status.late_fmt" = "延迟%d分钟";
+
+/* Adherence label for an on-time departure */
+"stop_page.status.on_time" = "准时";
+
+/* Adherence label for a departure with no real-time signal; deliberately avoids claiming the bus is on time. */
+"stop_page.status.schedule_data" = "时刻表数据";
+
+/* Walk chip on the header card. %d is the walk time in minutes. */
+"stop_page.walk_chip_minutes_fmt" = "步行%d分钟";
+
+/* Second half of the walk divider: when the rider would reach the stop if they left now. %@ is a clock time, e.g. 8:20 PM. */
+"stop_page.walk_divider.at_stop_fmt" = "%@到站";
+
+/* VoiceOver description of the walk divider. %d is walk minutes. */
+"stop_page.walk_divider_a11y_fmt" = "此分隔线以上的班次会在您步行%d分钟到达车站之前离站";
+
+/* Title of the Edit Stop preferences controller */
+"stop_preferences_controller.title" = "筛选线路";
+/* Button title to select all routes at a stop */
+"stop_preferences_controller.select_all" = "全选";
+/* Button title to deselect all routes at a stop */
+"stop_preferences_controller.deselect_all" = "取消全选";
+
+/* The section header to a free-form comments field that the user does not have to add text to in order to submit this form. */
+"stop_problem_controller.comments_section.section_title" = "更多意见（非必填）";
+
+/* Footer text of the Share Location section in the Stop Problem Controller */
+"stop_problem_controller.location_section.section_footer" = "分享您的定位可以更好地帮助公交公司处理这个反馈。";
+
+/* Title of the Share Location section in the Stop Problem Controller. */
+"stop_problem_controller.location_section.section_title" = "分享您的定位？";
+
+/* Title of the Share Location switch on stop problem controller */
+"stop_problem_controller.location_section.switch_title" = "分享定位";
+
+/* Title label for the 'choose a problem type' row. */
+"stop_problem_controller.problem_section.row_label" = "选择一个：";
+
+/* Title of the first section in the Stop Problem Controller. */
+"stop_problem_controller.problem_section.section_title" = "您要反馈什么问题？";
+
+/* The 'send' button that actually sends along the problem report. */
+"stop_problem_controller.send_button" = "发送";
+
+/* Title for the Report Stop Problem controller */
+"stop_problem_controller.title" = "报告一个问题";
+
+/* Accessibility label for schedule type picker */
+"stop_schedule_view.accessibility.choose_schedule_type" = "在车站时刻表和完整线路时刻表之间选择";
+
+/* Label for date picker in schedule view */
+"stop_schedule_view.date" = "日期";
+
+/* Title for the full route schedule toggle */
+"stop_schedule_view.full_route_schedule" = "完整线路时刻表";
+
+/* Message when no departures are scheduled */
+"stop_schedule_view.no_departures" = "当日无计划发车";
+
+/* Message shown when schedule data is not available */
+"stop_schedule_view.no_schedule_data" = "无可用时刻表数据";
+
+/* Label for route picker in schedule view */
+"stop_schedule_view.route" = "线路";
+
+/* Title for the stop schedule toggle */
+"stop_schedule_view.stop_schedule" = "车站时刻表";
+
+/* Format string for destination. e.g. To: Downtown */
+"stop_schedule_view.to_destination_fmt" = "开往：%@";
+
+/* Error message when schedule fails to load */
+"stop_schedule_view.unable_to_load" = "无法加载时刻表";
+
+/* Message displayed when a new bookmark is created. */
+"stops_controller.created_new_bookmark" = "书签添加成功";
+
+/* A menu item on a Stop page that toggles the visible list of transit vehicles from a filtered list to all of the list items. e.g. a stop serves routes 1, 2, and 3. The user has filtered the stop to only show route 3. Chooosing this item will show 1, 2, and 3 again. */
+"stops_controller.filter.all_routes" = "所有线路";
+
+/* A menu item on a Stop page that toggles the visible list of transit vehicles from a list of all items to a filtered list. e.g. a stop serves routes 1, 2, and 3. The user wants to only view route 3. Choosing this item would show that subset of routes. */
+"stops_controller.filter.filtered_routes" = "已筛选线路";
+
+/* Title of the row that will show stops that are near this one. */
+"stops_controller.nearby_stops" = "附近的车站";
+
+/* Section heading in the stop screen's More menu, over the Add Bookmark and Service Alerts items. */
+"stops_controller.menu.file_title" = "文件";
+
+/* Section heading in the stop screen's More menu, over the nearby stops, walking directions and trip planning items. */
+"stops_controller.menu.location_title" = "位置";
+
+/* Section heading in the stop screen's More menu, over the Report a Problem item. */
+"stops_controller.menu.help_title" = "帮助";
+
+/* Button that launches the 'Report Problem' UI. */
+"stops_controller.report_problem" = "报告一个问题";
+
+/* Message displayed an existing bookmark is updated. */
+"stops_controller.updated_bookmark" = "书签更新成功";
+
+/* Button that launches a maps app with walking directions to this stop */
+"stops_controller.walking_directions" = "步行导航";
+
+/* Button that launches Apple's maps.app with walking directions to this stop */
+"stops_controller.walking_directions_apple" = "步行导航（苹果地图）";
+
+/* Button that launches Google Maps with walking directions to this stop */
+"stops_controller.walking_directions_google" = "步行导航（谷歌地图）";
+
+/* Default prompt when no hero question exists */
+"survey_cell.default_prompt" = "参与问卷，助力改进公交服务";
+
+/* Button to dismiss the survey */
+"survey_cell.dismiss_button" = "关闭";
+
+/* Button to proceed to next survey question */
+"survey_cell.next_button" = "下一步";
+
+/* Button that opens an external survey in the browser */
+"external_survey_button.open_survey" = "打开问卷";
+
+/* Button that opens an external feedback form in the browser */
+"external_survey_button.share_feedback" = "分享反馈";
+
+/* Button that opens an external sign-up form in the browser */
+"external_survey_button.sign_up" = "报名";
+
+/* Message shown when an external survey link cannot be opened */
+"survey_launcher.external_survey_error.message" = "无法打开此问卷链接。请稍后重试。";
+
+/* Title shown when an external survey link cannot be opened */
+"survey_launcher.external_survey_error.title" = "无法打开问卷";
+
+/* Secondary button on the survey launcher card; dismisses the prompt. */
+"survey_launcher.not_now_button" = "暂不";
+
+/* Primary button on the survey launcher card; opens the survey. */
+"survey_launcher.take_survey_button" = "参与问卷";
+
+/* Message shown when an external survey link cannot be opened */
+"survey_vc.external_survey_error.message" = "无法打开此问卷链接。请稍后重试。";
+
+/* Title shown when an external survey link cannot be opened */
+"survey_vc.external_survey_error.title" = "无法打开问卷";
+
+/* Message when the survey data itself is malformed (no answerable hero question). */
+"survey_vc.malformed_error.message" = "此问卷目前无法提交。请稍后重试。";
+
+/* Title for malformed survey alert */
+"survey_vc.malformed_error.title" = "问卷不可用";
+
+/* OK button on survey alerts */
+"survey_vc.ok_button" = "OK";
+
+/* Section header for survey questions */
+"survey_vc.questions_section_title" = "问题";
+
+/* Title for survey submission error alert */
+"survey_vc.submission_error.title" = "提交出错";
+
+/* Button to submit the survey */
+"survey_vc.submit_button" = "提交问卷";
+
+/* Submit button title while a survey submission is in flight */
+"survey_vc.submitting_button" = "正在提交……";
+
+/* Placeholder for text answer field */
+"survey_vc.text_placeholder" = "输入您的回答……";
+
+/* Message when required survey questions are unanswered */
+"survey_vc.validation_error.message" = "请在提交前回答所有必答问题。";
+
+/* Title for incomplete survey alert */
+"survey_vc.validation_error.title" = "问卷未完成";
+
+/* A notice when a transit alert doesn't have body text. */
+"transit_alert.no_additional_details.body" = "没有更多信息了。";
+
+/* How stale the vehicle's last reported position is, when the map shows where the vehicle is estimated to be now rather than where it last reported. %@ is a relative time like '12s ago'. */
+"trip_page.position_estimated_fmt" = "估算位置，更新于 %@";
+
+/* Shown beside a Retry button when loading the trip's stop list failed. */
+"trip_page.stops_failed" = "无法加载此行程的站点。";
+
+/* Alert message when trip sharing fails. */
+"trip_sharing.share_error.message" = "准备车程链接时出错。请重试。";
+
+/* Alert title when trip sharing fails. */
+"trip_sharing.share_error.title" = "无法分享";
+
+/* A formatted string for displaying a vehicle's ID on the trip status map. e.g. 'Vehicle ID: 12345' */
+"trip_status_annotation.title_fmt" = "服务车辆编号：%@";
+
+/* Shown on the map when the user taps on a vehicle to indicate we don't know the vehicle's ID. */
+"trip_status_annotation.vehicle_id_unavailable" = "服务车辆编号未知";
+
+/* Voiceover text explaining that this stop is where the rider boarded the vehicle */
+"trip_stop.boarding_stop.accessibility_label" = "上车站";
+
+/* Voiceover text explaining that this stop is not part of the shared ride */
+"trip_stop.outside_ride.accessibility_label" = "不属于共享行程";
+
+/* Suggested invocation phrase for Siri Shortcut */
+"user_activity_builder.show_me_my_bus" = "显示我的公交车";
+
+/* Qualifies the countdown in the live-vehicle map callout, as in '1m to this stop'. */
+"vehicle_callout.to_this_stop" = "到本站";
+
+/* Freshness line in the live-vehicle map callout. %@ is a relative time, e.g. '12s ago'. */
+"vehicle_callout.position_updated_fmt" = "位置更新于 %@";
+
+/* Button in the live-vehicle map callout that opens the trip screen. */
+"vehicle_callout.follow_this_trip" = "追踪此行程";
+
+/* Label identifying a vehicle by its ID in the map's vehicle callout, e.g. 'Vehicle 1234'. */
+"vehicle_callout.vehicle_label_fmt" = "车辆 %@";
+
+/* The section header to a free-form comments field that the user does not have to add text to in order to submit this form. */
+"vehicle_problem_controller.comments_section.section_title" = "更多意见（非必填）";
+
+/* Footer text of the Share Location section in the Vehicle Problem Controller */
+"vehicle_problem_controller.location_section.section_footer" = "分享您的地址可以更好地帮助公交公司解决这个问题。";
+
+/* Title of the Share Location section in the Vehicle Problem Controller. */
+"vehicle_problem_controller.location_section.section_title" = "分享您的定位？";
+
+/* Title of the Share Location switch */
+"vehicle_problem_controller.location_section.switch_title" = "分享定位";
+
+/* Title of the 'on the vehicle' section in the Vehicle Problem Controller. */
+"vehicle_problem_controller.on_vehicle_section.section_title" = "您在这辆车上吗？";
+
+/* Title of the 'on the vehicle' switch in the Vehicle Problem Controller. */
+"vehicle_problem_controller.on_vehicle_section.switch_title" = "我此时在这辆车上";
+
+/* Title of the vehicle ID text field in the Vehicle Problem Controller. */
+"vehicle_problem_controller.on_vehicle_section.vehicle_id_title" = "服务车辆编号";
+
+/* Title label for the 'choose a problem type' row. */
+"vehicle_problem_controller.problem_section.row_label" = "选择一个：";
+
+/* Title of the first section in the Vehicle Problem Controller. */
+"vehicle_problem_controller.problem_section.section_title" = "您要反馈什么问题？";
+
+/* The 'send' button that actually sends along the problem report. */
+"vehicle_problem_controller.send_button" = "发送";
+
+/* Title for the Report Vehicle Problem controller */
+"vehicle_problem_controller.title" = "报告一个问题";
+
+/* Format string describing a favorite route (or trip) bookmark with a placeholder for the bookmark's name. */
+"voiceover.bookmarkarrivaldata.label.favoriteroutebookmark_fmt" = "最爱的车程书签，%@";
+
+/* Format string describing a normal route (or trip) bookmark with a placeholder for the bookmark's name. */
+"voiceover.bookmarkarrivaldata.label.routebookmark_fmt" = "车程书签，%@";
+
+/* Format string describing a stop bookmark with a placeholder for the bookmark's name. */
+"voiceover.bookmarkarrivaldata.label.stopbookmark_fmt" = "车站书签，%@";
+
+/* Voiceover text describing an arrival, then a departure in the near-future, regardless of realtime data availability. */
+"voiceover.bookmarkarrivaldata.value.followingarrivalthendeparture_fmt" = "下一班进站车将在%1$d分钟后到达，并在%2$d分钟后离站。";
+
+/* Voiceover text describing a departure, then an arrival in the near-future, regardless of realtime data availability. */
+"voiceover.bookmarkarrivaldata.value.followingdeparturethenarrival_fmt" = "下一班离站车将在%1$d分钟后离开，并在%2$d分钟后到站。";
+
+/* Voiceover text describing the one additional arrival in the near-future, regardless of realtime data availability. */
+"voiceover.bookmarkarrivaldata.value.followingonearrival_fmt" = "下一班进站车将在%d分钟后到达。";
+
+/* Voiceover text describing the one additional departure in the near-future, regardless of realtime data availability. */
+"voiceover.bookmarkarrivaldata.value.followingonedeparture_fmt" = "下一班离站车将在%d分钟后离开。";
+
+/* Voiceover text describing the two additional arrivals in the near-future, regardless of realtime data availability. */
+"voiceover.bookmarkarrivaldata.value.followingtwoarrivals_fmt" = "下两班进站车分别将在%1$d分钟和%2$d分钟后到达。";
+
+/* Voiceover text describing the two additional departures in the near-future, regardless of realtime data availability. */
+"voiceover.bookmarkarrivaldata.value.followingtwodepartures_fmt" = "下两班离站车分别将在%1$d分钟和%2$d分钟后离开。";
+
+/* Voiceover text describing no departures in the near-future. */
+"voiceover.bookmarkarrivaldata.value.noupcomingdepartures_fmt" = "没有即将到达的车辆。";
+
+/* Spoken value for the map weather control. First %@ is the temperature, second is the weather condition. */
+"weather.button_accessibility_value_format" = "%1$@，%2$@";
+
+/* Format for the chance-of-rain percentage on the weather card header. %d is the integer percent. */
+"weather.chance_of_rain_format" = "降雨概率：%d%%";
+
+/* Format for the high/low temperature line on the weather card. %@ placeholders are temperature strings. */
+"weather.high_low_format" = "最高:%1$@  最低:%2$@";
+
+/* First column label in the hourly weather strip, indicating the current hour. */
+"weather.now" = "现在";
+
+/* Bare percentage shown in the precipitation stat on the weather card. %d is the integer percent. */
+"weather.percent_format" = "%d%%";
+
+/* VoiceOver label for a weather card stat: {stat name}: {value}, e.g. Wind speed: 10 mph. Use the language's colon convention. */
+"weather.stat.a11y_fmt" = "%1$@：%2$@";
+
+/* VoiceOver label for the feels-like temperature stat on the weather card. */
+"weather.stat.feels_like" = "体感温度";
+
+/* VoiceOver label for the precipitation chance stat on the weather card. */
+"weather.stat.precip" = "降水概率";
+
+/* VoiceOver label for the wind speed stat on the weather card. */
+"weather.stat.wind" = "风速";
+
+/* An explanation of the optional Umami analytics fields of a custom region. */
+"custom_region_builder_controller.analytics_section.explanation" = "可选。Umami 分析服务器的地址以及该地区的网站 ID。两个字段都填写后才会启用分析；留空则停用。";
+/* Title of the Analytics header. */
+"custom_region_builder_controller.analytics_section.header_title" = "数据分析";
+/* Placeholder for the Umami analytics website ID field. */
+"custom_region_builder_controller.analytics_section.website_id_placeholder" = "网站 ID";
+/* An explanation of the optional Obaco sidecar server URL field of a custom region. */
+"custom_region_builder_controller.sidecar_section.explanation" = "可选。Obaco（OneBusAway.co）辅助服务器的地址，它为闹钟、问卷等功能提供支持。默认为\"https://\"。";
+/* Title of the Sidecar Server header. */
+"custom_region_builder_controller.sidecar_section.header_title" = "辅助服务器";
+/* Placeholder for the optional comment field on the ghost bus form. */
+"ghost_bus_report.comment.placeholder" = "还有其他需要告诉我们的吗？（非必填）";
+/* Header over the trip summary on the ghost bus form. */
+"ghost_bus_report.context.header" = "报告内容";
+/* Label for the route being reported on the ghost bus form. */
+"ghost_bus_report.context.route" = "线路";
+/* Label for the scheduled time on the ghost bus form. */
+"ghost_bus_report.context.scheduled" = "计划时间";
+/* Label for the stop being reported on the ghost bus form. */
+"ghost_bus_report.context.stop" = "车站";
+/* Label for the vehicle ID on the ghost bus form. */
+"ghost_bus_report.context.vehicle" = "车辆";
+/* Error message when the server rejects a duplicate ghost bus report. */
+"ghost_bus_report.error.already_reported" = "本次车程似乎已从本设备报告过。";
+/* Footer under the submit button on the ghost bus form. Says who receives the report, and that location goes with it only when the rider shares it. %@ is the app name. Must not call the report anonymous: it carries the app's persistent user identifier. */
+"ghost_bus_report.footer_recipients_fmt" = "您的报告（以及您选择分享的位置）将发送给 %@ 和交通运营机构，以帮助改进服务。";
+/* Toggle on the ghost bus form for including the rider's location with the report. */
+"ghost_bus_report.share_location" = "分享我的定位";
+/* Submit button on the ghost bus form. */
+"ghost_bus_report.submit" = "提交报告";
+/* Title of the ghost bus report sheet. */
+"ghost_bus_report.title" = "报告未到站车辆";
+/* Header over the wait-duration picker on the ghost bus form. */
+"ghost_bus_report.wait.header" = "超过计划时间";
+/* Label for the wait-duration picker on the ghost bus form. */
+"ghost_bus_report.wait.label" = "您等了多久？";
+/* Wait-duration choice on the ghost bus form. */
+"ghost_bus_report.wait.minutes_fmt" = "%d分钟";
+/* Longest wait-duration choice on the ghost bus form. */
+"ghost_bus_report.wait.thirty_plus" = "30分钟以上";
+/* Map sheet row for the rental bikes layer */
+"map_layers.bikes" = "共享单车";
+/* Map sheet row for the transit stops layer */
+"map_layers.bus_stops" = "站点";
+/* Reason shown on a dimmed rental layer row when its server is unreachable */
+"map_layers.rental_unavailable" = "当前不可用";
+/* Shown on a rental vehicle's sheet when the vehicle has left the feed while the sheet was open, e.g. because someone else rented it */
+"map_layers.rental_gone" = "该车辆已不可用";
+/* Map sheet row for the rental scooters layer */
+"map_layers.scooters" = "共享滑板车";
+/* Map sheet row for the layer drawing a selected stop's routes and live vehicles. */
+"map_layers.stop_routes" = "线路与车辆";
+/* Map sheet row for the layer drawing the trip the rider is following. */
+"map_layers.trip_focus" = "追踪的车程";
+/* Basemap style: satellite imagery with labels */
+"map_sheet.basemap_hybrid" = "混合";
+/* Basemap style: satellite imagery */
+"map_sheet.basemap_satellite" = "卫星";
+/* Basemap style: standard street map */
+"map_sheet.basemap_standard" = "标准";
+/* Range filter menu option imposing no minimum range */
+"map_sheet.minimum_range_any" = "不限";
+/* Button restoring the default map layer configuration */
+"map_sheet.reset" = "重置";
+/* Map sheet row, and the title of the screen it opens, listing the routes that serve the stops currently loaded on the map. */
+"map_sheet.routes_on_map" = "地图上的线路";
+/* Empty state on the Routes on Map screen when no stops with routes are loaded for the visible map area. */
+"map_sheet.routes_on_map_empty" = "地图的这一区域没有线路";
+/* Footer under the Routes on Map row explaining what picking a route does and how to undo it. */
+"map_sheet.routes_on_map_footer" = "只显示一条线路的走向和车站。关闭该线路即可重新看到所有车站。";
+/* VoiceOver hint on a route row in the Routes on Map list. */
+"map_sheet.routes_on_map_row_hint" = "在地图上只显示这条线路。";
+/* Empty state on the Routes on Map screen when the map is zoomed out too far to load stops. */
+"map_sheet.routes_on_map_zoomed_out" = "放大地图以查看服务此区域的线路";
+/* Map sheet toggle for Apple MapKit Points of Interest (restaurants, shops, etc.) */
+"map_sheet.shows_points_of_interest" = "兴趣点";
+/* Title of the Map sheet */
+"map_sheet.title" = "地图";
+/* Header for More-tab rows that open tutorial, phone, or text links configured by the agency. */
+"more_controller.agency_contact.header" = "联系与帮助";
+/* Opens a tel: link to call the transit agency from the More tab. */
+"more_controller.call_agency" = "致电交通局";
+/* Opens an sms: (or web) link for the agency's text information service. */
+"more_controller.text_agency" = "发送消息给交通局";
+/* Opens the agency's tutorial or user-manual page from the More tab. */
+"more_controller.tutorials" = "使用教程";
+/* Number of rental vehicles available at a station */
+"rental_annotation.vehicles_available_fmt" = "%d辆可用";
+/* Label for a rental vehicle's battery charge */
+"rental_detail.battery" = "电量";
+/* Label for the number of bikes available at a station */
+"rental_detail.bikes_available" = "可借单车";
+/* Label for the number of scooters available at a station that only holds scooters */
+"rental_detail.scooters_available" = "滑板车";
+/* Label for the number of rental vehicles available at a station whose vehicle types are mixed or unknown */
+"rental_detail.vehicles_available" = "可用";
+/* Label for the number of open docks at a station */
+"rental_detail.docks_available" = "空余车位";
+/* Label for whether dropping off a vehicle is currently allowed */
+"rental_detail.dropoff" = "还车";
+/* Value shown when pickup or dropoff is not currently allowed */
+"rental_detail.no" = "否";
+/* Shown for a rental vehicle or station that is not operative */
+"rental_detail.not_in_service" = "暂停服务";
+/* Button opening the rental operator's app or website */
+"rental_detail.open_in_fmt" = "在%@中打开";
+/* VoiceOver hint on the button opening a rental operator's app. %@ is the operator, e.g. Lime. */
+"rental_detail.open_in_hint_fmt" = "打开 %@；如未安装，则打开其 App Store 页面。";
+/* Button opening a rental operator's app when the operator's name is unknown */
+"rental_detail.open_rental_app" = "打开租车应用";
+/* Label for whether picking up a vehicle is currently allowed */
+"rental_detail.pickup" = "取车";
+/* Primary action on the rental vehicle sheet */
+"rental_detail.plan_trip" = "使用这辆车规划行程";
+/* Label for a rental vehicle's propulsion type */
+"rental_detail.propulsion" = "动力类型";
+/* Rental vehicle propulsion: combustion */
+"rental_detail.propulsion_combustion" = "燃油";
+/* Rental vehicle propulsion: electric */
+"rental_detail.propulsion_electric" = "电动";
+/* Rental vehicle propulsion: human-powered */
+"rental_detail.propulsion_human" = "人力";
+/* Label for a rental vehicle's estimated remaining range */
+"rental_detail.range" = "续航里程";
+/* Warning shown when rental data is older than the layer's freshness window */
+"rental_detail.stale_warning" = "此数据可能已过时。";
+/* Feed freshness line; the argument is a relative time like '12 seconds ago' */
+"rental_detail.updated_fmt" = "更新于 %@";
+/* Estimated walking time to a rental vehicle */
+"rental_detail.walk_time_fmt" = "步行%d分钟";
+/* Settings > Debug section > Name identifying this device for test push notifications */
+"settings_controller.debug_section.test_device_description" = "测试设备名称";
+/* Placeholder example for the test device name field */
+"settings_controller.debug_section.test_device_description.placeholder" = "例如：Aaron 的 iPhone";
+/* Settings > Map section > Show Apple MapKit Points of Interest */
+"settings_controller.map_section.shows_points_of_interest" = "兴趣点";
+/* VoiceOver announcement posted when the Departure Type filter changes which departures are visible. */
+"stop_page.a11y.filter_changed" = "班次筛选条件已更改";
+/* VoiceOver announcement posted when a modal sheet presented from the stop page is dismissed. */
+"stop_page.a11y.modal_dismissed" = "已返回站点";
+/* VoiceOver announcement when the Past disclosure is closed. */
+"stop_page.a11y.past_hidden" = "已离站的班次已隐藏";
+/* VoiceOver announcement when the Past disclosure is opened. %d is the count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
+"stop_page.a11y.past_shown_fmt" = "正在显示%d个已离站的班次";
+/* VoiceOver announcement posted when a rider-initiated refresh finishes and the departure times have been updated. */
+"stop_page.a11y.refreshed" = "班次信息已更新";
+/* VoiceOver announcement posted when the route filter is turned off. */
+"stop_page.a11y.routes_all" = "正在显示所有线路";
+/* VoiceOver announcement posted when the route filter is turned on. */
+"stop_page.a11y.routes_filtered" = "正在显示已筛选的线路";
+/* VoiceOver announcement posted when the stop sheet is dismissed. */
+"stop_page.a11y.sheet_dismissed" = "站点面板已关闭";
+/* VoiceOver-only heading that anchors the departures list in the Headings rotor, and the title of the rotor itself; not shown on screen. */
+"stop_page.departures_heading" = "班次";
+/* Empty state shown when the server has no stop at the requested ID and there is no bookmark to repair — the rider arrived from a deep link, a search result or a map pin. */
+"stop_page.empty.stop_not_found" = "此车站已不在交通局的数据中，可能已被移动或删除。";
+/* VoiceOver clause appended to a departure row that matches the rider's inbound transfer trip. */
+"stop_page.row.a11y_transfer_trip" = "您的换乘车程";
+/* Bottom-toolbar item on the Stop page that opens the Add Bookmark screen. */
+"stop_page.toolbar.bookmark" = "加入书签";
+/* Stop Location menu action that opens the trip planner with this stop as the origin. */
+"stops_controller.directions_from_here" = "从这里出发";
+/* Stop Location menu action that opens the trip planner with this stop as the destination. */
+"stops_controller.directions_to_here" = "到这里去";
+/* Header above the trip's full stop list. %d is the number of stops. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.all_stops_fmt" = "全部%d个车站";
+/* VoiceOver label for the trip page's back button. %@ is the name of the screen it goes back to, usually a stop, e.g. 'Back to 3rd Ave & Pike St'. */
+"trip_page.back_to_fmt" = "返回%@";
+/* Short caption on the trip page button that bookmarks this trip. Keep it to one short word: it shares a row with three other buttons. */
+"trip_page.bookmark" = "书签";
+/* VoiceOver label for the trip page's header card: route, headsign, minutes until arrival, status. */
+"trip_page.card.a11y_fmt" = "%1$@号公交线路，开往%2$@，将在%3$d分钟后到站，%4$@";
+/* VoiceOver label for the trip page's header card when the trip was reached without a stop, so there is no arrival time. */
+"trip_page.card.a11y_no_arrival_fmt" = "%1$@号公交线路，开往%2$@";
+/* Trip card line shown in place of the vehicle's distance once its next stop is the rider's stop. */
+"trip_page.card.arriving_at_stop" = "即将到达您的车站";
+/* VoiceOver version of the trip card's distance line. %1$@ is a distance like '1.2 mi', %2$d the number of stops in between. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.card.distance_stops_a11y_fmt" = "距离%1$@，还有%2$d站";
+/* Trip card line: how far the vehicle is from the rider's stop. %1$@ is a distance like '1.2 mi', %2$d the number of stops in between. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.card.distance_stops_fmt" = "距离%1$@ · %2$d站";
+/* Row on the trip page naming the trip the same vehicle runs next, which a rider who stays on board rides into. %@ is that trip's route and headsign, e.g. 'Continues as 10 - Downtown Seattle'. */
+"trip_page.continues_as_fmt" = "以%@为名继续行驶";
+/* Confirmation shown after a ghost bus report (a scheduled bus that never came) is submitted. */
+"trip_page.ghost_bus_report_sent" = "谢谢！您的报告已发送。";
+/* Error shown when a ghost bus report can't be submitted because the region's Obaco service is unreachable. */
+"trip_page.ghost_bus_report_unavailable" = "由于报告服务当前不可用，此报告无法提交。请稍后重试。";
+/* Trip page button that starts a Live Activity, which follows this trip's arrival on the Lock Screen and Dynamic Island. */
+"trip_page.live_activity_start" = "在锁定屏幕上追踪";
+/* Shown in place of the trip page's Track on Lock Screen button once a Live Activity is running for this trip. */
+"trip_page.live_activity_tracking" = "正在锁定屏幕上追踪";
+/* How stale the vehicle's reported position is. %@ is a relative time like '12s ago'. */
+"trip_page.position_updated_fmt" = "位置更新于 %@";
+/* Trip page button cancelling this trip's arrival alarm. */
+"trip_page.remove_alarm" = "移除闹钟";
+/* Trip page menu item for reporting a scheduled vehicle that never arrived. */
+"trip_page.report_ghost_bus" = "报告未到站车辆";
+/* Short caption on the trip page button opening the route's schedule. Keep it to one short word: it shares a row with three other buttons. */
+"trip_page.schedule" = "时刻表";
+/* Row on the trip page naming the trip the same vehicle runs just before this one. %@ is that trip's route and headsign, e.g. 'Starts as 10 - Downtown Seattle'. */
+"trip_page.starts_as_fmt" = "以%@为名启程";
+/* VoiceOver clause on a stop the vehicle has already served. */
+"trip_page.stop_list.a11y_passed" = "已过站";
+/* VoiceOver label for a collapsed run of stops between the vehicle and the rider's stop, e.g. '5 stops before your stop'. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.stop_list.a11y_run_approaching_fmt" = "距您的车站还有%d站";
+/* VoiceOver label for a collapsed run of stops the vehicle has passed, e.g. '12 passed stops'. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.stop_list.a11y_run_passed_fmt" = "已过%d站";
+/* VoiceOver time range of a collapsed run of stops. %1$@ is the first stop's time, %2$@ the last's, e.g. '9:52 AM to 10:22 AM'. */
+"trip_page.stop_list.a11y_run_time_range_fmt" = "%1$@至%2$@";
+/* VoiceOver clause on the final stop of the trip. */
+"trip_page.stop_list.a11y_terminal" = "终点站";
+/* VoiceOver clause on the stop the vehicle is currently at. */
+"trip_page.stop_list.a11y_vehicle_here" = "车辆已到站";
+/* VoiceOver clause on the rider's own stop. */
+"trip_page.stop_list.a11y_your_stop" = "您的车站";
+/* Count in a collapsed run of stops on the trip page, e.g. '12 stops'. %d is the number of stops. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.stop_list.run_count_fmt" = "%d站";
+/* A collapsed run of stops on the trip page: %1$@ is the count ('12 stops'), %2$@ the time range ('9:52 AM – 10:22 AM'). */
+"trip_page.stop_list.run_summary_fmt" = "%1$@ • %2$@";
+/* Time range of a collapsed run of stops on the trip page. %1$@ is the first stop's time, %2$@ the last's. */
+"trip_page.stop_list.run_time_range_fmt" = "%1$@ – %2$@";
+/* Header above the trip's stop list before the stops are known. */
+"trip_page.stops_header" = "车站";
+/* Shown while the trip's stop list is being fetched. */
+"trip_page.stops_loading" = "正在加载本次车程的车站……";
+/* Shown when the trip's details came back with no stops in them. */
+"trip_page.stops_unavailable" = "本次车程的车站列表当前不可用。";
+/* Identifies a trip by its public short name on the trip page, such as a commuter rail train number, e.g. 'Trip 1519'. */
+"trip_page.trip_short_name_fmt" = "车次 %@";
+/* Identifies a vehicle by its ID on the trip page, e.g. 'Vehicle 6821'. */
+"trip_page.vehicle_label_fmt" = "车辆 %@";
+/* VoiceOver label for the trip page button opening the route's schedule. */
+"trip_page.view_schedule" = "查看时刻表";
+
+/* Accessibility label for the mic button that starts voice search. */
+"search_sheet.voice_search.start" = "语音搜索";
+/* Accessibility label for the mic button while voice search is listening. */
+"search_sheet.voice_search.stop" = "停止收听";
+/* Shown when the user denies speech/mic permission for voice search. */
+"voice_search.permission_denied" = "语音搜索需要麦克风或语音识别权限。";
+/* Shown when SFSpeechRecognizer cannot run. */
+"voice_search.unavailable" = "此设备不支持语音搜索。";
+/* Shown when the audio input hardware has no valid sample rate or channels. */
+"voice_search.audio_unavailable" = "当前无法使用音频输入。请重试。";
+/* Shown when an audio interruption or route change stops voice search. */
+"voice_search.audio_interrupted" = "语音搜索已中断。请重试。";
+
+/* Action on the agency action sheet that opens the agency's on-demand services */
+"agencies_controller.on_demand_services" = "按需服务";
+
+/* Reason shown on a dimmed on-demand zones layer row when the server is unreachable */
+"map_layers.on_demand_unavailable" = "当前不可用";
+
+/* Map sheet row for the on-demand (dial-a-ride) service zones layer */
+"map_layers.on_demand_zones" = "按需服务区域";
+
+/* Shown in place of a time window when a service runs all hours of its service days */
+"on_demand.all_hours" = "全部服务时段";
+
+/* Button that opens the agency's online booking page */
+"on_demand.book_online" = "在线预约";
+
+/* Booking deadline line. %1$@ is a formatted date and time (e.g. 'Today at 5:00 PM'), %2$@ is the travel date (e.g. 'Wed, Mar 11') */
+"on_demand.book_by_fmt" = "请在%1$@前预约%2$@的行程";
+
+/* Shown when every upcoming service day's booking deadline has passed */
+"on_demand.booking_closed" = "近期服务日的预约已截止";
+
+/* Section header on the on-demand service page with the booking deadline, phone number and links */
+"on_demand.booking_header" = "如何预约";
+
+/* Shown when the next service day cannot be booked yet. %@ is a formatted date and time */
+"on_demand.booking_opens_fmt" = "预约将于%@开放";
+
+/* Button that dials the booking phone number. %@ is the phone number as published */
+"on_demand.call_fmt" = "致电 %@";
+
+/* Title of the list of an agency's on-demand services */
+"on_demand.list_title" = "按需服务";
+
+/* Button that opens the agency's information page about the service */
+"on_demand.more_info" = "更多信息";
+
+/* Shown when a service can be booked at ride time */
+"on_demand.no_notice_required" = "无需提前预约";
+
+/* Empty state of the list of an agency's on-demand services */
+"on_demand.no_services" = "暂无按需服务";
+
+/* Header of the stop page card listing dial-a-ride services that cover this stop */
+"on_demand.section_title" = "按需服务";
+
+/* Section header on the on-demand service page listing service days and hours */
+"on_demand.when_header" = "服务时间";
+
+/* Eyebrow above the service name on the zone card */
+"on_demand.card.eyebrow" = "此处提供按需服务";
+
+/* Primary button on the zone card that dials the booking phone number */
+"on_demand.card.call_to_book" = "致电预约";
+
+/* Secondary button on the zone card that opens the service page */
+"on_demand.card.details" = "详情";
+
+/* Footer of the zone card; plural forms in Localizable.stringsdict */
+"on_demand.card.more_services" = "此处还有%d项服务";
+
+/* Card and picker status while running. %@ is the end time */
+"on_demand.status.open_until" = "开放中 · 至%@";
+
+/* Service page status while running. %@ is the end time */
+"on_demand.status.open_now_until" = "现在开放 · 至%@";
+
+/* Status of a service that runs continuously */
+"on_demand.status.open" = "运营中";
+
+/* Status of a service not running yet. %@ is a relative day and time */
+"on_demand.status.opens" = "%@开放";
+
+/* Short booking deadline. %@ is a relative day and time */
+"on_demand.status.book_by" = "%@前预约";
+
+/* Status of a service with no upcoming service day */
+"on_demand.status.closed" = "已关闭";
+
+/* Tag for a service booked the same day */
+"on_demand.tag.same_day" = "当天预约";
+
+/* Tag for a service booked a day or more ahead */
+"on_demand.tag.advance" = "提前预约";
+
+/* Tag for a service booked at ride time */
+"on_demand.tag.no_notice" = "无需提前预约";
+
+/* Tag for a service that requires rider certification */
+"on_demand.tag.eligibility" = "需要资格认证";
+
+/* Bar title when the rider is inside a zone that is open now */
+"on_demand.bar.inside" = "此处可上车";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.north" = "区域内 · 北侧边界%@";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.northeast" = "区域内 · 东北侧边界%@";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.east" = "区域内 · 东侧边界%@";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.southeast" = "区域内 · 东南侧边界%@";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.south" = "区域内 · 南侧边界%@";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.southwest" = "区域内 · 西南侧边界%@";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.west" = "区域内 · 西侧边界%@";
+
+/* Bar title near a zone edge. %@ is a distance */
+"on_demand.bar.inside_near_edge.northwest" = "区域内 · 西北侧边界%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.north" = "距区域北侧%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.northeast" = "距区域东北侧%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.east" = "距区域东侧%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.southeast" = "距区域东南侧%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.south" = "距区域南侧%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.southwest" = "距区域西南侧%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.west" = "距区域西侧%@";
+
+/* Bar title outside a zone. %@ is a distance */
+"on_demand.bar.outside.northwest" = "距区域西北侧%@";
+
+/* Page badge on the bar thumbnail. %1$d is the page, %2$d the count */
+"on_demand.bar.badge" = "%1$d/%2$d";
+
+/* Accessibility label of the bar's chevron when outside a zone */
+"on_demand.bar.a11y.show_edge" = "显示最近的区域边界";
+
+/* Accessibility label of the bar's thumbnail button */
+"on_demand.bar.a11y.zoom_out" = "显示整个区域";
+
+/* Accessibility label of the bar's phone button. %@ is the service name */
+"on_demand.bar.a11y.call" = "致电%@";
+
+/* Accessibility action on the bar that opens the picker */
+"on_demand.bar.a11y.more_services" = "此处所有服务";
+
+/* Picker title for the services containing the point; plural forms in Localizable.stringsdict */
+"on_demand.picker.title" = "此处有%d项服务";
+
+/* Picker title for every matched service; plural forms in Localizable.stringsdict */
+"on_demand.picker.title_nearby" = "附近有%d项服务";
+
+/* Picker subtitle. %@ is a locality */
+"on_demand.picker.subtitle_location" = "%@ · 您的位置";
+
+/* Picker subtitle. %@ is a locality */
+"on_demand.picker.subtitle_center" = "%@ · 地图中心";
+
+/* Picker subtitle. %@ is a locality */
+"on_demand.picker.subtitle_point" = "%@ · 已选地点";
+
+/* Picker subtitle when no locality is known */
+"on_demand.picker.your_location" = "您的位置";
+
+/* Picker subtitle when no locality is known */
+"on_demand.picker.map_center" = "地图中心";
+
+/* Picker subtitle when no locality is known */
+"on_demand.picker.selected_place" = "已选地点";
+
+/* Footer of the overlap picker */
+"on_demand.picker.footer" = "按最早可预约时间排序。";
+
+/* Location row when the rider's location is inside the zone */
+"on_demand.detail.location_inside" = "您的位置在此区域内";
+
+/* Location row when the rider's location is outside the zone */
+"on_demand.detail.location_outside" = "您的位置在此区域外";
+
+/* Location row for the map centre */
+"on_demand.detail.center_inside" = "地图中心在此区域内";
+
+/* Location row for the map centre */
+"on_demand.detail.center_outside" = "地图中心在此区域外";
+
+/* Location row for a dropped pin or planner endpoint */
+"on_demand.detail.point_inside" = "此地点在此区域内";
+
+/* Location row for a dropped pin or planner endpoint */
+"on_demand.detail.point_outside" = "此地点在此区域外";
+
+/* Sub line of the location row. %@ is a locality */
+"on_demand.detail.location_sub" = "在%@可上车";
+
+/* Service area sub line when the rider is inside. %@ is the area names */
+"on_demand.detail.includes_location" = "%@ — 包含您的位置";
+
+/* Section header listing service and drop-off areas */
+"on_demand.detail.where_header" = "位置";
+
+/* Row title for the pickup areas */
+"on_demand.detail.service_area" = "服务区域";
+
+/* Row title for the drop-off areas */
+"on_demand.detail.drop_off" = "下车地点";
+
+/* Fallback for unnamed areas; plural forms in Localizable.stringsdict */
+"on_demand.detail.zone_count" = "%d个区域";
+
+/* Hours column for weekdays without service */
+"on_demand.detail.no_service" = "无服务";
+
+/* Row that opens the service's url */
+"on_demand.detail.open_agency_website" = "打开机构网站";
+
+/* Header of the planner fallback card */
+"on_demand.planner.section" = "按需服务选项";
+
+/* First meta line of a qualifying planner fallback service */
+"on_demand.planner.serves_both" = "覆盖两个地点";
+
+/* Caption under the planner fallback cards */
+"on_demand.planner.caption" = "需要资格认证或仅覆盖单侧地点的服务已隐藏。";
+
+/* Link under the planner fallback caption */
+"on_demand.planner.show_all" = "在区域选择器中查看全部";
+
+/* Planner fallback when nothing qualifies and nothing is hidden */
+"on_demand.planner.empty" = "没有按需服务同时覆盖这两个地点。";
+
+/* Caption noting availability is evaluated at the current time */
+"on_demand.planner.status_now" = "显示的是当前状态。";
+
+/* Row under the planner fallback card when more than one service serves both locations; opens the picker with them. Plural forms live in Localizable.stringsdict; the value is only the not-found fallback. */
+"on_demand.planner.more_serving_both" = "还有%d项服务覆盖两个地点";
+
+/* Map item line when the place is inside a zone. %@ is the service name */
+"on_demand.address.inside" = "位于%@内";
+
+/* Map item line when the place is inside several zones; plural forms in Localizable.stringsdict */
+"on_demand.address.inside_more" = "位于%1$@及另外%2$d项";
+
+/* Map item line when the place is outside the nearest zone. %@ is the service name */
+"on_demand.address.outside" = "位于%@外";
+/* Explanation when a service is currently eligible for booking */
+"on_demand.eligibility.eligible" = "可预约";
+
+/* Explanation when a service is eligible until a cutoff deadline. %@ is a relative date/time */
+"on_demand.eligibility.eligible_until_fmt" = "可预约 · %@前";
+
+/* Explanation when booking is too early. %@ is a relative date/time */
+"on_demand.eligibility.too_early_fmt" = "尚未开放预约 · %@开放";
+
+/* Explanation when booking is too late. %@ is a relative date/time */
+"on_demand.eligibility.too_late_fmt" = "预约截止时间已过 · 截止于%@";
+
+/* Explanation when trip origin is outside service zone */
+"on_demand.eligibility.outside_zone_origin" = "行程起点不在服务区域内";
+
+/* Explanation when trip destination is outside service zone */
+"on_demand.eligibility.outside_zone_destination" = "行程终点不在服务区域内";
+
+/* Explanation when service rules do not connect origin and destination zones */
+"on_demand.eligibility.outside_zone_disconnected" = "该服务不连接这些区域";
+
+/* Explanation when location point is outside service zone */
+"on_demand.eligibility.outside_zone_point" = "位置不在服务区域内";
+
+/* Explanation when origin is missing */
+"on_demand.eligibility.missing_endpoint_origin" = "需要行程起点位置";
+
+/* Explanation when destination is missing */
+"on_demand.eligibility.missing_endpoint_destination" = "需要行程终点位置";
+
+/* Explanation when both endpoints are missing */
+"on_demand.eligibility.missing_endpoint_both" = "需要起点和终点位置";
+
+/* Explanation when service timezone is missing */
+"on_demand.eligibility.unavailable_timezone" = "时刻表不可用";
+
+/* Explanation when service does not run on selected date */
+"on_demand.eligibility.unavailable_no_service_date" = "该日期无服务安排";
+
+/* Explanation when service calendar period has expired */
+"on_demand.eligibility.unavailable_service_ended" = "服务已结束";
+
+/* Explanation when service requires rider eligibility certification */
+"on_demand.eligibility.unavailable_certification" = "需要乘客资格认证";
+
+/* Explanation when booking rules cannot be resolved or service cannot be booked */
+"on_demand.eligibility.unavailable_general" = "无法预约";
+
+/* Layers sheet group header */
+"map_layers.group.transit" = "公交";
+
+/* Layers sheet group header */
+"map_layers.group.rentals" = "租赁";
+
+/* Layer tile subtitle when enabled */
+"map_layers.state.on" = "开启";
+
+/* Layer tile subtitle when disabled */
+"map_layers.state.off" = "关闭";
+
+/* Label before the rental range chips */
+"map_layers.min_range" = "最低续航";
+
+/* Button on an error notice that opens a page explaining the problem. */
+"error_toast.details" = "详细信息";
+
+/* Button that starts an email to the app's support team about an error. */
+"problem_details.contact_support" = "联系支持团队";
+
+/* Button that copies the technical details of an error to the clipboard. */
+"problem_details.copy_details" = "复制详细信息";
+
+/* Subject of a support email about an error. The first value is the app name, the second a short reference code like 7F3K-Q2. */
+"problem_details.email_subject_fmt" = "%1$@问题报告 %2$@";
+
+/* Section header above technical details meant for the support team. */
+"problem_details.for_support" = "供支持团队参考";
+
+/* Row label: app version, iOS version and device model. */
+"problem_details.row.app" = "App";
+
+/* Row label: the technical error code. */
+"problem_details.row.error" = "错误";
+
+/* Row label: a short reference code for this error that the rider can quote to support. Abbreviation of 'Reference'. */
+"problem_details.row.reference" = "参考号";
+
+/* Row label: the transit region in use. */
+"problem_details.row.region" = "地区";
+
+/* Row label: the web address of the request that failed. */
+"problem_details.row.request" = "请求";
+
+/* Row label: when the error happened. */
+"problem_details.row.time" = "时间";
+
+/* Footer under the technical details on the problem details page. */
+"problem_details.support_footer" = "此页面的截屏包含支持团队所需的全部信息，不含任何个人信息或您当前的位置信息。";
+
+/* Title of the page that explains an error in detail. */
+"problem_details.title" = "问题详情";
+
+/* VoiceOver hint for an actionable search result row. */
+"search_controller.accessibility.open_result" = "打开此结果。";
+
+/* VoiceOver hint for a quick search row, which runs a search and keeps the search field open. */
+"search_controller.accessibility.quick_search" = "搜索此项。";
+
+/* The stop number in the stop sheet header's subtitle, followed by " · " and the direction. %@ is the stop's code. */
+"stop_header.stop_code_fmt" = "公交车站 %@";
+
+/* Visible text of the walk and bike pills in the stop sheet header; the icon says which. %d is the time in minutes. */
+"stop_header.travel_minutes_fmt" = "%d分钟";
+
+/* Button on the stop page revealing recently departed trips. %d is the count. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"stop_page.past_toggle_earlier_fmt" = "更早%d班";
+
+/* Title of the first tab on the map panel's home sheet: the mixed view of the rider's bookmarks, departures from nearby stops, and recent stops. Short: it is one of three tabs, under an icon. */
+"home_sheet.tab.home" = "首页";
+
+"stop_page.toolbar.bookmark.hint" = "为此车站添加书签。";
+"stop_page.toolbar.more.hint" = "显示更多选项。";
+"stop_page.toolbar.refresh.hint" = "刷新到达时间。";
+"stop_page.toolbar.refresh.updating_hint" = "到达时间正在更新。";
+"stop_page.toolbar.schedules.hint" = "显示此车站的时刻表。";
+
+/* Map sheet switch that lets the app offer to track the trip the rider seems to be riding. */
+"map_sheet.trip_suggestions" = "行程建议";
+
+/* Footer under the Trip Suggestions switch in the Map sheet. */
+"map_sheet.trip_suggestions_footer" = "乘坐公交时提议追踪你的行程。需要精确位置。";
+
+/* Title of the map card that asks whether the rider is on a particular bus route. %@ is the route's short name, e.g. 'On Route 10?' */
+"trip_suggestion.title_one_fmt" = "在 %@ 路上吗？";
+
+/* Title of the map card shown when the rider seems to be on one of several buses moving with them. */
+"trip_suggestion.title_several_buses" = "在公交车上吗？";
+
+/* Title of the map card shown when the rider seems to be on one of several transit vehicles of different kinds (e.g. a bus and a streetcar) moving with them. */
+"trip_suggestion.title_several_vehicles" = "在交通工具上吗？";
+
+/* Subtitle naming where the suggested trip goes. %@ is the trip's headsign, e.g. 'To Capitol Hill'. */
+"trip_suggestion.destination_fmt" = "开往%@";
+
+/* Button on the trip suggestion card that opens the suggested trip. */
+"trip_suggestion.track_trip" = "追踪行程";
+
+/* Button on the trip suggestion card that lists the buses the rider might be on. */
+"trip_suggestion.choose_bus" = "选择公交车";
+
+/* Button on the trip suggestion card that lists the vehicles, of more than one kind, the rider might be on. */
+"trip_suggestion.choose_vehicle" = "选择车辆";
+
+/* Title of the sheet listing the buses the rider might be on. */
+"trip_suggestion.choose_title_bus" = "选择公交车";
+
+/* Title of the sheet listing the transit vehicles, of more than one kind, the rider might be on. */
+"trip_suggestion.choose_title_vehicle" = "选择车辆";
+
+/* A route in the Choose a Bus list when its trip has no headsign. %@ is the route's short name. */
+"trip_suggestion.route_fmt" = "%@ 路";
+
+/* A route in the Choose a Bus list. %1$@ is the route's short name, %2$@ the trip's headsign, e.g. 'Route 10 to Capitol Hill'. */
+"trip_suggestion.route_destination_fmt" = "%1$@ 路开往%2$@";
+
+/* A bus's fleet number in the Choose a Bus list, e.g. 'Bus 4521'. */
+"trip_suggestion.bus_number_fmt" = "公交车 %@";
+
+/* A non-bus transit vehicle's fleet number in the Choose a Vehicle list, e.g. 'Vehicle 112'. */
+"trip_suggestion.vehicle_number_fmt" = "车辆 %@";
+
+/* How far the rider is from a vehicle in the Choose a Bus list. %@ is a distance, e.g. '30 m away'. */
+"trip_suggestion.distance_fmt" = "相距 %@";
+
+/* Title of the map card that asks whether the rider is on a particular non-bus line, such as light rail. %@ is the line's short name, e.g. 'On the 1 Line?' */
+"trip_suggestion.title_one_line_fmt" = "在 %@ 上吗？";
+
+/* Placeholder text in the stop cluster picker's search bar. */
+"stop_cluster_picker.search_placeholder" = "按名称或线路筛选";
+
+/* Settings > Weather section title */
+"settings_controller.weather_section.title" = "天气";
+
+/* Settings > Weather section > Temperature unit picker */
+"settings_controller.weather_section.temperature_unit" = "温度";
+
+/* Temperature unit option that follows the system's Language & Region setting */
+"settings_controller.weather_section.temperature_unit.system" = "使用系统设置";
+
+/* Temperature unit option that always shows Celsius */
+"settings_controller.weather_section.temperature_unit.celsius" = "摄氏度（°C）";
+
+/* Temperature unit option that always shows Fahrenheit */
+"settings_controller.weather_section.temperature_unit.fahrenheit" = "华氏度（°F）";

@@ -1,0 +1,800 @@
+/* An error message that tells the user that they are connected to a captive portal WiFi network. */
+"api_error.captive_portal" = "Wygląda na to, że jesteś podłączony do WiFi bez dostępu do internetu. Spróbuj odłączyć się od WiFi lub dokonać rejestracji w tej sieci, aby kontynuować.";
+
+/* An error that tells the user that cellular data access is disabled for this app in iOS Settings. Both substituted values are the app name. */
+"api_error.cellular_data_restricted_fmt" = "Aplikacja %1$@ nie ma obecnie dostępu do danych komórkowych. Aby to naprawić, przejdź do Ustawienia > Sieć komórkowa i włącz dane komórkowe dla aplikacji %2$@ lub połącz się z siecią Wi-Fi.";
+
+/* An error shown when the server returns data the app can't understand, indicating a likely server-side issue. */
+"api_error.decoding_failure" = "Serwer zwrócił nieoczekiwane dane. Zwykle oznacza to problemy po stronie serwera. Spróbuj ponownie za chwilę.";
+
+/* An error message that informs the user that the wrong kind of content was received from the server. */
+"api_error.invalid_content_type_fmt" = "Spodziewano się otrzymać %1$@ danych z serwera, ale otrzymano %2$@ w zamian.";
+
+"api_error.invalid_response_data_fmt" = "Serwer regionu %1$@ zwrócił dane, których ta aplikacja nie potrafi odczytać. Zwykle oznacza to problem z przystankiem lub feedem agencji, a nie z aplikacją %2$@. Spróbuj ponownie za chwilę.";
+
+/* An error that tells the user that the network connection isn't working. */
+"api_error.network_failure" = "Nie można połączyć się z Internetem lub serwerem. Sprawdź połączenie sieciowe i spróbuj ponownie.";
+
+/* An error message that tells the user that no region has been selected. */
+"api_error.no_region_selected" = "Nie wybrano regionu. Wybierz region, aby kontynuować.";
+
+/* An error that tells the user that the server unexpectedly failed to return data. */
+"api_error.no_response_body" = "Serwer nieoczekiwanie nie zwrócił żadnych danych w odpowiedzi na Twoje żądanie.";
+
+/* An error that is produced in response to HTTP status codes outside of 200-299. */
+"api_error.request_failure_fmt" = "Serwer napotkał błąd podczas próby odpowiedzi na Twoje żądanie, generując kod statusu %1$d. (Adres URL: %2$@)";
+
+/* An error that is produced in response to HTTP status code 404 */
+"api_error.request_not_found" = "404 Nie znaleziono (%@)";
+
+/* An error shown when the server returns a 500 Internal Server Error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"api_error.server_error_fmt" = "Serwer regionu %@ napotkał błąd podczas obsługi Twojego żądania. Spróbuj ponownie.";
+
+/* An error shown when the regional transit server is unavailable. The first substituted value is the region name, the second is the app name. */
+"api_error.server_unavailable_fmt" = "Serwer regionu %1$@ wygląda na niedostępny, więc aplikacja %2$@ nie może pokazać informacji o komunikacji w tym regionie. Aplikacja powinna zacząć znów działać, gdy serwer wróci do pracy.";
+
+/* An error message that tells the user that surveys are not available. */
+"api_error.survey_service_not_configured" = "Usługa ankiet nie jest dostępna w tym regionie.";
+
+/* Arrivals cannot load without a region */
+"arrivals.no_service" = "Nie wybrano regionu transportowego.";
+
+/* Shown when a location fix fails or times out */
+"nearby.location_failed" = "Nie udało się ustalić Twojej lokalizacji. Spróbuj ponownie.";
+
+/* Shown when offline */
+"nearby.offline" = "Jesteś offline. Nie udało się znaleźć pobliskich linii.";
+
+/* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
+"common.add_alarm" = "Dodaj alarm";
+
+/* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
+"common.add_bookmark" = "Dodaj zakładkę";
+
+/* The noun, like an alarm clock or an alarm bell. */
+"common.alarm" = "Alarm";
+
+/* Back, as in 'back to the previous screen.' */
+"common.back" = "Powrót";
+
+/* The verb 'to bookmark'. */
+"common.bookmark" = "Zakładka";
+
+/* The verb 'to cancel', i.e. to stop an action. */
+"common.cancel" = "Anuluj";
+
+/* Button to clear recent search results */
+"common.clear_recent_searches" = "Wyczyść ostatnie wyszukiwania";
+
+/* Confirmation message before clearing recent search results */
+"common.clear_recent_searches.confirmation" = "Czy na pewno chcesz wyczyścić ostatnie wyszukiwania?";
+
+/* The verb 'to close'. */
+"common.close" = "Zamknij";
+
+/* Asks the user to confirm a delete action. Typically this is showned when the user taps a 'delete' button on an important item. */
+"common.confirmdelete" = "Potwierdź usunięcie";
+
+/* The verb 'to continue'. */
+"common.continue" = "Kontynuuj";
+
+/* The verb 'to delete', as in to destroy something. */
+"common.delete" = "Usuń";
+
+/* The verb 'to dismiss', as in to hide or get rid of something. Used as a button title on alerts. */
+"common.dismiss" = "Odwołaj";
+
+/* The verb 'to donate', as in to give money to a charitable cause. */
+"common.donate" = "Przekaż darowiznę";
+
+/* The body of the message to display to the user after they donate to OTSF. %@ is the app name. */
+"common.donation_thank_you.body" = "Twoje wsparcie pomoże nam dalej ulepszać aplikację %@.";
+
+/* Title of an alert to display to the user after they donate to OTSF */
+"common.donation_thank_you.title" = "Dziękujemy za Twoje wsparcie!";
+
+/* Past participle of 'do'. As in 'I am done' or 'I am finished.' */
+"common.done" = "Gotowe";
+
+/* The verb 'to edit', as in to change or modify something. Used as a button title. */
+"common.edit" = "Edytować";
+
+/* Title for the alert empty set indicator. */
+"common.empty_alert_set.title" = "Brak alertów";
+
+/* Body for the bookmark empty set indicator. */
+"common.empty_bookmark_set.body" = "Dodaj zakładkę dla przystanku lub kursu, aby ułatwić do nich dostęp.";
+
+/* Body for the bookmark empty set indicator when the user has a pending migration from the old version of the app. */
+"common.empty_bookmark_set.body_with_pending_migration" = "Przejdź do karty Więcej > Ustawienia > Przenieś dane, aby zobaczyć tutaj swoje zakładki.";
+
+/* Title for the bookmark empty set indicator. */
+"common.empty_bookmark_set.title" = "Brak zakładek";
+
+/* The noun 'error', as in 'something went wrong'. */
+"common.error" = "Błąd";
+
+/* The title of a button that exports all of the user's data into a file. */
+"common.export_data" = "Eksportuj dane";
+
+/* Description of the privacy policy for sharing data with the external survey service. */
+"common.external_survey_privacy_info.description" = "Ta ankieta udostępni Twój przystanek, linię, region i bieżącą lokalizację.";
+
+/* The verb 'to filter'. */
+"common.filter" = "Filtruj";
+
+/* The verb 'to go' */
+"common.go" = "Przejdź";
+
+/* This is button text that tells the user they can tap on it to learn more about the topic at hand. */
+"common.learn_more" = "Dowiedz się więcej";
+
+/* Used to indicate that content is loading. */
+"common.loading" = "Ładowanie…";
+
+/* A common error message that can be used when the user's location is not available and we need it to accomplish something. */
+"common.location_unavailable" = "Lokalizacja niedostępna";
+
+/* The noun for a map. */
+"common.map" = "Mapa";
+
+/* A title or command for upgrading data from older versions of OBA. */
+"common.migrate_data" = "Migruj dane";
+
+/* An explanation about what the Migrate Data feature does. */
+"common.migrate_data_description" = "Uaktualnij swoje ostatnie przystanki i zakładki, aby działały z najnowszą wersją aplikacji. (Wymaga połączenia internetowego.)";
+
+/* As in 'see more' or 'learn more'. */
+"common.more" = "Więcej";
+
+/* The verb 'to next', i.e. to get next survey question. */
+"common.next" = "Dalej";
+
+/* OK */
+"common.ok" = "OK";
+
+/* i.e. recently selected search results for map locations from the trip planner. */
+"common.recent_searches" = "Ostatnie wyszukiwania";
+
+/* i.e. recently viewed or visited stops for transit vehicles, like a bus stop, ferry terminal, or train station. */
+"common.recent_stops" = "Ostatnie przystanki";
+
+/* The verb 'refresh', as in 'reload'. */
+"common.refresh" = "Odśwież";
+
+/* The verb 'retry'. */
+"common.retry" = "Ponów";
+
+/* The verb 'save', as in 'save data'. */
+"common.save" = "Zapisz";
+
+/* A noun referring to a bus/train schedule or timetable. */
+"common.schedule" = "Rozkład jazdy";
+
+/* Explains that this is departure comes from schedule data, not from a real-time vehicle location. */
+"common.scheduled_not_real_time" = "Planowo/bez GPS";
+
+/* Plural form of schedule, referring to bus/train schedules or timetables. */
+"common.schedules" = "Rozkłady jazdy";
+
+/* A noun referring to an alert about service interruptions, reroutes, or other disruptions or changes. */
+"common.service_alert" = "Alert funkcjonowania komunikacji";
+
+/* Plural form of a noun referring to an alert about service interruptions, reroutes, or other disruptions or changes. */
+"common.service_alerts" = "Alerty funkcjonowania komunikacji";
+
+/* A noun referring to a collection of options for adjusting app behavior. */
+"common.settings" = "Ustawienia";
+
+/* A verb referring to sharing something generic. */
+"common.share" = "Udostępnij";
+
+/* Button title for sharing the status of your trip (i.e. location, arrival time, etc.) */
+"common.share_trip" = "Udostępnij kurs";
+
+/* The verb 'to skip' as in 'don't perform a particular step and go on to the next one instead.' */
+"common.skip" = "Pomiń";
+
+/* The verb 'to sort' as in to arrange things in an order. */
+"common.sort" = "Sortuj";
+
+/* Noun. Plural form of a transit stop. */
+"common.stops" = "Przystanki";
+
+/* The verb 'to submit', i.e. to submit a survey answer. */
+"common.submit" = "Wyślij";
+
+/* A format string used to tell the user when the UI they are looking at was last updated. e.g. Updated: 9:41 AM. The time is calculated at runtime. */
+"common.updated_at_fmt" = "Aktualizowano: %@";
+
+/* Used to tell the user that the UI they are looking at is actively being updated with new data from the server. */
+"common.updating" = "Aktualizacja…";
+
+/* The title of the Vehicles tab showing real-time vehicle positions on a map. */
+"common.vehicles" = "Pojazdy";
+
+/* VoiceOver clause naming the clock time of a departure. %@ is the time. */
+"departure_time.a11y_at_fmt" = "o %@";
+
+/* VoiceOver clause for a departure whose real-time prediction differs from its scheduled time. %1$@ is the scheduled time, %2$@ the predicted time. */
+"departure_time.a11y_rescheduled_fmt" = "według rozkładu %1$@, przewidywana godzina %2$@";
+
+/* Use for vehicles that arrived X minutes ago. */
+"formatters.arrived_x_min_ago_fmt" = "Przyejchał %d min temu";
+
+/* Use for vehicles arriving in X minutes. */
+"formatters.arrives_in_x_min_fmt" = "Przyjeżdża za %d min";
+"formatters.caption.arrives" = "Przyjeżdża";
+"formatters.caption.departs" = "Odjeżdża";
+"formatters.caption.arrived" = "Przyjechał";
+"formatters.caption.departed" = "Odjechał";
+
+/* Use for vehicles arriving now. */
+"formatters.arriving_now" = "Przyjeżdża teraz";
+
+/* Headed in an eastern direction */
+"formatters.cardinal_adjective.east" = "w kier. wschodnim";
+
+/* Headed in a northern direction */
+"formatters.cardinal_adjective.north" = "w kier. północnym";
+
+/* Headed in a northeastern direction */
+"formatters.cardinal_adjective.northeast" = "w kier. północno-wschodnim";
+
+/* Headed in a northwestern direction */
+"formatters.cardinal_adjective.northwest" = "w kier. północno-zachodnim";
+
+/* Headed in a southern direction */
+"formatters.cardinal_adjective.south" = "w kier. południowym";
+
+/* Headed in an southeastern direction */
+"formatters.cardinal_adjective.southeast" = "w kier. południowo-wschodnim";
+
+/* Headed in a southwestern direction */
+"formatters.cardinal_adjective.southwest" = "w kier. południowo-zachodnim";
+
+/* Headed in a western direction */
+"formatters.cardinal_adjective.west" = "w kier. zachodnim";
+
+/* East Direction */
+"formatters.cardinal_direction.east" = "kier. wschodni";
+
+/* North Direction */
+"formatters.cardinal_direction.north" = "kier. północny";
+
+/* Northeast Direction */
+"formatters.cardinal_direction.northeast" = "kier. pólnocno-wschodni";
+
+/* Northwest Direction */
+"formatters.cardinal_direction.northwest" = "kier. północno-zachodni";
+
+/* South Direction */
+"formatters.cardinal_direction.south" = "południowy";
+
+/* Southeast Direction */
+"formatters.cardinal_direction.southeast" = "kier. południowo-wschodni";
+
+/* Southwest Direction */
+"formatters.cardinal_direction.southwest" = "kier. południowo-zachodni";
+
+/* West Direction */
+"formatters.cardinal_direction.west" = "kier. zachodni";
+
+/* Abbreviation for East */
+"formatters.cardinal_direction_abbrev.east" = "wsch.";
+
+/* Abbreviation for North */
+"formatters.cardinal_direction_abbrev.north" = "półn.";
+
+/* Abbreviation for Northeast */
+"formatters.cardinal_direction_abbrev.northeast" = "półn.-wsch.";
+
+/* Abbreviation for Northwest */
+"formatters.cardinal_direction_abbrev.northwest" = "półn.-zach.";
+
+/* Abbreviation for South */
+"formatters.cardinal_direction_abbrev.south" = "połud.";
+
+/* Abbreviation for Southeast */
+"formatters.cardinal_direction_abbrev.southeast" = "połud.-wsch.";
+
+/* Abbreviation for Southwest */
+"formatters.cardinal_direction_abbrev.southwest" = "połud.-zach.";
+
+/* Abbreviation for West */
+"formatters.cardinal_direction_abbrev.west" = "zach.";
+
+/* Use for vehicles that departed X minutes ago. */
+"formatters.departed_x_min_ago_fmt" = "Odjechał %d min temu";
+
+/* Use for vehicles departing now. */
+"formatters.departing_now" = "Odjeżdża teraz";
+
+/* Use for vehicles departing in X minutes. */
+"formatters.departs_in_x_min_fmt" = "Odjeżdża za %d min";
+
+/* Format string for describing an early future arrival schedule deviation. e.g. arrives 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_future_early_fmt" = "przyjedzie %d min wcześniej";
+
+/* Format string for describing a late future arrival schedule deviation. e.g. arrives 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_future_late_fmt" = "przyjedzie %d min później";
+
+/* Describes an on-time arrival. e.g. arrives on time. */
+"formatters.deviation.arrival_future_on_time" = "przyjedzie na czas";
+
+/* Format string for describing an early arrival schedule deviation. e.g. Arrived 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_past_early_fmt" = "przyjechał %d min wcześniej";
+
+/* Format string for describing a late arrival schedule deviation. e.g. Arrived 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_past_late_fmt" = "przyjechał %d min później";
+
+/* Describes an on-time arrival. e.g. arrived on time. */
+"formatters.deviation.arrival_past_on_time" = "przyjechał na czas";
+
+/* Describes an on-time departure. e.g. departs on time. */
+"formatters.deviation.departs_future_on_time" = "odjedzie na czas";
+
+/* Format string for describing an early future departure schedule deviation. e.g. departs 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_future_early_fmt" = "odjedzie %d min wcześniej";
+
+/* Format string for describing a late future departure schedule deviation. e.g. departs 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_future_late_fmt" = "odjedzie %d min później";
+
+/* Format string for describing an early departure schedule deviation. e.g. Departed 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_past_early_fmt" = "odjechał %d min wcześniej";
+
+/* Format string for describing a late departure schedule deviation. e.g. Departed 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_past_late_fmt" = "odjechał %d min później";
+
+/* Describes an on-time departure. e.g. departed on time. */
+"formatters.deviation.departure_past_on_time" = "odjechał na czas";
+
+/* Last segment of a stop's route label on the map, counting the routes that didn't fit. The argument is the number of hidden routes. e.g. '+2' after '65 | 75 | 372' */
+"formatters.map_route_pill_overflow_fmt" = "+%d";
+
+/* Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…' */
+"formatters.map_routes_overflow_fmt" = "%@…";
+
+/* Short formatted time text for arrivals/departures occurring now. */
+"formatters.now" = "TERAZ";
+
+/* Formatted time text for arrivals/departures that occur in one minute. */
+"formatters.one_minute" = "Jedna minuta";
+
+/* Formatted time text for arrivals/departures that occurred one minute ago. */
+"formatters.one_minute_ago" = "Minutę temu";
+
+/* A format string used to denote the list of routes served by this stop. e.g. 'Routes: 10, 12, 49' */
+"formatters.routes_label_fmt" = "Linie: %@";
+
+/* A format string used to denote the overflowing list of routes served by this stop. e.g. 'Routes: 10, 12, 49, + 3 more */
+"formatters.routes_label_plus_more_fmt" = "Linie: %1$@,+%2$d więcej";
+
+/* Placeholder text for the search bar: 'Search in {REGION NAME}' */
+"formatters.search_bar_placeholder_fmt" = "Szukaj w %@";
+
+/* Short formatted time text for arrivals/departures. Example: 7m means that this event happens 7 minutes in the future. -7m means 7 minutes in the past. */
+"formatters.short_time_fmt" = "%dm";
+
+/* Format string representing a non-numeric stop number. e.g. Stop: 'Old Library' */
+"formatters.stop.stop_code_non_numeric" = "Przystanek: '%@'";
+
+/* Format string representing a numeric stop number. e.g. Stop #1234 */
+"formatters.stop.stop_code_numeric" = "Przystanek #%@";
+
+/* A string that prefixes a stop ID to tell the user what that value is. */
+"formatters.stop_id_fmt" = "ID przystanku: %@";
+
+/* Indicates that an event just took place. */
+"formatters.time_ago_just_now" = "Teraz";
+
+/* Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past. */
+"formatters.time_fmt" = "%d minut";
+
+/* The body of the tip pointing at the map toolbar's basemap button, which opens the Map sheet where the rental layers are turned on and off */
+"map_layers_tip.message" = "Dotknij tutaj, aby pokazać rowery i hulajnogi na mapie.";
+
+/* Title for the tip pointing at the map toolbar's basemap button when a region gains bike and scooter rental map layers */
+"map_layers_tip.title" = "Nowość: rowery i hulajnogi";
+
+/* Bus. Used for short- and long-distance bus routes. */
+"route_type.bus" = "Autobus";
+
+/* Cable car. Used for street-level cable cars where the cable runs beneath the car. */
+"route_type.cable_car" = "Kolejka linowa";
+
+/* Ferry. Used for short- and long-distance boat service. */
+"route_type.ferry" = "Prom";
+
+/* Funicular. Any rail system designed for steep inclines. */
+"route_type.funicular" = "Kolejka linowa";
+
+/* Gondola, Suspended cable car. Typically used for aerial cable cars where the car is suspended from the cable. */
+"route_type.gondola" = "Gondola";
+
+/* Tram, Streetcar, Light rail. Any light rail or street level system within a metropolitan area. */
+"route_type.light_rail" = "Tramwaj";
+
+/* Rail. Used for intercity or long-distance travel. */
+"route_type.rail" = "Kolej";
+
+/* Subway, Metro. Any underground rail system within a metropolitan area. */
+"route_type.subway" = "Metro";
+
+/* The body of the schedule/timetable feature tip */
+"schedule_tip.message" = "Dotknij tutaj, a następnie dotknij „Rozkłady”, aby zobaczyć rozkład jazdy autobusów i pociągów.";
+
+/* Title for the schedule/timetable feature tip */
+"schedule_tip.title" = "Zobacz rozkład swojej linii";
+
+/* VoiceOver lead-in before the spoken list of the next departures on a Live Activity, e.g. '…, later departures, 15 minutes, 22 minutes'. */
+"live_activity.a11y_later_departures" = "kolejne odjazdy";
+
+/* Shown on a Live Activity when ActivityKit marks it stale (no recent update). */
+"live_activity.stale_warning" = "Te dane mogą być nieaktualne.";
+
+/* Shown under the arrivals on a rider's first Live Activity on the Lock Screen, explaining how to remove it. The direction is the Lock Screen's swipe; in right-to-left languages it is mirrored. */
+"live_activity.dismiss_hint" = "Przesuń w lewo, aby zamknąć";
+
+/* Shown on a Live Activity Dynamic Island when all tracked departures have passed and no upcoming departure is available yet. */
+"live_activity.no_upcoming_departures" = "Brak nadchodzących odjazdów";
+
+/* Error shown when a location request is made without authorization */
+"location_service.error.not_authorized" = "Dostęp do lokalizacji nie jest dozwolony.";
+
+/* Shown in place of the minutes countdown when the vehicle is departing now */
+"stop_page.countdown.now" = "TERAZ";
+
+/* User-facing string that means the location of the stop on the map is wrong. */
+"stop_problem_code.user_description.location_wrong" = "Lokalizacja jest niewłaściwa";
+
+/* User-facing string that means the name of the stop is wrong. */
+"stop_problem_code.user_description.name_wrong" = "Nazwa jest niewłaściwa";
+
+/* User-facing string that means the number/ID of the stop is wrong. */
+"stop_problem_code.user_description.number_wrong" = "Symbol nie niewłaściwy";
+
+/* User-facing string that means that something else is wrong */
+"stop_problem_code.user_description.other" = "Inne";
+
+/* User-facing string that means our data is wrong about a route or a scheduled trip */
+"stop_problem_code.user_description.route_or_trip_missing" = "Brak linii lub planowanego kursu";
+
+/* Indicating missing external survey url */
+"survey.external.url.missing" = "Nie udało się teraz otworzyć ankiety. Spróbuj ponownie później.";
+
+/* Body for survey dismissal action alert. */
+"survey_alert.dismissal.body" = "Twoja opinia pomaga ulepszać usługi transportowe i działanie aplikacji.";
+
+/* Title for survey dismissal action alert. */
+"survey_alert.dismissal.title" = "Odrzuć ankietę";
+
+/* The action of not showing the survey again. */
+"survey_alert.do.not.show.again" = "Nie pokazuj ponownie";
+
+/* The action of reminding later. i.e, to remind me later on the survey. */
+"survey_alert.remind.later" = "Przypomnij mi później";
+
+/* The action of skipping the current survey. */
+"survey_alert.skip.survey" = "Pomiń tę ankietę";
+
+/* Error message to show when the user has not answered the hero survey question with a valid answer. */
+"survey_error.hero_question_answer.error" = "Wprowadź prawidłową odpowiedź";
+
+/* Error message to show when the user has not answered all required survey questions. */
+"survey_error.required_remaining_questions.error" = "Odpowiedz na wszystkie wymagane pytania";
+
+/* Indicating that survey service is not setup up right or has some other issue. */
+"survey_service.not.available" = "Usługa ankiet jest niedostępna.";
+
+/* Indicating missing survey update id when submitting responses */
+"survey_service.update.path.missing" = "Coś poszło nie tak podczas przesyłania Twoich odpowiedzi. Spróbuj ponownie później.";
+
+/* Success message to show when the survey is successfully submitted. */
+"survey_success.submitted" = "Odpowiedź w ankiecie została wysłana! Odpowiedz na pozostałe pytania, aby przekazać lepszą opinię.";
+
+/* Accessibility hint for an input field in a survey. */
+"surveys.accessibility.hint_answer.input" = "Wprowadź odpowiedź na pytanie ankiety";
+
+/* Accessibility label for an input field in a survey. */
+"surveys.accessibility_answer.input" = "Pole odpowiedzi";
+
+/* Accessibility label for a value that is not selected. */
+"surveys.accessibility_not_selected_value" = "Nie wybrano";
+
+/* Accessibility label for a selected value. */
+"surveys.accessibility_selected_value" = "Wybrano";
+
+/* Accessibility for survey label */
+"surveys.accessibility_survey_label" = "Etykieta ankiety";
+
+/* Accessibility label that allows selection of a survey option. */
+"surveys.accessibility_tap_to_select" = "Dotknij, aby wybrać";
+
+/* Accessibility label  that toggles the selection state of a survey option. */
+"surveys.accessibility_tap_toggle_selection" = "Dotknij, aby przełączyć wybór";
+
+/* Clock time with a timezone badge, e.g. 4:00 PM (PST). First argument is the clock. Second is the badge. */
+"timezone.clock_with_badge_fmt" = "%1$@ (%2$@)";
+
+/* GMT offset with whole hours, e.g. GMT+5 or GMT-8. First argument is + or -. Second is the hour count. */
+"timezone.gmt_offset_hours_fmt" = "GMT%1$@%2$d";
+
+/* GMT offset with hours and minutes, e.g. GMT+5:30. Arguments are sign, hours, and the two-digit minutes. */
+"timezone.gmt_offset_hours_minutes_fmt" = "GMT%1$@%2$d:%3$@";
+
+/* Message for the trip planner tip */
+"trip_planner_tip.message" = "Dotknij tutaj, aby wyszukać miejsca i zaplanować podróż ze wskazówkami dojazdu komunikacją.";
+
+/* Title for the trip planner tip */
+"trip_planner_tip.title" = "Zaplanuj swoją podróż";
+
+/* User-facing string that means the vehicle came early. */
+"trip_problem_code.user_description.came_early" = "Przyjechał wcześniej";
+
+/* User-facing string that means the vehicle came late. */
+"trip_problem_code.user_description.came_late" = "Przyjechał później";
+
+/* User-facing string that means the vehicle does not stop here. */
+"trip_problem_code.user_description.does_not_stop_here" = "Nie zatrzymuje się tutaj";
+
+/* User-facing string that means the vehicle never came. */
+"trip_problem_code.user_description.never_came" = "Nie przyjechał";
+
+/* User-facing string that means that something else is wrong */
+"trip_problem_code.user_description.other" = "Inny";
+
+/* User-facing string that means the vehicle headsign was wrong. */
+"trip_problem_code.user_description.wrong_headsign" = "Zły kierunek kursu";
+
+/* VoiceOver text describing a route that has already arrived, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_arrived_x_minutes_ago_fmt" = "przyjechał %1$d minut temu o %2$@.";
+
+/* VoiceOver text describing a future arrival that is based off realtime data. */
+"voiceover.arrivaldeparture_arriving_in_x_minutes" = "przyjeżdża za %1$d minut o %2$@.";
+
+/* VoiceOver text describing a route that is arriving now, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_arriving_now" = "przyjeżdża teraz!";
+
+/* VoiceOver text describing a route that has already departed, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_departed_x_minutes_ago_fmt" = "odjechał %1$d minut temu o %2$@.";
+
+/* VoiceOver text describing a future departure that is based off realtime data. */
+"voiceover.arrivaldeparture_departing_in_x_minutes_fmt" = "odjeżdża za %1$d minut o %2$@.";
+
+/* VoiceOver text describing a route that is departing now, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_departing_now" = "odjeżdża teraz!";
+
+/* VoiceOver text describing the name of a route in a verbose fashion to compensate for no visuals. */
+"voiceover.arrivaldeparture_route_fmt" = "Linia %@";
+
+/* VoiceOver text describing a route that is scheduled to arrive (no realtime data was available). */
+"voiceover.arrivaldeparture_scheduled_arrives_in_x_minutes_fmt" = "powinien przyjechać za %1$d minut o %2$@.";
+
+/* VoiceOver text describing a route that is scheduled to depart. (no realtime data was available) */
+"voiceover.arrivaldeparture_scheduled_departs_in_x_minutes_fmt" = "powinien odjechać za %1$d minut o %2$@.";
+
+/* Weather condition label for clear skies. */
+"weather.condition.clear" = "Bezchmurnie";
+
+/* Weather condition label for cloudy skies. */
+"weather.condition.cloudy" = "Pochmurno";
+
+/* Weather condition label for foggy conditions. */
+"weather.condition.fog" = "Mgła";
+
+/* Weather condition label for partly cloudy skies. */
+"weather.condition.partly_cloudy" = "Częściowe zachmurzenie";
+
+/* Weather condition label for rain. */
+"weather.condition.rain" = "Deszcz";
+
+/* Weather condition label for sleet. */
+"weather.condition.sleet" = "Deszcz ze śniegiem";
+
+/* Weather condition label for snow. */
+"weather.condition.snow" = "Śnieg";
+
+/* Weather condition placeholder when the icon key is unknown. */
+"weather.condition.unknown" = "—";
+
+/* Weather condition label for windy conditions. */
+"weather.condition.wind" = "Wietrznie";
+
+/* Label of the bookmark control in Control Center before a bookmark is picked for it, or after its bookmark was deleted. */
+"widget.control.choose_bookmark" = "Wybierz zakładkę";
+
+/* Widget empty state. Quotes the bookmark editor's switch title (edit_bookmark_controller.show_in_today_view_switch_title); keep the two identical. */
+"widget.empty_state" = "Włącz „Pokaż w widgecie Widok dnia” dla zakładki, aby ją tu zobaczyć.";
+
+/* Description of the bookmarks widget in the iOS Add Widget gallery. */
+"widget.gallery.description" = "Zobacz najbliższe odjazdy ze swoich zakładek.";
+
+/* Name of the bookmarks widget in the iOS Add Widget gallery. */
+"widget.gallery.display_name" = "Zakładki";
+
+/* Widget header showing when departures were last fetched. %@ is a clock time such as 9:41 AM. */
+"widget.last_updated_fmt" = "Ostatnia aktualizacja: %@";
+
+/* Widget row subtitle when a bookmark has no departures soon. %d is a number of minutes (currently always 60); the abbreviation avoids plural agreement. */
+"widget.no_departures_in_next_minutes_fmt" = "Brak odjazdów w ciągu najbliższych %d min";
+
+/* Home screen widget header when the device is offline and the departures shown are the last ones the widget saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"widget.offline_saved_fmt" = "Offline, zapisano o %@";
+
+/* VoiceOver accessibility label for the button that shows the next page of bookmarks in the home screen widget. */
+"widget.pagination.next_page" = "Następna strona";
+
+/* VoiceOver accessibility label for the current bookmark page in the home screen widget, e.g. 'Page 1 of 3'. */
+"widget.pagination.page_indicator_fmt" = "Strona %d z %d";
+
+/* VoiceOver accessibility label for the button that shows the previous page of bookmarks in the home screen widget. */
+"widget.pagination.previous_page" = "Poprzednia strona";
+
+/* Widget row subtitle when departures for a bookmark are not loaded yet. Tapping opens the stop in the app. */
+"widget.tap_for_more_information" = "Stuknij, aby dowiedzieć się więcej";
+
+/* An error shown when the server answers HTTP 429 Too Many Requests. The substituted value is the app name. */
+"api_error.rate_limited_fmt" = "%@ otrzymuje obecnie więcej żądań, niż może obsłużyć. Spróbuj ponownie za minutę.";
+
+/* Explanation of an error where a Wi-Fi network requires signing in on a login page. */
+"error_report.explanation.captive_portal" = "Sieć Wi-Fi, z którą masz połączenie, wymaga zalogowania, zanim połączy się z internetem. Zaloguj się lub przełącz na dane komórkowe.";
+
+/* Explanation of an error where cellular data is turned off for the app. The substituted value is the app name. */
+"error_report.explanation.cellular_data_restricted_fmt" = "%@ nie ma pozwolenia na korzystanie z danych komórkowych. Przejdź do Ustawienia › Sieć komórkowa, aby je włączyć, lub połącz się z Wi-Fi.";
+
+/* Explanation of an error the app doesn't recognize. 'These details' are the support details shown below it. */
+"error_report.explanation.fallback" = "Wystąpił nieoczekiwany problem. Może to być chwilowa usterka. Spróbuj ponownie, a jeśli problem będzie się powtarzał, wyślij te szczegóły do zespołu pomocy, abyśmy mogli go naprawić.";
+
+/* Explanation of an error where the server's response couldn't be read. */
+"error_report.explanation.invalid_response_data" = "Serwer odpowiedział, ale dane były niekompletne lub w formacie, którego nie potrafimy odczytać. Zwykle jest to problem z feedem przewoźnika, a nie z Twoim telefonem.";
+
+/* Explanation of an error where no transit region is selected. The substituted value is the app name. */
+"error_report.explanation.no_region_selected_fmt" = "%@ musi wiedzieć, w jakim regionie komunikacji się znajdujesz.";
+
+/* Explanation of a 404 Not Found error for something other than a stop or trip. */
+"error_report.explanation.not_found" = "Serwer nie ma żądanych danych. Mogły zostać usunięte lub zmienić nazwę.";
+
+/* Explanation of an error where the device has no internet connection. */
+"error_report.explanation.offline" = "Twój telefon nie ma połączenia z internetem. Informacje zaktualizują się ponownie, gdy połączenie wróci.";
+
+/* Explanation of an error caused by the server being overloaded with requests (HTTP 429). The substituted value is the app name. */
+"error_report.explanation.rate_limited_fmt" = "%@ otrzymuje obecnie więcej żądań, niż może obsłużyć. Zwykle mija to samo w ciągu minuty.";
+
+/* Explanation of an internal server error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_error_fmt" = "Serwer regionu %@ napotkał problem podczas obsługi tego żądania. Nadal działa, więc ponowna próba zwykle pomaga.";
+
+/* Explanation of an error where the regional server can't be reached. Mentions VPNs because riders often hit this on a filtered network. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_unavailable_fmt" = "Serwer regionu %@ nie odpowiada. Może być niedostępny albo blokuje go VPN, zapora sieciowa lub bloker treści.";
+
+/* Explanation of an error where the server no longer has the requested stop. */
+"error_report.explanation.stop_not_found" = "Przewoźnik nie wymienia już tego przystanku. Mógł zostać przeniesiony lub zlikwidowany.";
+
+/* Explanation of an error where the server no longer has the requested trip. */
+"error_report.explanation.trip_not_found" = "Ten kurs już się zakończył lub został usunięty z dzisiejszego rozkładu, więc nie ma pozycji na żywo do pokazania.";
+
+/* One-line toast text under a title saying the Wi-Fi network needs the rider to sign in. */
+"error_report.summary.captive_portal" = "Otwórz stronę logowania sieci, aby kontynuować.";
+
+/* One-line toast text under a title saying cellular data is off for the app. */
+"error_report.summary.cellular_data_restricted" = "Włącz je w Ustawieniach lub użyj Wi-Fi.";
+
+/* One-line toast text for an error the app doesn't recognize. */
+"error_report.summary.fallback" = "Coś poszło nie tak.";
+
+/* One-line toast text: the server answered with data the app can't read. */
+"error_report.summary.invalid_response_data" = "Serwer wysłał dane, których nie można odczytać.";
+
+/* One-line toast text: no transit region has been selected. */
+"error_report.summary.no_region_selected" = "Wybierz region, aby zobaczyć informacje o komunikacji.";
+
+/* One-line toast text: the server has no record of the thing that was requested. */
+"error_report.summary.not_found" = "Serwer tego nie ma.";
+
+/* One-line toast text: the device has no internet connection. */
+"error_report.summary.offline" = "Sprawdź połączenie i spróbuj ponownie.";
+
+/* One-line toast text: the server is getting too many requests. The substituted value is the app name. */
+"error_report.summary.rate_limited_fmt" = "%@ jest przeciążony.";
+
+/* One-line toast text: the regional server returned an internal error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_error_fmt" = "Serwer regionu %@ napotkał problem.";
+
+/* One-line toast text: the regional server is down or unreachable. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_unavailable_fmt" = "Nie można połączyć się z serwerem regionu %@.";
+
+/* One-line toast text: the agency no longer lists this stop. */
+"error_report.summary.stop_not_found" = "Ten przystanek jest nieczynny.";
+
+/* One-line toast text: the trip has finished or was removed from today's service. */
+"error_report.summary.trip_not_found" = "Ten kurs się zakończył.";
+/* One-line toast text: server TLS certificate is untrusted. */
+"error_report.summary.tls_untrusted_cert" = "Certyfikat bezpieczeństwa nie jest zaufany.";
+
+/* One-line toast text: server TLS certificate is expired or device clock is wrong. */
+"error_report.summary.tls_expired_cert" = "Sprawdź datę i godzinę urządzenia.";
+
+/* One-line toast text: TLS handshake failed. */
+"error_report.summary.tls_handshake_failed" = "Nie można nawiązać bezpiecznego połączenia.";
+
+
+/* Title of an error about a failed request for a stop's arrival times. */
+"error_report.title.arrival_times" = "Nie udało się wczytać godzin przyjazdu";
+
+/* Title of an error about a failed request for bike and scooter share data. */
+"error_report.title.bike_share" = "Nie udało się wczytać rowerów miejskich";
+
+/* Title of an error shown when the Wi-Fi network requires the rider to sign in on a login page before it connects to the internet. */
+"error_report.title.captive_portal" = "Ta sieć Wi-Fi wymaga zalogowania";
+
+/* Title of an error shown when cellular data is turned off for this app in Settings. The substituted value is the app name. */
+"error_report.title.cellular_data_restricted_fmt" = "Dane komórkowe są wyłączone dla %@";
+
+/* Title of an error about a ghost bus report (a scheduled bus that never came) that failed to send. */
+"error_report.title.ghost_bus_report" = "Nie udało się wysłać zgłoszenia";
+
+/* Title of an error about a failed request for a vehicle's live position. */
+"error_report.title.live_position" = "Nie udało się wczytać pozycji na żywo";
+
+/* Title of an error about a failed request for the stops near the rider. */
+"error_report.title.nearby_stops" = "Nie udało się wczytać pobliskich przystanków";
+
+/* Title of an error shown when no transit region has been selected. */
+"error_report.title.no_region_selected" = "Wybierz region";
+
+/* Title of an error shown when the device has no internet connection. */
+"error_report.title.offline" = "Jesteś offline";
+
+/* Title of an error about a failed request for a route's line on the map. */
+"error_report.title.route_map" = "Nie udało się wczytać mapy linii";
+
+/* Title of an error about a failed request for a schedule. */
+"error_report.title.schedule" = "Nie udało się wczytać rozkładu jazdy";
+
+/* Title of an error about a failed search. */
+"error_report.title.search_results" = "Nie udało się wczytać wyników wyszukiwania";
+
+/* Title of an error about a failed request for transit service alerts. */
+"error_report.title.service_alerts" = "Nie udało się wczytać alertów";
+
+/* Title of an error about a failed request when the app can't tell what the request was for. */
+"error_report.title.unknown" = "Nie udało się wczytać tych informacji";
+
+/* Explanation of an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.explanation.authentication" = "Serwer nie przyjął żądania tej aplikacji. Jeśli problem będzie się powtarzał, skontaktuj się z zespołem pomocy.";
+
+/* One-line toast text for an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.summary.authentication" = "Serwer nie przyjął żądania tej aplikacji.";
+
+/* Error message when feed payload contains zero bytes. */
+"gtfs_realtime.error.empty_data" = "GTFS-Realtime feed payload is empty.";
+
+/* Error message when feed timestamp exceeds allowable future clock skew. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.future_feed_fmt" = "GTFS-Realtime feed timestamp is too far in the future (timestamp: %1$@, ahead by: %2$@).";
+
+/* Error message when feed payload cannot be decoded as protobuf. %@ is the error description. */
+"gtfs_realtime.error.malformed_data_fmt" = "Failed to parse GTFS-Realtime Protobuf message: %@";
+
+/* Error message when feed timestamp is older than allowed staleness threshold. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.stale_feed_fmt" = "GTFS-Realtime feed is stale (timestamp: %1$@, age: %2$@).";
+
+/* Error message when feed uses unsupported incrementality like differential. %@ is the mode name. */
+"gtfs_realtime.error.unsupported_incrementality_fmt" = "Unsupported GTFS-Realtime incrementality mode: %@.";
+
+/* An error shown when an SSL/TLS connection fails due to an untrusted certificate. */
+"api_error.tls_untrusted_cert" = "Nie można nawiązać bezpiecznego połączenia, ponieważ certyfikat bezpieczeństwa serwera nie jest zaufany. Jeśli korzystasz z publicznej sieci Wi-Fi, spróbuj się zalogować lub przełącz się na dane komórkowe.";
+
+/* An error shown when an SSL/TLS connection fails due to an expired or invalid-date certificate. */
+"api_error.tls_expired_cert" = "Nie można nawiązać bezpiecznego połączenia, ponieważ certyfikat bezpieczeństwa serwera wygasł lub nie jest jeszcze ważny. Sprawdź w Ustawieniach, czy data i godzina urządzenia są prawidłowe, lub spróbuj ponownie później.";
+
+/* An error shown when an SSL/TLS handshake or secure connection fails. */
+"api_error.tls_handshake_failed" = "Nie udało się nawiązać bezpiecznego połączenia z serwerem. Sprawdź połączenie sieciowe, wyłącz aktywny VPN lub serwer proxy i spróbuj ponownie.";
+
+/* Button on a Live Activity Lock Screen card that stops tracking and dismisses the Live Activity. */
+"live_activity.end" = "Zakończ";
+
+/* VoiceOver accessibility label for the Refresh button on a Live Activity card. */
+"live_activity.a11y_refresh" = "Odśwież przyjazdy";
+
+/* VoiceOver accessibility label for the End button on a Live Activity card. */
+"live_activity.a11y_end" = "Zakończ aktywność na żywo";

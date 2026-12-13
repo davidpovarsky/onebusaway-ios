@@ -1,0 +1,800 @@
+/* An error message that tells the user that they are connected to a captive portal WiFi network. */
+"api_error.captive_portal" = "您目前連接的 Wi-Fi 網路似乎無法存取網際網路。請嘗試中斷 Wi-Fi 連線，或完成網路登入驗證後再繼續。";
+
+/* An error that tells the user that cellular data access is disabled for this app in iOS Settings. Both substituted values are the app name. */
+"api_error.cellular_data_restricted_fmt" = "%1$@ 目前無法取用行動數據。若要修正此問題，請前往「設定」>「行動服務」，為 %2$@ 開啟行動數據，或連接 Wi-Fi 網路。";
+
+/* An error shown when the server returns data the app can't understand, indicating a likely server-side issue. */
+"api_error.decoding_failure" = "伺服器回傳了非預期的資料，這通常表示伺服器發生問題。請稍後再試。";
+
+/* An error message that informs the user that the wrong kind of content was received from the server. */
+"api_error.invalid_content_type_fmt" = "預期從伺服器收到 %1$@ 資料，但實際收到的是 %2$@。";
+
+"api_error.invalid_response_data_fmt" = "%1$@ 的伺服器回傳了此 App 無法讀取的資料。這通常是站點或機構資料源的問題，而非 %2$@ 的問題。請稍後再試。";
+
+/* An error that tells the user that the network connection isn't working. */
+"api_error.network_failure" = "無法連線至網際網路或伺服器。請檢查您的網路連線後再試一次。";
+
+/* An error message that tells the user that no region has been selected. */
+"api_error.no_region_selected" = "尚未選擇區域。請選擇區域以繼續。";
+
+/* An error that tells the user that the server unexpectedly failed to return data. */
+"api_error.no_response_body" = "伺服器未如預期回傳任何資料。";
+
+/* An error that is produced in response to HTTP status codes outside of 200-299. */
+"api_error.request_failure_fmt" = "伺服器在處理您的要求時發生錯誤，狀態碼為 %1$d。（URL：%2$@）";
+
+/* An error that is produced in response to HTTP status code 404 */
+"api_error.request_not_found" = "404 找不到（%@）";
+
+/* An error shown when the server returns a 500 Internal Server Error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"api_error.server_error_fmt" = "%@ 的伺服器在處理您的要求時發生錯誤。請再試一次。";
+
+/* An error shown when the regional transit server is unavailable. The first substituted value is the region name, the second is the app name. */
+"api_error.server_unavailable_fmt" = "%1$@ 的伺服器目前似乎已離線，因此 %2$@ 無法顯示此區域的大眾運輸資訊。伺服器恢復後，App 應該就會恢復正常運作。";
+
+/* An error message that tells the user that surveys are not available. */
+"api_error.survey_service_not_configured" = "此區域無法使用問卷服務。";
+
+/* Arrivals cannot load without a region */
+"arrivals.no_service" = "尚未選擇大眾運輸區域。";
+
+/* Shown when a location fix fails or times out */
+"nearby.location_failed" = "無法找到您的位置。請再試一次。";
+
+/* Shown when offline */
+"nearby.offline" = "您已離線。無法找到附近路線。";
+
+/* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
+"common.add_alarm" = "加入提醒";
+
+/* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
+"common.add_bookmark" = "加入書籤";
+
+/* The noun, like an alarm clock or an alarm bell. */
+"common.alarm" = "提醒";
+
+/* Back, as in 'back to the previous screen.' */
+"common.back" = "返回";
+
+/* The verb 'to bookmark'. */
+"common.bookmark" = "加入書籤";
+
+/* The verb 'to cancel', i.e. to stop an action. */
+"common.cancel" = "取消";
+
+/* Button to clear recent search results */
+"common.clear_recent_searches" = "清除最近的搜尋";
+
+/* Confirmation message before clearing recent search results */
+"common.clear_recent_searches.confirmation" = "確定要清除最近的搜尋記錄嗎？";
+
+/* The verb 'to close'. */
+"common.close" = "關閉";
+
+/* Asks the user to confirm a delete action. Typically this is showned when the user taps a 'delete' button on an important item. */
+"common.confirmdelete" = "確認刪除";
+
+/* The verb 'to continue'. */
+"common.continue" = "繼續";
+
+/* The verb 'to delete', as in to destroy something. */
+"common.delete" = "刪除";
+
+/* The verb 'to dismiss', as in to hide or get rid of something. Used as a button title on alerts. */
+"common.dismiss" = "關閉";
+
+/* The verb 'to donate', as in to give money to a charitable cause. */
+"common.donate" = "捐款";
+
+/* The body of the message to display to the user after they donate to OTSF. %@ is the app name. */
+"common.donation_thank_you.body" = "您的支持將協助我們持續改善 %@。";
+
+/* Title of an alert to display to the user after they donate to OTSF */
+"common.donation_thank_you.title" = "感謝您的支持！";
+
+/* Past participle of 'do'. As in 'I am done' or 'I am finished.' */
+"common.done" = "完成";
+
+/* The verb 'to edit', as in to change or modify something. Used as a button title. */
+"common.edit" = "編輯";
+
+/* Title for the alert empty set indicator. */
+"common.empty_alert_set.title" = "沒有警示";
+
+/* Body for the bookmark empty set indicator. */
+"common.empty_bookmark_set.body" = "將站牌或班次加入書籤，即可在此快速取用。";
+
+/* Body for the bookmark empty set indicator when the user has a pending migration from the old version of the app. */
+"common.empty_bookmark_set.body_with_pending_migration" = "前往「更多」標籤頁 >「設定」>「轉移資料」，即可在此看到您的書籤。";
+
+/* Title for the bookmark empty set indicator. */
+"common.empty_bookmark_set.title" = "沒有書籤";
+
+/* The noun 'error', as in 'something went wrong'. */
+"common.error" = "錯誤";
+
+/* The title of a button that exports all of the user's data into a file. */
+"common.export_data" = "輸出資料";
+
+/* Description of the privacy policy for sharing data with the external survey service. */
+"common.external_survey_privacy_info.description" = "此問卷將分享您的站牌、路線、區域和目前位置。";
+
+/* The verb 'to filter'. */
+"common.filter" = "篩選";
+
+/* The verb 'to go' */
+"common.go" = "前往";
+
+/* This is button text that tells the user they can tap on it to learn more about the topic at hand. */
+"common.learn_more" = "進一步瞭解";
+
+/* Used to indicate that content is loading. */
+"common.loading" = "載入中…";
+
+/* A common error message that can be used when the user's location is not available and we need it to accomplish something. */
+"common.location_unavailable" = "無法取得位置";
+
+/* The noun for a map. */
+"common.map" = "地圖";
+
+/* A title or command for upgrading data from older versions of OBA. */
+"common.migrate_data" = "轉移資料";
+
+/* An explanation about what the Migrate Data feature does. */
+"common.migrate_data_description" = "升級您最近瀏覽的站牌和書籤，以配合最新版本的 App。（需要網際網路連線。）";
+
+/* As in 'see more' or 'learn more'. */
+"common.more" = "更多";
+
+/* The verb 'to next', i.e. to get next survey question. */
+"common.next" = "下一步";
+
+/* OK */
+"common.ok" = "好";
+
+/* i.e. recently selected search results for map locations from the trip planner. */
+"common.recent_searches" = "最近的搜尋";
+
+/* i.e. recently viewed or visited stops for transit vehicles, like a bus stop, ferry terminal, or train station. */
+"common.recent_stops" = "最近瀏覽的站牌";
+
+/* The verb 'refresh', as in 'reload'. */
+"common.refresh" = "重新整理";
+
+/* The verb 'retry'. */
+"common.retry" = "重試";
+
+/* The verb 'save', as in 'save data'. */
+"common.save" = "儲存";
+
+/* A noun referring to a bus/train schedule or timetable. */
+"common.schedule" = "時刻表";
+
+/* Explains that this is departure comes from schedule data, not from a real-time vehicle location. */
+"common.scheduled_not_real_time" = "依時刻表／非即時";
+
+/* Plural form of schedule, referring to bus/train schedules or timetables. */
+"common.schedules" = "時刻表";
+
+/* A noun referring to an alert about service interruptions, reroutes, or other disruptions or changes. */
+"common.service_alert" = "服務警示";
+
+/* Plural form of a noun referring to an alert about service interruptions, reroutes, or other disruptions or changes. */
+"common.service_alerts" = "服務警示";
+
+/* A noun referring to a collection of options for adjusting app behavior. */
+"common.settings" = "設定";
+
+/* A verb referring to sharing something generic. */
+"common.share" = "分享";
+
+/* Button title for sharing the status of your trip (i.e. location, arrival time, etc.) */
+"common.share_trip" = "分享行程";
+
+/* The verb 'to skip' as in 'don't perform a particular step and go on to the next one instead.' */
+"common.skip" = "略過";
+
+/* The verb 'to sort' as in to arrange things in an order. */
+"common.sort" = "排序";
+
+/* Noun. Plural form of a transit stop. */
+"common.stops" = "站牌";
+
+/* The verb 'to submit', i.e. to submit a survey answer. */
+"common.submit" = "送出";
+
+/* A format string used to tell the user when the UI they are looking at was last updated. e.g. Updated: 9:41 AM. The time is calculated at runtime. */
+"common.updated_at_fmt" = "更新時間：%@";
+
+/* Used to tell the user that the UI they are looking at is actively being updated with new data from the server. */
+"common.updating" = "更新中…";
+
+/* The title of the Vehicles tab showing real-time vehicle positions on a map. */
+"common.vehicles" = "車輛";
+
+/* VoiceOver clause naming the clock time of a departure. %@ is the time. */
+"departure_time.a11y_at_fmt" = "時間 %@";
+
+/* VoiceOver clause for a departure whose real-time prediction differs from its scheduled time. %1$@ is the scheduled time, %2$@ the predicted time. */
+"departure_time.a11y_rescheduled_fmt" = "原定 %1$@，現預計 %2$@";
+
+/* Use for vehicles that arrived X minutes ago. */
+"formatters.arrived_x_min_ago_fmt" = "%d 分鐘前到站";
+
+/* Use for vehicles arriving in X minutes. */
+"formatters.arrives_in_x_min_fmt" = "%d 分鐘後到站";
+"formatters.caption.arrives" = "到達";
+"formatters.caption.departs" = "發車";
+"formatters.caption.arrived" = "已到達";
+"formatters.caption.departed" = "已發車";
+
+/* Use for vehicles arriving now. */
+"formatters.arriving_now" = "進站中";
+
+/* Headed in an eastern direction */
+"formatters.cardinal_adjective.east" = "東行";
+
+/* Headed in a northern direction */
+"formatters.cardinal_adjective.north" = "北行";
+
+/* Headed in a northeastern direction */
+"formatters.cardinal_adjective.northeast" = "東北行";
+
+/* Headed in a northwestern direction */
+"formatters.cardinal_adjective.northwest" = "西北行";
+
+/* Headed in a southern direction */
+"formatters.cardinal_adjective.south" = "南行";
+
+/* Headed in an southeastern direction */
+"formatters.cardinal_adjective.southeast" = "東南行";
+
+/* Headed in a southwestern direction */
+"formatters.cardinal_adjective.southwest" = "西南行";
+
+/* Headed in a western direction */
+"formatters.cardinal_adjective.west" = "西行";
+
+/* East Direction */
+"formatters.cardinal_direction.east" = "東";
+
+/* North Direction */
+"formatters.cardinal_direction.north" = "北";
+
+/* Northeast Direction */
+"formatters.cardinal_direction.northeast" = "東北";
+
+/* Northwest Direction */
+"formatters.cardinal_direction.northwest" = "西北";
+
+/* South Direction */
+"formatters.cardinal_direction.south" = "南";
+
+/* Southeast Direction */
+"formatters.cardinal_direction.southeast" = "東南";
+
+/* Southwest Direction */
+"formatters.cardinal_direction.southwest" = "西南";
+
+/* West Direction */
+"formatters.cardinal_direction.west" = "西";
+
+/* Abbreviation for East */
+"formatters.cardinal_direction_abbrev.east" = "東";
+
+/* Abbreviation for North */
+"formatters.cardinal_direction_abbrev.north" = "北";
+
+/* Abbreviation for Northeast */
+"formatters.cardinal_direction_abbrev.northeast" = "東北";
+
+/* Abbreviation for Northwest */
+"formatters.cardinal_direction_abbrev.northwest" = "西北";
+
+/* Abbreviation for South */
+"formatters.cardinal_direction_abbrev.south" = "南";
+
+/* Abbreviation for Southeast */
+"formatters.cardinal_direction_abbrev.southeast" = "東南";
+
+/* Abbreviation for Southwest */
+"formatters.cardinal_direction_abbrev.southwest" = "西南";
+
+/* Abbreviation for West */
+"formatters.cardinal_direction_abbrev.west" = "西";
+
+/* Use for vehicles that departed X minutes ago. */
+"formatters.departed_x_min_ago_fmt" = "%d 分鐘前離站";
+
+/* Use for vehicles departing now. */
+"formatters.departing_now" = "離站中";
+
+/* Use for vehicles departing in X minutes. */
+"formatters.departs_in_x_min_fmt" = "%d 分鐘後離站";
+
+/* Format string for describing an early future arrival schedule deviation. e.g. arrives 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_future_early_fmt" = "提早 %d 分鐘到站";
+
+/* Format string for describing a late future arrival schedule deviation. e.g. arrives 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_future_late_fmt" = "誤點 %d 分鐘到站";
+
+/* Describes an on-time arrival. e.g. arrives on time. */
+"formatters.deviation.arrival_future_on_time" = "準點到站";
+
+/* Format string for describing an early arrival schedule deviation. e.g. Arrived 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_past_early_fmt" = "已提早 %d 分鐘到站";
+
+/* Format string for describing a late arrival schedule deviation. e.g. Arrived 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_past_late_fmt" = "已誤點 %d 分鐘到站";
+
+/* Describes an on-time arrival. e.g. arrived on time. */
+"formatters.deviation.arrival_past_on_time" = "已準點到站";
+
+/* Describes an on-time departure. e.g. departs on time. */
+"formatters.deviation.departs_future_on_time" = "準點離站";
+
+/* Format string for describing an early future departure schedule deviation. e.g. departs 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_future_early_fmt" = "提早 %d 分鐘離站";
+
+/* Format string for describing a late future departure schedule deviation. e.g. departs 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_future_late_fmt" = "誤點 %d 分鐘離站";
+
+/* Format string for describing an early departure schedule deviation. e.g. Departed 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_past_early_fmt" = "已提早 %d 分鐘離站";
+
+/* Format string for describing a late departure schedule deviation. e.g. Departed 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_past_late_fmt" = "已誤點 %d 分鐘離站";
+
+/* Describes an on-time departure. e.g. departed on time. */
+"formatters.deviation.departure_past_on_time" = "已準點離站";
+
+/* Last segment of a stop's route label on the map, counting the routes that didn't fit. The argument is the number of hidden routes. e.g. '+2' after '65 | 75 | 372' */
+"formatters.map_route_pill_overflow_fmt" = "+%d";
+
+/* Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…' */
+"formatters.map_routes_overflow_fmt" = "%@……";
+
+/* Short formatted time text for arrivals/departures occurring now. */
+"formatters.now" = "現在";
+
+/* Formatted time text for arrivals/departures that occur in one minute. */
+"formatters.one_minute" = "1 分鐘";
+
+/* Formatted time text for arrivals/departures that occurred one minute ago. */
+"formatters.one_minute_ago" = "1 分鐘前";
+
+/* A format string used to denote the list of routes served by this stop. e.g. 'Routes: 10, 12, 49' */
+"formatters.routes_label_fmt" = "路線：%@";
+
+/* A format string used to denote the overflowing list of routes served by this stop. e.g. 'Routes: 10, 12, 49, + 3 more */
+"formatters.routes_label_plus_more_fmt" = "路線：%1$@，還有 %2$d 條";
+
+/* Placeholder text for the search bar: 'Search in {REGION NAME}' */
+"formatters.search_bar_placeholder_fmt" = "在 %@ 中搜尋";
+
+/* Short formatted time text for arrivals/departures. Example: 7m means that this event happens 7 minutes in the future. -7m means 7 minutes in the past. */
+"formatters.short_time_fmt" = "%d分";
+
+/* Format string representing a non-numeric stop number. e.g. Stop: 'Old Library' */
+"formatters.stop.stop_code_non_numeric" = "站牌：「%@」";
+
+/* Format string representing a numeric stop number. e.g. Stop #1234 */
+"formatters.stop.stop_code_numeric" = "站牌 #%@";
+
+/* A string that prefixes a stop ID to tell the user what that value is. */
+"formatters.stop_id_fmt" = "站牌代碼：%@";
+
+/* Indicates that an event just took place. */
+"formatters.time_ago_just_now" = "剛剛";
+
+/* Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past. */
+"formatters.time_fmt" = "%d 分鐘";
+
+/* The body of the tip pointing at the map toolbar's basemap button, which opens the Map sheet where the rental layers are turned on and off */
+"map_layers_tip.message" = "點按這裡即可在地圖上顯示共享單車與滑板車。";
+
+/* Title for the tip pointing at the map toolbar's basemap button when a region gains bike and scooter rental map layers */
+"map_layers_tip.title" = "新功能：共享單車與滑板車";
+
+/* Bus. Used for short- and long-distance bus routes. */
+"route_type.bus" = "公車";
+
+/* Cable car. Used for street-level cable cars where the cable runs beneath the car. */
+"route_type.cable_car" = "纜車";
+
+/* Ferry. Used for short- and long-distance boat service. */
+"route_type.ferry" = "渡輪";
+
+/* Funicular. Any rail system designed for steep inclines. */
+"route_type.funicular" = "纜索鐵路";
+
+/* Gondola, Suspended cable car. Typically used for aerial cable cars where the car is suspended from the cable. */
+"route_type.gondola" = "空中纜車";
+
+/* Tram, Streetcar, Light rail. Any light rail or street level system within a metropolitan area. */
+"route_type.light_rail" = "輕軌";
+
+/* Rail. Used for intercity or long-distance travel. */
+"route_type.rail" = "鐵路";
+
+/* Subway, Metro. Any underground rail system within a metropolitan area. */
+"route_type.subway" = "捷運";
+
+/* The body of the schedule/timetable feature tip */
+"schedule_tip.message" = "點一下這裡，再點一下「時刻表」，即可檢視您的公車和火車時刻表。";
+
+/* Title for the schedule/timetable feature tip */
+"schedule_tip.title" = "檢視您路線的時刻表";
+
+/* VoiceOver lead-in before the spoken list of the next departures on a Live Activity, e.g. '…, later departures, 15 minutes, 22 minutes'. */
+"live_activity.a11y_later_departures" = "後續發車";
+
+/* Shown on a Live Activity when ActivityKit marks it stale (no recent update). */
+"live_activity.stale_warning" = "此資料可能已過期。";
+
+/* Shown under the arrivals on a rider's first Live Activity on the Lock Screen, explaining how to remove it. The direction is the Lock Screen's swipe; in right-to-left languages it is mirrored. */
+"live_activity.dismiss_hint" = "向左滑動即可關閉";
+
+/* Shown on a Live Activity Dynamic Island when all tracked departures have passed and no upcoming departure is available yet. */
+"live_activity.no_upcoming_departures" = "暫無即將發車的班次";
+
+/* Error shown when a location request is made without authorization */
+"location_service.error.not_authorized" = "未獲得位置存取授權。";
+
+/* Shown in place of the minutes countdown when the vehicle is departing now */
+"stop_page.countdown.now" = "現在";
+
+/* User-facing string that means the location of the stop on the map is wrong. */
+"stop_problem_code.user_description.location_wrong" = "位置有誤";
+
+/* User-facing string that means the name of the stop is wrong. */
+"stop_problem_code.user_description.name_wrong" = "名稱有誤";
+
+/* User-facing string that means the number/ID of the stop is wrong. */
+"stop_problem_code.user_description.number_wrong" = "編號有誤";
+
+/* User-facing string that means that something else is wrong */
+"stop_problem_code.user_description.other" = "其他";
+
+/* User-facing string that means our data is wrong about a route or a scheduled trip */
+"stop_problem_code.user_description.route_or_trip_missing" = "缺少路線或排定的班次";
+
+/* Indicating missing external survey url */
+"survey.external.url.missing" = "目前無法開啟問卷。請稍後再試。";
+
+/* Body for survey dismissal action alert. */
+"survey_alert.dismissal.body" = "您的意見回饋有助於改善大眾運輸服務與 App 體驗。";
+
+/* Title for survey dismissal action alert. */
+"survey_alert.dismissal.title" = "關閉問卷";
+
+/* The action of not showing the survey again. */
+"survey_alert.do.not.show.again" = "不再顯示";
+
+/* The action of reminding later. i.e, to remind me later on the survey. */
+"survey_alert.remind.later" = "稍後提醒我";
+
+/* The action of skipping the current survey. */
+"survey_alert.skip.survey" = "略過此問卷";
+
+/* Error message to show when the user has not answered the hero survey question with a valid answer. */
+"survey_error.hero_question_answer.error" = "請輸入有效的答案";
+
+/* Error message to show when the user has not answered all required survey questions. */
+"survey_error.required_remaining_questions.error" = "請回答所有必答問題";
+
+/* Indicating that survey service is not setup up right or has some other issue. */
+"survey_service.not.available" = "問卷服務目前無法使用。";
+
+/* Indicating missing survey update id when submitting responses */
+"survey_service.update.path.missing" = "送出您的回覆時發生問題。請稍後再試。";
+
+/* Success message to show when the survey is successfully submitted. */
+"survey_success.submitted" = "問卷答案已送出！請繼續回答其餘問題，以提供更完整的意見回饋。";
+
+/* Accessibility hint for an input field in a survey. */
+"surveys.accessibility.hint_answer.input" = "輸入您對問卷問題的答案";
+
+/* Accessibility label for an input field in a survey. */
+"surveys.accessibility_answer.input" = "答案輸入欄";
+
+/* Accessibility label for a value that is not selected. */
+"surveys.accessibility_not_selected_value" = "未選取";
+
+/* Accessibility label for a selected value. */
+"surveys.accessibility_selected_value" = "已選取";
+
+/* Accessibility for survey label */
+"surveys.accessibility_survey_label" = "問卷標籤";
+
+/* Accessibility label that allows selection of a survey option. */
+"surveys.accessibility_tap_to_select" = "點一下以選取";
+
+/* Accessibility label  that toggles the selection state of a survey option. */
+"surveys.accessibility_tap_toggle_selection" = "點一下以切換選取狀態";
+
+/* Clock time with a timezone badge, e.g. 4:00 PM (PST). First argument is the clock. Second is the badge. */
+"timezone.clock_with_badge_fmt" = "%1$@ (%2$@)";
+
+/* GMT offset with whole hours, e.g. GMT+5 or GMT-8. First argument is + or -. Second is the hour count. */
+"timezone.gmt_offset_hours_fmt" = "GMT%1$@%2$d";
+
+/* GMT offset with hours and minutes, e.g. GMT+5:30. Arguments are sign, hours, and the two-digit minutes. */
+"timezone.gmt_offset_hours_minutes_fmt" = "GMT%1$@%2$d:%3$@";
+
+/* Message for the trip planner tip */
+"trip_planner_tip.message" = "點一下這裡即可搜尋地點，並透過大眾運輸路線規劃您的行程。";
+
+/* Title for the trip planner tip */
+"trip_planner_tip.title" = "規劃您的行程";
+
+/* User-facing string that means the vehicle came early. */
+"trip_problem_code.user_description.came_early" = "提早抵達";
+
+/* User-facing string that means the vehicle came late. */
+"trip_problem_code.user_description.came_late" = "誤點抵達";
+
+/* User-facing string that means the vehicle does not stop here. */
+"trip_problem_code.user_description.does_not_stop_here" = "未停靠此站";
+
+/* User-facing string that means the vehicle never came. */
+"trip_problem_code.user_description.never_came" = "車輛一直沒來";
+
+/* User-facing string that means that something else is wrong */
+"trip_problem_code.user_description.other" = "其他";
+
+/* User-facing string that means the vehicle headsign was wrong. */
+"trip_problem_code.user_description.wrong_headsign" = "目的地顯示錯誤";
+
+/* VoiceOver text describing a route that has already arrived, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_arrived_x_minutes_ago_fmt" = "已於 %1$d 分鐘前（%2$@）到站。";
+
+/* VoiceOver text describing a future arrival that is based off realtime data. */
+"voiceover.arrivaldeparture_arriving_in_x_minutes" = "將於 %1$d 分鐘後（%2$@）到站。";
+
+/* VoiceOver text describing a route that is arriving now, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_arriving_now" = "正在進站！";
+
+/* VoiceOver text describing a route that has already departed, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_departed_x_minutes_ago_fmt" = "已於 %1$d 分鐘前（%2$@）離站。";
+
+/* VoiceOver text describing a future departure that is based off realtime data. */
+"voiceover.arrivaldeparture_departing_in_x_minutes_fmt" = "將於 %1$d 分鐘後（%2$@）離站。";
+
+/* VoiceOver text describing a route that is departing now, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_departing_now" = "正在離站！";
+
+/* VoiceOver text describing the name of a route in a verbose fashion to compensate for no visuals. */
+"voiceover.arrivaldeparture_route_fmt" = "路線 %@";
+
+/* VoiceOver text describing a route that is scheduled to arrive (no realtime data was available). */
+"voiceover.arrivaldeparture_scheduled_arrives_in_x_minutes_fmt" = "依時刻表將於 %1$d 分鐘後（%2$@）到站。";
+
+/* VoiceOver text describing a route that is scheduled to depart. (no realtime data was available) */
+"voiceover.arrivaldeparture_scheduled_departs_in_x_minutes_fmt" = "依時刻表將於 %1$d 分鐘後（%2$@）離站。";
+
+/* Weather condition label for clear skies. */
+"weather.condition.clear" = "晴朗";
+
+/* Weather condition label for cloudy skies. */
+"weather.condition.cloudy" = "多雲";
+
+/* Weather condition label for foggy conditions. */
+"weather.condition.fog" = "有霧";
+
+/* Weather condition label for partly cloudy skies. */
+"weather.condition.partly_cloudy" = "局部多雲";
+
+/* Weather condition label for rain. */
+"weather.condition.rain" = "下雨";
+
+/* Weather condition label for sleet. */
+"weather.condition.sleet" = "雨夾雪";
+
+/* Weather condition label for snow. */
+"weather.condition.snow" = "下雪";
+
+/* Weather condition placeholder when the icon key is unknown. */
+"weather.condition.unknown" = "—";
+
+/* Weather condition label for windy conditions. */
+"weather.condition.wind" = "有風";
+
+/* Label of the bookmark control in Control Center before a bookmark is picked for it, or after its bookmark was deleted. */
+"widget.control.choose_bookmark" = "選擇書籤";
+
+/* Widget empty state. Quotes the bookmark editor's switch title (edit_bookmark_controller.show_in_today_view_switch_title); keep the two identical. */
+"widget.empty_state" = "為書籤開啟「顯示於『今天』小工具」，即可在此看到它。";
+
+/* Description of the bookmarks widget in the iOS Add Widget gallery. */
+"widget.gallery.description" = "查看書籤中即將發車的班次。";
+
+/* Name of the bookmarks widget in the iOS Add Widget gallery. */
+"widget.gallery.display_name" = "書籤";
+
+/* Widget header showing when departures were last fetched. %@ is a clock time such as 9:41 AM. */
+"widget.last_updated_fmt" = "上次更新：%@";
+
+/* Widget row subtitle when a bookmark has no departures soon. %d is a number of minutes (currently always 60); the abbreviation avoids plural agreement. */
+"widget.no_departures_in_next_minutes_fmt" = "未來 %d 分鐘內無發車班次";
+
+/* Home screen widget header when the device is offline and the departures shown are the last ones the widget saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"widget.offline_saved_fmt" = "離線，儲存於 %@";
+
+/* VoiceOver accessibility label for the button that shows the next page of bookmarks in the home screen widget. */
+"widget.pagination.next_page" = "下一頁";
+
+/* VoiceOver accessibility label for the current bookmark page in the home screen widget, e.g. 'Page 1 of 3'. */
+"widget.pagination.page_indicator_fmt" = "第 %d 頁，共 %d 頁";
+
+/* VoiceOver accessibility label for the button that shows the previous page of bookmarks in the home screen widget. */
+"widget.pagination.previous_page" = "上一頁";
+
+/* Widget row subtitle when departures for a bookmark are not loaded yet. Tapping opens the stop in the app. */
+"widget.tap_for_more_information" = "點一下以取得更多資訊";
+
+/* An error shown when the server answers HTTP 429 Too Many Requests. The substituted value is the app name. */
+"api_error.rate_limited_fmt" = "%@ 目前收到的要求過多，暫時無法處理。請在一分鐘後再試一次。";
+
+/* Explanation of an error where a Wi-Fi network requires signing in on a login page. */
+"error_report.explanation.captive_portal" = "您連接的 Wi-Fi 網路需要先登入才能連上網際網路。請登入，或改用行動網路。";
+
+/* Explanation of an error where cellular data is turned off for the app. The substituted value is the app name. */
+"error_report.explanation.cellular_data_restricted_fmt" = "%@ 無法使用行動數據。請前往「設定」>「行動服務」開啟，或連接 Wi-Fi。";
+
+/* Explanation of an error the app doesn't recognize. 'These details' are the support details shown below it. */
+"error_report.explanation.fallback" = "發生非預期的問題，可能只是暫時性的錯誤。請再試一次；若問題持續發生，請將以下詳細資訊傳送給支援團隊，以便我們修正。";
+
+/* Explanation of an error where the server's response couldn't be read. */
+"error_report.explanation.invalid_response_data" = "伺服器有回應，但資料不完整或格式無法讀取。這通常是營運機構資料源的問題，而非您手機的問題。";
+
+/* Explanation of an error where no transit region is selected. The substituted value is the app name. */
+"error_report.explanation.no_region_selected_fmt" = "%@ 需要知道您所在的大眾運輸區域。";
+
+/* Explanation of a 404 Not Found error for something other than a stop or trip. */
+"error_report.explanation.not_found" = "伺服器上沒有所要求的內容，可能已被移除或重新命名。";
+
+/* Explanation of an error where the device has no internet connection. */
+"error_report.explanation.offline" = "您的手機未連上網際網路。連線恢復後，資訊會再次更新。";
+
+/* Explanation of an error caused by the server being overloaded with requests (HTTP 429). The substituted value is the app name. */
+"error_report.explanation.rate_limited_fmt" = "%@ 目前收到的要求過多，暫時無法處理。這種情況通常會在一分鐘內自行恢復。";
+
+/* Explanation of an internal server error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_error_fmt" = "%@ 伺服器在處理此要求時發生問題。伺服器仍在運作，再試一次通常就能解決。";
+
+/* Explanation of an error where the regional server can't be reached. Mentions VPNs because riders often hit this on a filtered network. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_unavailable_fmt" = "%@ 伺服器沒有回應。伺服器可能已停止運作，或 VPN、防火牆或內容阻擋器阻擋了連線。";
+
+/* Explanation of an error where the server no longer has the requested stop. */
+"error_report.explanation.stop_not_found" = "營運機構已不再列出此站牌，站牌可能已遷移或停用。";
+
+/* Explanation of an error where the server no longer has the requested trip. */
+"error_report.explanation.trip_not_found" = "此班次已結束行駛，或已從今日的服務中取消，因此沒有可顯示的即時位置。";
+
+/* One-line toast text under a title saying the Wi-Fi network needs the rider to sign in. */
+"error_report.summary.captive_portal" = "請開啟網路的登入頁面以繼續。";
+
+/* One-line toast text under a title saying cellular data is off for the app. */
+"error_report.summary.cellular_data_restricted" = "請在「設定」中開啟，或使用 Wi-Fi。";
+
+/* One-line toast text for an error the app doesn't recognize. */
+"error_report.summary.fallback" = "發生錯誤。";
+
+/* One-line toast text: the server answered with data the app can't read. */
+"error_report.summary.invalid_response_data" = "伺服器傳送了無法讀取的資料。";
+
+/* One-line toast text: no transit region has been selected. */
+"error_report.summary.no_region_selected" = "選擇區域以查看大眾運輸資訊。";
+
+/* One-line toast text: the server has no record of the thing that was requested. */
+"error_report.summary.not_found" = "伺服器上沒有此內容。";
+
+/* One-line toast text: the device has no internet connection. */
+"error_report.summary.offline" = "請檢查網路連線後再試一次。";
+
+/* One-line toast text: the server is getting too many requests. The substituted value is the app name. */
+"error_report.summary.rate_limited_fmt" = "%@ 目前忙碌中。";
+
+/* One-line toast text: the regional server returned an internal error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_error_fmt" = "%@ 伺服器發生問題。";
+
+/* One-line toast text: the regional server is down or unreachable. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_unavailable_fmt" = "無法連線至 %@ 伺服器。";
+
+/* One-line toast text: the agency no longer lists this stop. */
+"error_report.summary.stop_not_found" = "此站牌已停止服務。";
+
+/* One-line toast text: the trip has finished or was removed from today's service. */
+"error_report.summary.trip_not_found" = "此班次已結束。";
+/* One-line toast text: server TLS certificate is untrusted. */
+"error_report.summary.tls_untrusted_cert" = "安全性憑證不受信任。";
+
+/* One-line toast text: server TLS certificate is expired or device clock is wrong. */
+"error_report.summary.tls_expired_cert" = "請檢查您裝置的日期與時間。";
+
+/* One-line toast text: TLS handshake failed. */
+"error_report.summary.tls_handshake_failed" = "無法建立安全連線。";
+
+
+/* Title of an error about a failed request for a stop's arrival times. */
+"error_report.title.arrival_times" = "無法載入到站時間";
+
+/* Title of an error about a failed request for bike and scooter share data. */
+"error_report.title.bike_share" = "無法載入共享單車";
+
+/* Title of an error shown when the Wi-Fi network requires the rider to sign in on a login page before it connects to the internet. */
+"error_report.title.captive_portal" = "此 Wi-Fi 需要登入";
+
+/* Title of an error shown when cellular data is turned off for this app in Settings. The substituted value is the app name. */
+"error_report.title.cellular_data_restricted_fmt" = "%@ 的行動數據已關閉";
+
+/* Title of an error about a ghost bus report (a scheduled bus that never came) that failed to send. */
+"error_report.title.ghost_bus_report" = "無法送出您的回報";
+
+/* Title of an error about a failed request for a vehicle's live position. */
+"error_report.title.live_position" = "無法載入即時位置";
+
+/* Title of an error about a failed request for the stops near the rider. */
+"error_report.title.nearby_stops" = "無法載入附近站牌";
+
+/* Title of an error shown when no transit region has been selected. */
+"error_report.title.no_region_selected" = "選擇您的區域";
+
+/* Title of an error shown when the device has no internet connection. */
+"error_report.title.offline" = "您已離線";
+
+/* Title of an error about a failed request for a route's line on the map. */
+"error_report.title.route_map" = "無法載入路線圖";
+
+/* Title of an error about a failed request for a schedule. */
+"error_report.title.schedule" = "無法載入時刻表";
+
+/* Title of an error about a failed search. */
+"error_report.title.search_results" = "無法載入搜尋結果";
+
+/* Title of an error about a failed request for transit service alerts. */
+"error_report.title.service_alerts" = "無法載入服務警示";
+
+/* Title of an error about a failed request when the app can't tell what the request was for. */
+"error_report.title.unknown" = "無法載入此資訊";
+
+/* Explanation of an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.explanation.authentication" = "伺服器未接受此 App 的要求。如果問題持續發生，請聯絡支援人員。";
+
+/* One-line toast text for an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.summary.authentication" = "伺服器未接受此 App 的要求。";
+
+/* Error message when feed payload contains zero bytes. */
+"gtfs_realtime.error.empty_data" = "GTFS-Realtime feed payload is empty.";
+
+/* Error message when feed timestamp exceeds allowable future clock skew. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.future_feed_fmt" = "GTFS-Realtime feed timestamp is too far in the future (timestamp: %1$@, ahead by: %2$@).";
+
+/* Error message when feed payload cannot be decoded as protobuf. %@ is the error description. */
+"gtfs_realtime.error.malformed_data_fmt" = "Failed to parse GTFS-Realtime Protobuf message: %@";
+
+/* Error message when feed timestamp is older than allowed staleness threshold. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.stale_feed_fmt" = "GTFS-Realtime feed is stale (timestamp: %1$@, age: %2$@).";
+
+/* Error message when feed uses unsupported incrementality like differential. %@ is the mode name. */
+"gtfs_realtime.error.unsupported_incrementality_fmt" = "Unsupported GTFS-Realtime incrementality mode: %@.";
+
+/* An error shown when an SSL/TLS connection fails due to an untrusted certificate. */
+"api_error.tls_untrusted_cert" = "由於伺服器的安全性憑證不受信任，無法建立安全連線。如果您連接的是公用 Wi-Fi 網路，請嘗試登入驗證或切換至行動數據。";
+
+/* An error shown when an SSL/TLS connection fails due to an expired or invalid-date certificate. */
+"api_error.tls_expired_cert" = "由於伺服器的安全性憑證已過期或尚未生效，無法建立安全連線。請在「設定」中檢查裝置的日期與時間是否正確，或稍後再試。";
+
+/* An error shown when an SSL/TLS handshake or secure connection fails. */
+"api_error.tls_handshake_failed" = "無法與伺服器建立安全連線。請檢查您的網路連線，關閉任何已啟用的 VPN 或代理伺服器後再試一次。";
+
+/* Button on a Live Activity Lock Screen card that stops tracking and dismisses the Live Activity. */
+"live_activity.end" = "結束";
+
+/* VoiceOver accessibility label for the Refresh button on a Live Activity card. */
+"live_activity.a11y_refresh" = "重新整理到站時間";
+
+/* VoiceOver accessibility label for the End button on a Live Activity card. */
+"live_activity.a11y_end" = "結束即時動態";

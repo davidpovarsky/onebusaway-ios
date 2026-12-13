@@ -128,7 +128,7 @@ targets:
 packages:
     FloatingPanel:
         url: https://github.com/SCENEE/FloatingPanel.git
-        exactVersion: 3.2.2
+        exactVersion: 3.2.4
     GRDB:
         url: https://github.com/groue/GRDB.swift.git
         minorVersion: 7.11.0

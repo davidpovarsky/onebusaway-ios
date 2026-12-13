@@ -1,0 +1,68 @@
+/* Empty state */
+"arrivals.empty" = "接下來 60 分鐘內沒有離站班次。";
+
+/* Progress text */
+"arrivals.loading" = "正在載入離站班次…";
+
+/* VoiceOver: route, headsign, time until departure */
+"arrivals.row.a11y_fmt" = "%1$@ 往 %2$@，%3$@";
+
+/* %@ is a short time, e.g. 3:42 PM */
+"arrivals.updated_at_fmt" = "更新於 %@";
+
+/* Shown while the system location prompt is up */
+"nearby.awaiting_authorization" = "允許取用位置，即可查看附近的站牌。";
+
+/* No nearby stop has a departure in the next 60 minutes */
+"nearby.empty" = "附近一小時內沒有發車。";
+
+/* Progress text */
+"nearby.locating" = "正在尋找您的位置…";
+
+/* Shown when location is denied or restricted */
+"nearby.location_denied" = "位置取用已關閉。查看附近站牌需要您的位置。";
+
+/* The fix is outside every supported region */
+"nearby.no_region" = "這裡沒有大眾運輸區域。";
+
+/* Nearby screen title */
+"nearby.title" = "附近";
+
+/* Progress text while nearby stops' departures load */
+"nearby.loading" = "正在尋找附近路線…";
+
+/* VoiceOver: route short name, headsign. e.g. 'C Line to South Lake Union' */
+"nearby.card.a11y_fmt" = "%1$@ 開往 %2$@";
+
+/* Section header: other nearby stops served by the same route and direction */
+"route.also_nearby" = "附近其他站牌";
+
+/* Opens every route's departures at the nearest stop */
+"route.all_arrivals" = "此站所有到站資訊";
+
+/* Button: show the same route heading the other way */
+"route.switch_direction" = "切換方向";
+
+/* Section title for ungrouped bookmarks */
+"bookmarks.title" = "書籤";
+
+/* Bookmarks tab bar item title */
+"bookmarks.tab" = "書籤";
+
+/* Nearby tab bar item title */
+"nearby.tab" = "附近";
+
+/* Empty state message when no bookmarks have been saved */
+"bookmarks.empty" = "尚無書籤。在 iPhone 上加入書籤即可在此查看。";
+
+/* Loading indicator text while bookmarks load */
+"bookmarks.loading" = "正在載入書籤…";
+
+/* Warning shown when nearby departures could not be refreshed and may be out of date */
+"nearby.stale" = "此資料可能已過期。";
+
+/* %@ is the time the departure was saved, e.g. 8:42 AM */
+"bookmarks.offline_saved_fmt" = "離線，儲存於 %@";
+
+/* The saved departures have left; the time is from the saved timetable */
+"bookmarks.offline_timetable" = "離線，依時刻表";

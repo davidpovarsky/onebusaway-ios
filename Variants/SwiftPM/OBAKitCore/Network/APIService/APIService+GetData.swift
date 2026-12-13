@@ -1,0 +1,218 @@
+//
+//  APIService+GetData.swift
+//  OBAKitCore
+//
+//  Created by Alan Chu on 12/28/22.
+//
+
+import Foundation
+import os
+
+extension APIService {
+    private static func isIdempotent(request: URLRequest) -> Bool {
+        guard let method = request.httpMethod?.uppercased() else {
+            return true
+        }
+        return method == "GET" || method == "HEAD"
+    }
+
+    nonisolated func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let loader = dataLoader
+        let requestLogger = logger
+        guard Self.isIdempotent(request: request) else {
+            return try await Self.performData(for: request, dataLoader: loader, logger: requestLogger)
+        }
+        let policy = retryPolicy
+        return try await policy.execute { _ in
+            try await Self.performData(for: request, dataLoader: loader, logger: requestLogger)
+        }
+    }
+
+    private static func performData(for request: URLRequest, dataLoader: URLDataLoader, logger: os.Logger) async throws -> (Data, HTTPURLResponse) {
+        let (data, response): (Data, URLResponse)
+        do {
+            // Per-request begin/finish is high-volume trace detail (the unit-test
+            // suite alone fires ~1,600 mocked requests), so log it at `.debug` to
+            // keep it out of the default os_log / CI capture. Failures below stay
+            // at `.error`.
+            logger.debug("Begin network request for \(request.loggableURL, privacy: .public)")
+            (data, response) = try await dataLoader.data(for: request)
+            logger.debug("Finish network request for \(request.loggableURL, privacy: .public)")
+        } catch let error as NSError {
+            logger.error("Failed network request for \(request.loggableURL, privacy: .public): \(ErrorReport.sanitizedForReporting(error) as NSError, privacy: .public)")
+            if Self.errorLooksLikeCaptivePortal(error) {
+                throw APIError.captivePortal
+            } else {
+                throw error
+            }
+        }
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            logger.error("Failed network request for \(request.loggableURL, privacy: .public): missing response.")
+            throw APIError.networkFailure(nil)
+        }
+
+        guard 200...299 ~= httpResponse.statusCode else {
+            if httpResponse.statusCode == 404 {
+                logger.error("Failed network request for \(request.loggableURL, privacy: .public): 404 not found.")
+                throw APIError.requestNotFound(httpResponse)
+            } else {
+                logger.error("Failed network request for \(request.loggableURL, privacy: .public): HTTP \(httpResponse.statusCode, privacy: .public).")
+                throw APIError.requestFailure(httpResponse)
+            }
+        }
+
+        // The REST API doesn't do a good job of surfacing what should be 404 errors.
+        // If you request a valid endpoint, but provide it with a bogus piece of
+        // data (e.g. a non-existent Stop ID), it should return a 404 error to you.
+        // Instead, it gives a 200 and a blank body.
+        //
+        // Only GETs are covered by this: for a DELETE, an empty body is the expected
+        // shape of *success* (the sidecar's alarm and live activity endpoints answer
+        // with a bare 204, and older deployments with a bare 200), so applying the
+        // heuristic there reported every successful delete as a missing resource.
+        if request.httpMethod == "GET" && httpResponse.expectedContentLength == 0 && httpResponse.statusCode == 200 {
+            logger.error("Failed network request for \(request.loggableURL, privacy: .public): 404 not found.")
+            throw APIError.requestNotFound(httpResponse)
+        }
+
+        if request.httpMethod == "GET" && data.isEmpty {
+            logger.error("Failed network request for \(request.loggableURL, privacy: .public): missing response body.")
+            throw APIError.noResponseBody
+        }
+
+        return (data, httpResponse)
+    }
+
+    nonisolated func getData(
+        for url: URL,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy,
+        timeoutPolicy: RequestTimeoutPolicy = .interactive
+    ) async throws -> (Data, HTTPURLResponse) {
+        var request = URLRequest(url: url, cachePolicy: cachePolicy, timeoutInterval: timeoutPolicy.interval)
+        request.httpMethod = "GET"
+        request.setValue("gzip", forHTTPHeaderField: "Accept-Encoding")
+        // Force en-US locale to prevent server-side locale-dependent number parsing issues.
+        // Some OBA servers use Accept-Language to set their parsing locale, causing 400 errors
+        // when parsing coordinates like "47.123" with a locale that expects "47,123".
+        request.setValue("en-US", forHTTPHeaderField: "Accept-Language")
+
+        return try await data(for: request)
+    }
+
+    nonisolated func getData<T: Decodable>(
+        for url: URL,
+        decodeAs: T.Type,
+        using decoder: DataDecoder,
+        timeoutPolicy: RequestTimeoutPolicy = .interactive
+    ) async throws -> T {
+        try await getDataAndResponse(for: url, decodeAs: decodeAs, using: decoder, cachePolicy: .useProtocolCachePolicy, timeoutPolicy: timeoutPolicy).0
+    }
+
+    private nonisolated func getDataAndResponse<T: Decodable>(
+        for url: URL,
+        decodeAs: T.Type,
+        using decoder: DataDecoder,
+        cachePolicy: URLRequest.CachePolicy,
+        timeoutPolicy: RequestTimeoutPolicy = .interactive
+    ) async throws -> (T, HTTPURLResponse) {
+        let (data, response) = try await self.getData(for: url, cachePolicy: cachePolicy, timeoutPolicy: timeoutPolicy)
+        return (try decode(decodeAs, from: data, response: response, url: url, using: decoder), response)
+    }
+
+    private nonisolated func decode<T: Decodable>(
+        _ decodeAs: T.Type,
+        from data: Data,
+        response: HTTPURLResponse,
+        url: URL,
+        using decoder: DataDecoder
+    ) throws -> T {
+        guard response.hasJSONContentType else {
+            logger.error("Failed network request for \(ErrorReport.stripQuery(url), privacy: .public): Invalid content type (actual: \(response.contentType ?? "<nil>", privacy: .public))")
+            throw APIError.invalidContentType(originalError: nil, expectedContentType: "json", actualContentType: response.contentType)
+        }
+
+        if data.count < 10 && String(data: data, encoding: .utf8) == "null" {
+            // 10 ^^^ is arbitrary. This could really be 8 or maybe even 4, but this is a
+            // belt and suspenders check.
+            logger.error("Decoder failed for \(ErrorReport.stripQuery(url), privacy: .public): endpoint returned the string 'null' instead of a real value.")
+            throw APIError.invalidContentType(originalError: nil, expectedContentType: "json", actualContentType: "nothing")
+        }
+
+        do {
+            return try decoder.decode(T.self, from: data)
+        } catch let error as DecodingError {
+            let message = DecodingErrorReporter.message(from: error)
+            logger.error("Decoder failed for \(ErrorReport.stripQuery(url), privacy: .public): \(message, privacy: .public)")
+            DecodingErrorReporter.report(error: error, url: url, httpMethod: "GET")
+            throw error.withRequestURL(url)
+        } catch {
+            logger.error("Decoder failed for \(ErrorReport.stripQuery(url), privacy: .public): \(error.localizedDescription, privacy: .public)")
+            throw error
+        }
+    }
+
+    /// Convenience. Also records the response's `ServerClockSample`.
+    nonisolated func getData<T: Decodable & Sendable>(
+        for url: URL,
+        decodeRESTAPIResponseAs decodeType: T.Type,
+        using decoder: DataDecoder,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy,
+        timeoutPolicy: RequestTimeoutPolicy = .interactive
+    ) async throws -> RESTAPIResponse<T> {
+        let (decoded, response) = try await getDataAndResponse(for: url, decodeAs: RESTAPIResponse<T>.self, using: decoder, cachePolicy: cachePolicy, timeoutPolicy: timeoutPolicy)
+        return stampServerClock(on: decoded, from: response)
+    }
+
+    /// `getData(for:decodeRESTAPIResponseAs:...)`, also returning the response
+    /// body as received, for a caller that keeps it to decode again later.
+    nonisolated func getDataKeepingBody<T: Decodable & Sendable>(
+        for url: URL,
+        decodeRESTAPIResponseAs decodeType: T.Type,
+        using decoder: DataDecoder,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
+    ) async throws -> (RESTAPIResponse<T>, Data) {
+        let (data, response) = try await self.getData(for: url, cachePolicy: cachePolicy)
+        let decoded = try decode(RESTAPIResponse<T>.self, from: data, response: response, url: url, using: decoder)
+        return (stampServerClock(on: decoded, from: response), data)
+    }
+
+    /// Returns a copy of `response` stamped with its `ServerClockSample`: its
+    /// `currentTime` against the device clock, adjusted by the HTTP `Age` header.
+    nonisolated func stampServerClock<Response: ServerClockStampable>(on response: Response, from http: HTTPURLResponse) -> Response {
+        let sample = ServerClockSample(
+            currentTime: response.currentTime,
+            age: http.value(forHTTPHeaderField: "Age"),
+            receivedAt: Date()
+        )
+        return response.withServerClock(sample)
+    }
+
+    nonisolated func errorLooksLikeCaptivePortal(_ error: NSError) -> Bool {
+        Self.errorLooksLikeCaptivePortal(error)
+    }
+
+    nonisolated static func errorLooksLikeCaptivePortal(_ error: NSError) -> Bool {
+        if error.domain == NSCocoaErrorDomain && error.code == 3840 {
+            return true
+        }
+
+        // The literal value of `kCFErrorDomainCFNetwork`. watchOS has no
+        // CFNetwork, so the symbol cannot be named in code that builds there;
+        // CaptivePortalDetectionTests pins this string against the real constant.
+        if error.domain == "kCFErrorDomainCFNetwork" && error.code == NSURLErrorAppTransportSecurityRequiresSecureConnection {
+            return true
+        }
+
+        return false
+    }
+}
+
+extension URLRequest {
+    /// The request URL without its query, for log lines marked `.public` (#1723).
+    /// The query holds the region's API key and, for calls like
+    /// stops-for-location, the rider's coordinates.
+    var loggableURL: String {
+        url.map { ErrorReport.stripQuery($0).absoluteString } ?? "(nil)"
+    }
+}

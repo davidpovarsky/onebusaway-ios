@@ -1,0 +1,800 @@
+/* An error message that tells the user that they are connected to a captive portal WiFi network. */
+"api_error.captive_portal" = "인터넷 접속이 차단된 WiFi 네트워크에 연결되어 있는 것 같습니다. WiFi 연결을 해제하거나 네트워크에 로그인한 후 계속 진행해 주세요.";
+
+/* An error that tells the user that cellular data access is disabled for this app in iOS Settings. Both substituted values are the app name. */
+"api_error.cellular_data_restricted_fmt" = "현재 %1$@의 셀룰러 데이터 사용이 허용되어 있지 않습니다. 설정 > 셀룰러로 이동하여 %2$@의 셀룰러 데이터를 켜거나 WiFi 네트워크에 연결해 주세요.";
+
+/* An error shown when the server returns data the app can't understand, indicating a likely server-side issue. */
+"api_error.decoding_failure" = "서버가 예기치 않은 데이터를 반환했습니다. 서버에 문제가 있는 것으로 보입니다. 잠시 후 다시 시도해 주세요.";
+
+/* An error message that informs the user that the wrong kind of content was received from the server. */
+"api_error.invalid_content_type_fmt" = "서버에서 %1$@ 데이터를 받을 것으로 예상했지만 %2$@ 데이터를 받았습니다.";
+
+"api_error.invalid_response_data_fmt" = "%1$@ 서버가 이 앱에서 읽을 수 없는 데이터를 반환했습니다. 보통 정류장 또는 기관 피드 문제이며 %2$@의 문제는 아닙니다. 잠시 후 다시 시도해 주세요.";
+
+/* An error that tells the user that the network connection isn't working. */
+"api_error.network_failure" = "인터넷 또는 서버에 연결할 수 없습니다. 네트워크 연결을 확인한 후 다시 시도해 주세요.";
+
+/* An error message that tells the user that no region has been selected. */
+"api_error.no_region_selected" = "선택된 지역이 없습니다. 계속하려면 지역을 선택해 주세요.";
+
+/* An error that tells the user that the server unexpectedly failed to return data. */
+"api_error.no_response_body" = "서버가 요청에 대해 예기치 않게 아무런 데이터도 반환하지 않았습니다.";
+
+/* An error that is produced in response to HTTP status codes outside of 200-299. */
+"api_error.request_failure_fmt" = "서버가 요청에 응답하는 동안 오류가 발생했습니다. 상태 코드: %1$d (URL: %2$@)";
+
+/* An error that is produced in response to HTTP status code 404 */
+"api_error.request_not_found" = "404 찾을 수 없음 (%@)";
+
+/* An error shown when the server returns a 500 Internal Server Error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"api_error.server_error_fmt" = "%@ 서버가 요청을 처리하는 중 오류가 발생했습니다. 다시 시도해 주세요.";
+
+/* An error shown when the regional transit server is unavailable. The first substituted value is the region name, the second is the app name. */
+"api_error.server_unavailable_fmt" = "%1$@ 서버가 현재 다운된 것으로 보여 %2$@에서 이 지역의 대중교통 정보를 표시할 수 없습니다. 서버가 복구되면 앱이 다시 정상적으로 작동합니다.";
+
+/* An error message that tells the user that surveys are not available. */
+"api_error.survey_service_not_configured" = "이 지역에서는 설문조사 서비스를 사용할 수 없습니다.";
+
+/* Arrivals cannot load without a region */
+"arrivals.no_service" = "선택된 대중교통 지역이 없습니다.";
+
+/* Shown when a location fix fails or times out */
+"nearby.location_failed" = "현재 위치를 찾을 수 없습니다. 다시 시도하세요.";
+
+/* Shown when offline */
+"nearby.offline" = "오프라인 상태입니다. 주변 노선을 찾을 수 없습니다.";
+
+/* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
+"common.add_alarm" = "미리 알림 추가";
+
+/* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
+"common.add_bookmark" = "즐겨찾기 추가";
+
+/* The noun, like an alarm clock or an alarm bell. */
+"common.alarm" = "미리 알림";
+
+/* Back, as in 'back to the previous screen.' */
+"common.back" = "뒤로";
+
+/* The verb 'to bookmark'. */
+"common.bookmark" = "즐겨찾기";
+
+/* The verb 'to cancel', i.e. to stop an action. */
+"common.cancel" = "취소";
+
+/* Button to clear recent search results */
+"common.clear_recent_searches" = "최근 검색 기록 지우기";
+
+/* Confirmation message before clearing recent search results */
+"common.clear_recent_searches.confirmation" = "최근 검색 기록을 지우시겠습니까?";
+
+/* The verb 'to close'. */
+"common.close" = "닫기";
+
+/* Asks the user to confirm a delete action. Typically this is showned when the user taps a 'delete' button on an important item. */
+"common.confirmdelete" = "삭제 확인";
+
+/* The verb 'to continue'. */
+"common.continue" = "계속";
+
+/* The verb 'to delete', as in to destroy something. */
+"common.delete" = "삭제";
+
+/* The verb 'to dismiss', as in to hide or get rid of something. Used as a button title on alerts. */
+"common.dismiss" = "닫기";
+
+/* The verb 'to donate', as in to give money to a charitable cause. */
+"common.donate" = "기부";
+
+/* The body of the message to display to the user after they donate to OTSF. %@ is the app name. */
+"common.donation_thank_you.body" = "여러분의 후원은 %@ 앱을 계속 개선하는 데 큰 도움이 됩니다.";
+
+/* Title of an alert to display to the user after they donate to OTSF */
+"common.donation_thank_you.title" = "후원해 주셔서 감사합니다!";
+
+/* Past participle of 'do'. As in 'I am done' or 'I am finished.' */
+"common.done" = "완료";
+
+/* The verb 'to edit', as in to change or modify something. Used as a button title. */
+"common.edit" = "편집";
+
+/* Title for the alert empty set indicator. */
+"common.empty_alert_set.title" = "알림 없음";
+
+/* Body for the bookmark empty set indicator. */
+"common.empty_bookmark_set.body" = "정류장이나 운행을 즐겨찾기에 추가하면 여기에서 쉽게 확인할 수 있습니다.";
+
+/* Body for the bookmark empty set indicator when the user has a pending migration from the old version of the app. */
+"common.empty_bookmark_set.body_with_pending_migration" = "더 보기 탭 > 설정 > 데이터 마이그레이션으로 이동하면 즐겨찾기가 여기에 표시됩니다.";
+
+/* Title for the bookmark empty set indicator. */
+"common.empty_bookmark_set.title" = "즐겨찾기 없음";
+
+/* The noun 'error', as in 'something went wrong'. */
+"common.error" = "오류";
+
+/* The title of a button that exports all of the user's data into a file. */
+"common.export_data" = "데이터 내보내기";
+
+/* Description of the privacy policy for sharing data with the external survey service. */
+"common.external_survey_privacy_info.description" = "이 설문조사에서는 정류장, 노선, 지역, 현재 위치 정보가 공유됩니다.";
+
+/* The verb 'to filter'. */
+"common.filter" = "필터";
+
+/* The verb 'to go' */
+"common.go" = "이동";
+
+/* This is button text that tells the user they can tap on it to learn more about the topic at hand. */
+"common.learn_more" = "더 알아보기";
+
+/* Used to indicate that content is loading. */
+"common.loading" = "불러오는 중…";
+
+/* A common error message that can be used when the user's location is not available and we need it to accomplish something. */
+"common.location_unavailable" = "위치를 사용할 수 없음";
+
+/* The noun for a map. */
+"common.map" = "지도";
+
+/* A title or command for upgrading data from older versions of OBA. */
+"common.migrate_data" = "데이터 마이그레이션";
+
+/* An explanation about what the Migrate Data feature does. */
+"common.migrate_data_description" = "최근 정류장과 즐겨찾기를 최신 버전의 앱에서 사용할 수 있도록 업그레이드합니다. (인터넷 연결 필요)";
+
+/* As in 'see more' or 'learn more'. */
+"common.more" = "더 보기";
+
+/* The verb 'to next', i.e. to get next survey question. */
+"common.next" = "다음";
+
+/* OK */
+"common.ok" = "확인";
+
+/* i.e. recently selected search results for map locations from the trip planner. */
+"common.recent_searches" = "최근 검색";
+
+/* i.e. recently viewed or visited stops for transit vehicles, like a bus stop, ferry terminal, or train station. */
+"common.recent_stops" = "최근 정류장";
+
+/* The verb 'refresh', as in 'reload'. */
+"common.refresh" = "새로고침";
+
+/* The verb 'retry'. */
+"common.retry" = "다시 시도";
+
+/* The verb 'save', as in 'save data'. */
+"common.save" = "저장";
+
+/* A noun referring to a bus/train schedule or timetable. */
+"common.schedule" = "시간표";
+
+/* Explains that this is departure comes from schedule data, not from a real-time vehicle location. */
+"common.scheduled_not_real_time" = "시간표 기준/실시간 아님";
+
+/* Plural form of schedule, referring to bus/train schedules or timetables. */
+"common.schedules" = "시간표";
+
+/* A noun referring to an alert about service interruptions, reroutes, or other disruptions or changes. */
+"common.service_alert" = "운행 알림";
+
+/* Plural form of a noun referring to an alert about service interruptions, reroutes, or other disruptions or changes. */
+"common.service_alerts" = "운행 알림";
+
+/* A noun referring to a collection of options for adjusting app behavior. */
+"common.settings" = "설정";
+
+/* A verb referring to sharing something generic. */
+"common.share" = "공유";
+
+/* Button title for sharing the status of your trip (i.e. location, arrival time, etc.) */
+"common.share_trip" = "여정 공유";
+
+/* The verb 'to skip' as in 'don't perform a particular step and go on to the next one instead.' */
+"common.skip" = "건너뛰기";
+
+/* The verb 'to sort' as in to arrange things in an order. */
+"common.sort" = "정렬";
+
+/* Noun. Plural form of a transit stop. */
+"common.stops" = "정류장";
+
+/* The verb 'to submit', i.e. to submit a survey answer. */
+"common.submit" = "제출";
+
+/* A format string used to tell the user when the UI they are looking at was last updated. e.g. Updated: 9:41 AM. The time is calculated at runtime. */
+"common.updated_at_fmt" = "업데이트: %@";
+
+/* Used to tell the user that the UI they are looking at is actively being updated with new data from the server. */
+"common.updating" = "업데이트 중…";
+
+/* The title of the Vehicles tab showing real-time vehicle positions on a map. */
+"common.vehicles" = "차량";
+
+/* VoiceOver clause naming the clock time of a departure. %@ is the time. */
+"departure_time.a11y_at_fmt" = "시각 %@";
+
+/* VoiceOver clause for a departure whose real-time prediction differs from its scheduled time. %1$@ is the scheduled time, %2$@ the predicted time. */
+"departure_time.a11y_rescheduled_fmt" = "예정 시각 %1$@, 현재 예상 시각 %2$@";
+
+/* Use for vehicles that arrived X minutes ago. */
+"formatters.arrived_x_min_ago_fmt" = "%d분 전 도착";
+
+/* Use for vehicles arriving in X minutes. */
+"formatters.arrives_in_x_min_fmt" = "%d분 후 도착";
+"formatters.caption.arrives" = "도착";
+"formatters.caption.departs" = "출발";
+"formatters.caption.arrived" = "도착함";
+"formatters.caption.departed" = "출발함";
+
+/* Use for vehicles arriving now. */
+"formatters.arriving_now" = "지금 도착";
+
+/* Headed in an eastern direction */
+"formatters.cardinal_adjective.east" = "동쪽 방면";
+
+/* Headed in a northern direction */
+"formatters.cardinal_adjective.north" = "북쪽 방면";
+
+/* Headed in a northeastern direction */
+"formatters.cardinal_adjective.northeast" = "북동 방면";
+
+/* Headed in a northwestern direction */
+"formatters.cardinal_adjective.northwest" = "북서 방면";
+
+/* Headed in a southern direction */
+"formatters.cardinal_adjective.south" = "남쪽 방면";
+
+/* Headed in an southeastern direction */
+"formatters.cardinal_adjective.southeast" = "남동 방면";
+
+/* Headed in a southwestern direction */
+"formatters.cardinal_adjective.southwest" = "남서 방면";
+
+/* Headed in a western direction */
+"formatters.cardinal_adjective.west" = "서쪽 방면";
+
+/* East Direction */
+"formatters.cardinal_direction.east" = "동쪽";
+
+/* North Direction */
+"formatters.cardinal_direction.north" = "북쪽";
+
+/* Northeast Direction */
+"formatters.cardinal_direction.northeast" = "북동쪽";
+
+/* Northwest Direction */
+"formatters.cardinal_direction.northwest" = "북서쪽";
+
+/* South Direction */
+"formatters.cardinal_direction.south" = "남쪽";
+
+/* Southeast Direction */
+"formatters.cardinal_direction.southeast" = "남동쪽";
+
+/* Southwest Direction */
+"formatters.cardinal_direction.southwest" = "남서쪽";
+
+/* West Direction */
+"formatters.cardinal_direction.west" = "서쪽";
+
+/* Abbreviation for East */
+"formatters.cardinal_direction_abbrev.east" = "동";
+
+/* Abbreviation for North */
+"formatters.cardinal_direction_abbrev.north" = "북";
+
+/* Abbreviation for Northeast */
+"formatters.cardinal_direction_abbrev.northeast" = "북동";
+
+/* Abbreviation for Northwest */
+"formatters.cardinal_direction_abbrev.northwest" = "북서";
+
+/* Abbreviation for South */
+"formatters.cardinal_direction_abbrev.south" = "남";
+
+/* Abbreviation for Southeast */
+"formatters.cardinal_direction_abbrev.southeast" = "남동";
+
+/* Abbreviation for Southwest */
+"formatters.cardinal_direction_abbrev.southwest" = "남서";
+
+/* Abbreviation for West */
+"formatters.cardinal_direction_abbrev.west" = "서";
+
+/* Use for vehicles that departed X minutes ago. */
+"formatters.departed_x_min_ago_fmt" = "%d분 전 출발";
+
+/* Use for vehicles departing now. */
+"formatters.departing_now" = "지금 출발";
+
+/* Use for vehicles departing in X minutes. */
+"formatters.departs_in_x_min_fmt" = "%d분 후 출발";
+
+/* Format string for describing an early future arrival schedule deviation. e.g. arrives 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_future_early_fmt" = "%d분 일찍 도착 예정";
+
+/* Format string for describing a late future arrival schedule deviation. e.g. arrives 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_future_late_fmt" = "%d분 늦게 도착 예정";
+
+/* Describes an on-time arrival. e.g. arrives on time. */
+"formatters.deviation.arrival_future_on_time" = "정시 도착 예정";
+
+/* Format string for describing an early arrival schedule deviation. e.g. Arrived 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_past_early_fmt" = "%d분 일찍 도착함";
+
+/* Format string for describing a late arrival schedule deviation. e.g. Arrived 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.arrival_past_late_fmt" = "%d분 늦게 도착함";
+
+/* Describes an on-time arrival. e.g. arrived on time. */
+"formatters.deviation.arrival_past_on_time" = "정시에 도착함";
+
+/* Describes an on-time departure. e.g. departs on time. */
+"formatters.deviation.departs_future_on_time" = "정시 출발 예정";
+
+/* Format string for describing an early future departure schedule deviation. e.g. departs 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_future_early_fmt" = "%d분 일찍 출발 예정";
+
+/* Format string for describing a late future departure schedule deviation. e.g. departs 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_future_late_fmt" = "%d분 늦게 출발 예정";
+
+/* Format string for describing an early departure schedule deviation. e.g. Departed 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_past_early_fmt" = "%d분 일찍 출발함";
+
+/* Format string for describing a late departure schedule deviation. e.g. Departed 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms. */
+"formatters.deviation.departure_past_late_fmt" = "%d분 늦게 출발함";
+
+/* Describes an on-time departure. e.g. departed on time. */
+"formatters.deviation.departure_past_on_time" = "정시에 출발함";
+
+/* Last segment of a stop's route label on the map, counting the routes that didn't fit. The argument is the number of hidden routes. e.g. '+2' after '65 | 75 | 372' */
+"formatters.map_route_pill_overflow_fmt" = "+%d";
+
+/* Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…' */
+"formatters.map_routes_overflow_fmt" = "%@…";
+
+/* Short formatted time text for arrivals/departures occurring now. */
+"formatters.now" = "지금";
+
+/* Formatted time text for arrivals/departures that occur in one minute. */
+"formatters.one_minute" = "1분";
+
+/* Formatted time text for arrivals/departures that occurred one minute ago. */
+"formatters.one_minute_ago" = "1분 전";
+
+/* A format string used to denote the list of routes served by this stop. e.g. 'Routes: 10, 12, 49' */
+"formatters.routes_label_fmt" = "노선: %@";
+
+/* A format string used to denote the overflowing list of routes served by this stop. e.g. 'Routes: 10, 12, 49, + 3 more */
+"formatters.routes_label_plus_more_fmt" = "노선: %1$@ 외 %2$d개";
+
+/* Placeholder text for the search bar: 'Search in {REGION NAME}' */
+"formatters.search_bar_placeholder_fmt" = "%@에서 검색";
+
+/* Short formatted time text for arrivals/departures. Example: 7m means that this event happens 7 minutes in the future. -7m means 7 minutes in the past. */
+"formatters.short_time_fmt" = "%d분";
+
+/* Format string representing a non-numeric stop number. e.g. Stop: 'Old Library' */
+"formatters.stop.stop_code_non_numeric" = "정류장: '%@'";
+
+/* Format string representing a numeric stop number. e.g. Stop #1234 */
+"formatters.stop.stop_code_numeric" = "정류장 #%@";
+
+/* A string that prefixes a stop ID to tell the user what that value is. */
+"formatters.stop_id_fmt" = "정류장 ID: %@";
+
+/* Indicates that an event just took place. */
+"formatters.time_ago_just_now" = "방금 전";
+
+/* Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past. */
+"formatters.time_fmt" = "%d분";
+
+/* The body of the tip pointing at the map toolbar's basemap button, which opens the Map sheet where the rental layers are turned on and off */
+"map_layers_tip.message" = "지도에 자전거와 킥보드를 표시하려면 여기를 누르세요.";
+
+/* Title for the tip pointing at the map toolbar's basemap button when a region gains bike and scooter rental map layers */
+"map_layers_tip.title" = "신규: 자전거 및 킥보드";
+
+/* Bus. Used for short- and long-distance bus routes. */
+"route_type.bus" = "버스";
+
+/* Cable car. Used for street-level cable cars where the cable runs beneath the car. */
+"route_type.cable_car" = "케이블카";
+
+/* Ferry. Used for short- and long-distance boat service. */
+"route_type.ferry" = "페리";
+
+/* Funicular. Any rail system designed for steep inclines. */
+"route_type.funicular" = "푸니쿨라";
+
+/* Gondola, Suspended cable car. Typically used for aerial cable cars where the car is suspended from the cable. */
+"route_type.gondola" = "곤돌라";
+
+/* Tram, Streetcar, Light rail. Any light rail or street level system within a metropolitan area. */
+"route_type.light_rail" = "경전철";
+
+/* Rail. Used for intercity or long-distance travel. */
+"route_type.rail" = "철도";
+
+/* Subway, Metro. Any underground rail system within a metropolitan area. */
+"route_type.subway" = "지하철";
+
+/* The body of the schedule/timetable feature tip */
+"schedule_tip.message" = "여기를 탭한 다음 '시간표'를 탭하면 버스와 기차의 시간표를 볼 수 있습니다.";
+
+/* Title for the schedule/timetable feature tip */
+"schedule_tip.title" = "노선 시간표 보기";
+
+/* VoiceOver lead-in before the spoken list of the next departures on a Live Activity, e.g. '…, later departures, 15 minutes, 22 minutes'. */
+"live_activity.a11y_later_departures" = "이후 출발";
+
+/* Shown on a Live Activity when ActivityKit marks it stale (no recent update). */
+"live_activity.stale_warning" = "이 데이터가 오래되었을 수 있습니다.";
+
+/* Shown under the arrivals on a rider's first Live Activity on the Lock Screen, explaining how to remove it. The direction is the Lock Screen's swipe; in right-to-left languages it is mirrored. */
+"live_activity.dismiss_hint" = "왼쪽으로 쓸어서 닫기";
+
+/* Shown on a Live Activity Dynamic Island when all tracked departures have passed and no upcoming departure is available yet. */
+"live_activity.no_upcoming_departures" = "예정된 출발 없음";
+
+/* Error shown when a location request is made without authorization */
+"location_service.error.not_authorized" = "위치 접근 권한이 없습니다.";
+
+/* Shown in place of the minutes countdown when the vehicle is departing now */
+"stop_page.countdown.now" = "지금";
+
+/* User-facing string that means the location of the stop on the map is wrong. */
+"stop_problem_code.user_description.location_wrong" = "위치가 잘못됨";
+
+/* User-facing string that means the name of the stop is wrong. */
+"stop_problem_code.user_description.name_wrong" = "이름이 잘못됨";
+
+/* User-facing string that means the number/ID of the stop is wrong. */
+"stop_problem_code.user_description.number_wrong" = "번호가 잘못됨";
+
+/* User-facing string that means that something else is wrong */
+"stop_problem_code.user_description.other" = "기타";
+
+/* User-facing string that means our data is wrong about a route or a scheduled trip */
+"stop_problem_code.user_description.route_or_trip_missing" = "노선 또는 예정된 운행이 누락됨";
+
+/* Indicating missing external survey url */
+"survey.external.url.missing" = "지금은 설문조사를 열 수 없습니다. 나중에 다시 시도해 주세요.";
+
+/* Body for survey dismissal action alert. */
+"survey_alert.dismissal.body" = "여러분의 피드백은 대중교통 서비스와 앱 사용 경험을 개선하는 데 도움이 됩니다.";
+
+/* Title for survey dismissal action alert. */
+"survey_alert.dismissal.title" = "설문조사 닫기";
+
+/* The action of not showing the survey again. */
+"survey_alert.do.not.show.again" = "다시 표시 안 함";
+
+/* The action of reminding later. i.e, to remind me later on the survey. */
+"survey_alert.remind.later" = "나중에 알려주기";
+
+/* The action of skipping the current survey. */
+"survey_alert.skip.survey" = "이 설문조사 건너뛰기";
+
+/* Error message to show when the user has not answered the hero survey question with a valid answer. */
+"survey_error.hero_question_answer.error" = "유효한 답변을 입력해 주세요";
+
+/* Error message to show when the user has not answered all required survey questions. */
+"survey_error.required_remaining_questions.error" = "모든 필수 질문에 답해 주세요";
+
+/* Indicating that survey service is not setup up right or has some other issue. */
+"survey_service.not.available" = "설문조사 서비스를 사용할 수 없습니다.";
+
+/* Indicating missing survey update id when submitting responses */
+"survey_service.update.path.missing" = "응답을 제출하는 중 문제가 발생했습니다. 나중에 다시 시도해 주세요.";
+
+/* Success message to show when the survey is successfully submitted. */
+"survey_success.submitted" = "설문 답변이 제출되었습니다! 더 나은 피드백을 위해 나머지 질문에도 답해 주세요.";
+
+/* Accessibility hint for an input field in a survey. */
+"surveys.accessibility.hint_answer.input" = "설문조사 질문에 대한 답변을 입력하세요";
+
+/* Accessibility label for an input field in a survey. */
+"surveys.accessibility_answer.input" = "답변 입력";
+
+/* Accessibility label for a value that is not selected. */
+"surveys.accessibility_not_selected_value" = "선택 안 됨";
+
+/* Accessibility label for a selected value. */
+"surveys.accessibility_selected_value" = "선택됨";
+
+/* Accessibility for survey label */
+"surveys.accessibility_survey_label" = "설문조사 레이블";
+
+/* Accessibility label that allows selection of a survey option. */
+"surveys.accessibility_tap_to_select" = "탭하여 선택";
+
+/* Accessibility label  that toggles the selection state of a survey option. */
+"surveys.accessibility_tap_toggle_selection" = "탭하여 선택 전환";
+
+/* Clock time with a timezone badge, e.g. 4:00 PM (PST). First argument is the clock. Second is the badge. */
+"timezone.clock_with_badge_fmt" = "%1$@ (%2$@)";
+
+/* GMT offset with whole hours, e.g. GMT+5 or GMT-8. First argument is + or -. Second is the hour count. */
+"timezone.gmt_offset_hours_fmt" = "GMT%1$@%2$d";
+
+/* GMT offset with hours and minutes, e.g. GMT+5:30. Arguments are sign, hours, and the two-digit minutes. */
+"timezone.gmt_offset_hours_minutes_fmt" = "GMT%1$@%2$d:%3$@";
+
+/* Message for the trip planner tip */
+"trip_planner_tip.message" = "여기를 탭하면 장소를 검색하고 대중교통 길찾기로 여정을 계획할 수 있습니다.";
+
+/* Title for the trip planner tip */
+"trip_planner_tip.title" = "경로 계획하기";
+
+/* User-facing string that means the vehicle came early. */
+"trip_problem_code.user_description.came_early" = "일찍 옴";
+
+/* User-facing string that means the vehicle came late. */
+"trip_problem_code.user_description.came_late" = "늦게 옴";
+
+/* User-facing string that means the vehicle does not stop here. */
+"trip_problem_code.user_description.does_not_stop_here" = "여기에 정차하지 않음";
+
+/* User-facing string that means the vehicle never came. */
+"trip_problem_code.user_description.never_came" = "오지 않음";
+
+/* User-facing string that means that something else is wrong */
+"trip_problem_code.user_description.other" = "기타";
+
+/* User-facing string that means the vehicle headsign was wrong. */
+"trip_problem_code.user_description.wrong_headsign" = "행선지 표시가 잘못됨";
+
+/* VoiceOver text describing a route that has already arrived, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_arrived_x_minutes_ago_fmt" = "%1$d분 전인 %2$@에 도착했습니다.";
+
+/* VoiceOver text describing a future arrival that is based off realtime data. */
+"voiceover.arrivaldeparture_arriving_in_x_minutes" = "%1$d분 후인 %2$@에 도착합니다.";
+
+/* VoiceOver text describing a route that is arriving now, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_arriving_now" = "지금 도착합니다!";
+
+/* VoiceOver text describing a route that has already departed, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_departed_x_minutes_ago_fmt" = "%1$d분 전인 %2$@에 출발했습니다.";
+
+/* VoiceOver text describing a future departure that is based off realtime data. */
+"voiceover.arrivaldeparture_departing_in_x_minutes_fmt" = "%1$d분 후인 %2$@에 출발합니다.";
+
+/* VoiceOver text describing a route that is departing now, regardless of realtime data availability. */
+"voiceover.arrivaldeparture_departing_now" = "지금 출발합니다!";
+
+/* VoiceOver text describing the name of a route in a verbose fashion to compensate for no visuals. */
+"voiceover.arrivaldeparture_route_fmt" = "노선 %@";
+
+/* VoiceOver text describing a route that is scheduled to arrive (no realtime data was available). */
+"voiceover.arrivaldeparture_scheduled_arrives_in_x_minutes_fmt" = "%1$d분 후인 %2$@에 도착할 예정입니다.";
+
+/* VoiceOver text describing a route that is scheduled to depart. (no realtime data was available) */
+"voiceover.arrivaldeparture_scheduled_departs_in_x_minutes_fmt" = "%1$d분 후인 %2$@에 출발할 예정입니다.";
+
+/* Weather condition label for clear skies. */
+"weather.condition.clear" = "맑음";
+
+/* Weather condition label for cloudy skies. */
+"weather.condition.cloudy" = "흐림";
+
+/* Weather condition label for foggy conditions. */
+"weather.condition.fog" = "안개";
+
+/* Weather condition label for partly cloudy skies. */
+"weather.condition.partly_cloudy" = "구름 조금";
+
+/* Weather condition label for rain. */
+"weather.condition.rain" = "비";
+
+/* Weather condition label for sleet. */
+"weather.condition.sleet" = "진눈깨비";
+
+/* Weather condition label for snow. */
+"weather.condition.snow" = "눈";
+
+/* Weather condition placeholder when the icon key is unknown. */
+"weather.condition.unknown" = "—";
+
+/* Weather condition label for windy conditions. */
+"weather.condition.wind" = "바람";
+
+/* Label of the bookmark control in Control Center before a bookmark is picked for it, or after its bookmark was deleted. */
+"widget.control.choose_bookmark" = "즐겨찾기 선택";
+
+/* Widget empty state. Quotes the bookmark editor's switch title (edit_bookmark_controller.show_in_today_view_switch_title); keep the two identical. */
+"widget.empty_state" = "즐겨찾기에서 ‘투데이 보기 위젯에 표시’를 켜면 여기에 표시됩니다.";
+
+/* Description of the bookmarks widget in the iOS Add Widget gallery. */
+"widget.gallery.description" = "즐겨찾기의 다가오는 출발 시간을 확인하세요.";
+
+/* Name of the bookmarks widget in the iOS Add Widget gallery. */
+"widget.gallery.display_name" = "즐겨찾기";
+
+/* Widget header showing when departures were last fetched. %@ is a clock time such as 9:41 AM. */
+"widget.last_updated_fmt" = "마지막 업데이트: %@";
+
+/* Widget row subtitle when a bookmark has no departures soon. %d is a number of minutes (currently always 60); the abbreviation avoids plural agreement. */
+"widget.no_departures_in_next_minutes_fmt" = "앞으로 %d분 동안 출발 없음";
+
+/* Home screen widget header when the device is offline and the departures shown are the last ones the widget saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"widget.offline_saved_fmt" = "오프라인, %@에 저장됨";
+
+/* VoiceOver accessibility label for the button that shows the next page of bookmarks in the home screen widget. */
+"widget.pagination.next_page" = "다음 페이지";
+
+/* VoiceOver accessibility label for the current bookmark page in the home screen widget, e.g. 'Page 1 of 3'. */
+"widget.pagination.page_indicator_fmt" = "%2$d페이지 중 %1$d페이지";
+
+/* VoiceOver accessibility label for the button that shows the previous page of bookmarks in the home screen widget. */
+"widget.pagination.previous_page" = "이전 페이지";
+
+/* Widget row subtitle when departures for a bookmark are not loaded yet. Tapping opens the stop in the app. */
+"widget.tap_for_more_information" = "자세한 정보를 보려면 탭하세요";
+
+/* An error shown when the server answers HTTP 429 Too Many Requests. The substituted value is the app name. */
+"api_error.rate_limited_fmt" = "%@에 현재 처리할 수 있는 것보다 많은 요청이 들어오고 있습니다. 1분 후에 다시 시도해 주세요.";
+
+/* Explanation of an error where a Wi-Fi network requires signing in on a login page. */
+"error_report.explanation.captive_portal" = "연결된 Wi-Fi 네트워크에서 인터넷에 연결하려면 로그인이 필요합니다. 로그인하거나 셀룰러로 전환해 주세요.";
+
+/* Explanation of an error where cellular data is turned off for the app. The substituted value is the app name. */
+"error_report.explanation.cellular_data_restricted_fmt" = "%@에서 셀룰러 데이터를 사용할 수 없도록 설정되어 있습니다. 설정 > 셀룰러에서 켜거나 Wi-Fi에 연결해 주세요.";
+
+/* Explanation of an error the app doesn't recognize. 'These details' are the support details shown below it. */
+"error_report.explanation.fallback" = "예기치 않은 문제가 발생했습니다. 일시적인 오류일 수 있습니다. 다시 시도해 보시고, 문제가 계속되면 아래 세부 정보를 지원팀에 보내 주세요. 문제 해결에 도움이 됩니다.";
+
+/* Explanation of an error where the server's response couldn't be read. */
+"error_report.explanation.invalid_response_data" = "서버가 응답했지만 데이터가 불완전하거나 읽을 수 없는 형식입니다. 보통 휴대폰이 아니라 운영 기관 피드의 문제입니다.";
+
+/* Explanation of an error where no transit region is selected. The substituted value is the app name. */
+"error_report.explanation.no_region_selected_fmt" = "%@을(를) 사용하려면 대중교통 지역을 선택해야 합니다.";
+
+/* Explanation of a 404 Not Found error for something other than a stop or trip. */
+"error_report.explanation.not_found" = "서버에 요청한 항목이 없습니다. 삭제되었거나 이름이 바뀌었을 수 있습니다.";
+
+/* Explanation of an error where the device has no internet connection. */
+"error_report.explanation.offline" = "휴대폰이 인터넷에 연결되어 있지 않습니다. 연결이 복구되면 정보가 다시 업데이트됩니다.";
+
+/* Explanation of an error caused by the server being overloaded with requests (HTTP 429). The substituted value is the app name. */
+"error_report.explanation.rate_limited_fmt" = "%@에 현재 처리할 수 있는 것보다 많은 요청이 들어오고 있습니다. 보통 1분 안에 저절로 해결됩니다.";
+
+/* Explanation of an internal server error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_error_fmt" = "%@ 서버가 이 요청을 처리하는 중 문제가 발생했습니다. 서버는 계속 작동 중이므로 다시 시도하면 대개 해결됩니다.";
+
+/* Explanation of an error where the regional server can't be reached. Mentions VPNs because riders often hit this on a filtered network. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_unavailable_fmt" = "%@ 서버가 응답하지 않습니다. 서버가 중단되었거나 VPN, 방화벽 또는 콘텐츠 차단기가 접속을 막고 있을 수 있습니다.";
+
+/* Explanation of an error where the server no longer has the requested stop. */
+"error_report.explanation.stop_not_found" = "운영 기관에서 더 이상 이 정류장을 제공하지 않습니다. 정류장이 이전되었거나 폐쇄되었을 수 있습니다.";
+
+/* Explanation of an error where the server no longer has the requested trip. */
+"error_report.explanation.trip_not_found" = "이 운행은 이미 종료되었거나 오늘 운행 일정에서 제외되어 표시할 실시간 위치가 없습니다.";
+
+/* One-line toast text under a title saying the Wi-Fi network needs the rider to sign in. */
+"error_report.summary.captive_portal" = "계속하려면 네트워크 로그인 페이지를 여세요.";
+
+/* One-line toast text under a title saying cellular data is off for the app. */
+"error_report.summary.cellular_data_restricted" = "설정에서 켜거나 Wi-Fi를 사용하세요.";
+
+/* One-line toast text for an error the app doesn't recognize. */
+"error_report.summary.fallback" = "문제가 발생했습니다.";
+
+/* One-line toast text: the server answered with data the app can't read. */
+"error_report.summary.invalid_response_data" = "서버가 읽을 수 없는 데이터를 보냈습니다.";
+
+/* One-line toast text: no transit region has been selected. */
+"error_report.summary.no_region_selected" = "대중교통 정보를 보려면 지역을 선택하세요.";
+
+/* One-line toast text: the server has no record of the thing that was requested. */
+"error_report.summary.not_found" = "서버에 해당 항목이 없습니다.";
+
+/* One-line toast text: the device has no internet connection. */
+"error_report.summary.offline" = "연결 상태를 확인한 후 다시 시도하세요.";
+
+/* One-line toast text: the server is getting too many requests. The substituted value is the app name. */
+"error_report.summary.rate_limited_fmt" = "%@ 서버가 혼잡합니다.";
+
+/* One-line toast text: the regional server returned an internal error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_error_fmt" = "%@ 서버에 문제가 발생했습니다.";
+
+/* One-line toast text: the regional server is down or unreachable. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_unavailable_fmt" = "%@ 서버에 연결할 수 없습니다.";
+
+/* One-line toast text: the agency no longer lists this stop. */
+"error_report.summary.stop_not_found" = "운행하지 않는 정류장입니다.";
+
+/* One-line toast text: the trip has finished or was removed from today's service. */
+"error_report.summary.trip_not_found" = "운행이 종료되었습니다.";
+/* One-line toast text: server TLS certificate is untrusted. */
+"error_report.summary.tls_untrusted_cert" = "보안 인증서를 신뢰할 수 없습니다.";
+
+/* One-line toast text: server TLS certificate is expired or device clock is wrong. */
+"error_report.summary.tls_expired_cert" = "기기의 날짜와 시간을 확인하세요.";
+
+/* One-line toast text: TLS handshake failed. */
+"error_report.summary.tls_handshake_failed" = "보안 연결을 설정할 수 없습니다.";
+
+
+/* Title of an error about a failed request for a stop's arrival times. */
+"error_report.title.arrival_times" = "도착 시간을 불러올 수 없음";
+
+/* Title of an error about a failed request for bike and scooter share data. */
+"error_report.title.bike_share" = "공유 자전거 정보를 불러올 수 없음";
+
+/* Title of an error shown when the Wi-Fi network requires the rider to sign in on a login page before it connects to the internet. */
+"error_report.title.captive_portal" = "이 Wi-Fi는 로그인이 필요합니다";
+
+/* Title of an error shown when cellular data is turned off for this app in Settings. The substituted value is the app name. */
+"error_report.title.cellular_data_restricted_fmt" = "%@의 셀룰러 데이터가 꺼져 있음";
+
+/* Title of an error about a ghost bus report (a scheduled bus that never came) that failed to send. */
+"error_report.title.ghost_bus_report" = "신고를 보낼 수 없음";
+
+/* Title of an error about a failed request for a vehicle's live position. */
+"error_report.title.live_position" = "실시간 위치를 불러올 수 없음";
+
+/* Title of an error about a failed request for the stops near the rider. */
+"error_report.title.nearby_stops" = "주변 정류장을 불러올 수 없음";
+
+/* Title of an error shown when no transit region has been selected. */
+"error_report.title.no_region_selected" = "지역을 선택하세요";
+
+/* Title of an error shown when the device has no internet connection. */
+"error_report.title.offline" = "오프라인 상태입니다";
+
+/* Title of an error about a failed request for a route's line on the map. */
+"error_report.title.route_map" = "노선 지도를 불러올 수 없음";
+
+/* Title of an error about a failed request for a schedule. */
+"error_report.title.schedule" = "시간표를 불러올 수 없음";
+
+/* Title of an error about a failed search. */
+"error_report.title.search_results" = "검색 결과를 불러올 수 없음";
+
+/* Title of an error about a failed request for transit service alerts. */
+"error_report.title.service_alerts" = "운행 알림을 불러올 수 없음";
+
+/* Title of an error about a failed request when the app can't tell what the request was for. */
+"error_report.title.unknown" = "이 정보를 불러올 수 없음";
+
+/* Explanation of an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.explanation.authentication" = "서버가 이 앱의 요청을 받아들이지 않았습니다. 문제가 계속되면 지원팀에 문의해 주세요.";
+
+/* One-line toast text for an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.summary.authentication" = "서버가 이 앱의 요청을 받아들이지 않았습니다.";
+
+/* Error message when feed payload contains zero bytes. */
+"gtfs_realtime.error.empty_data" = "GTFS-Realtime feed payload is empty.";
+
+/* Error message when feed timestamp exceeds allowable future clock skew. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.future_feed_fmt" = "GTFS-Realtime feed timestamp is too far in the future (timestamp: %1$@, ahead by: %2$@).";
+
+/* Error message when feed payload cannot be decoded as protobuf. %@ is the error description. */
+"gtfs_realtime.error.malformed_data_fmt" = "Failed to parse GTFS-Realtime Protobuf message: %@";
+
+/* Error message when feed timestamp is older than allowed staleness threshold. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.stale_feed_fmt" = "GTFS-Realtime feed is stale (timestamp: %1$@, age: %2$@).";
+
+/* Error message when feed uses unsupported incrementality like differential. %@ is the mode name. */
+"gtfs_realtime.error.unsupported_incrementality_fmt" = "Unsupported GTFS-Realtime incrementality mode: %@.";
+
+/* An error shown when an SSL/TLS connection fails due to an untrusted certificate. */
+"api_error.tls_untrusted_cert" = "서버의 보안 인증서를 신뢰할 수 없어 보안 연결을 설정할 수 없습니다. 공용 Wi-Fi 네트워크에 연결되어 있는 경우 로그인하거나 셀룰러 데이터로 전환해 보세요.";
+
+/* An error shown when an SSL/TLS connection fails due to an expired or invalid-date certificate. */
+"api_error.tls_expired_cert" = "서버의 보안 인증서가 만료되었거나 아직 유효하지 않아 보안 연결을 설정할 수 없습니다. 설정에서 기기의 날짜와 시간이 올바르게 설정되어 있는지 확인하거나 나중에 다시 시도해 주세요.";
+
+/* An error shown when an SSL/TLS handshake or secure connection fails. */
+"api_error.tls_handshake_failed" = "서버와의 보안 연결을 설정할 수 없습니다. 네트워크 연결을 확인하고 활성화된 VPN이나 프록시를 끈 후 다시 시도해 주세요.";
+
+/* Button on a Live Activity Lock Screen card that stops tracking and dismisses the Live Activity. */
+"live_activity.end" = "종료";
+
+/* VoiceOver accessibility label for the Refresh button on a Live Activity card. */
+"live_activity.a11y_refresh" = "도착 정보 새로 고침";
+
+/* VoiceOver accessibility label for the End button on a Live Activity card. */
+"live_activity.a11y_end" = "실시간 현황 종료";

@@ -25,6 +25,7 @@ extension RESTAPIService {
 
     public nonisolated func getAlerts(agency: AgencyWithCoverage) async -> [AgencyAlert] {
         let url = urlBuilder.getRESTRegionalAlerts(agencyID: agency.agencyID)
+        let agencyName = agency.agency?.name ?? agency.agencyID
 
         do {
             let (data, _) = try await self.getData(for: url)
@@ -35,12 +36,12 @@ extension RESTAPIService {
                     do {
                         return try AgencyAlert(feedEntity: entity, agencies: [agency])
                     } catch {
-                        logger.error("Dropped alert \(entity.id, privacy: .public) from \(agency.agency.name, privacy: .public) feed: \(error, privacy: .public)")
+                        logger.error("Dropped alert \(entity.id, privacy: .public) from \(agencyName, privacy: .public) feed: \(error, privacy: .public)")
                         return nil
                     }
                 }
         } catch {
-            logger.error("getAlerts() failed for \(agency.agency.name, privacy: .public): \(error, privacy: .public)")
+            logger.error("getAlerts() failed for \(agencyName, privacy: .public): \(error, privacy: .public)")
             return []
         }
     }

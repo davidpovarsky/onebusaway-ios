@@ -1,0 +1,68 @@
+/* Empty state */
+"arrivals.empty" = "Brak odjazdów w ciągu najbliższych 60 minut.";
+
+/* Progress text */
+"arrivals.loading" = "Wczytywanie odjazdów…";
+
+/* VoiceOver: route, headsign, time until departure */
+"arrivals.row.a11y_fmt" = "%1$@ do %2$@, %3$@";
+
+/* %@ is a short time, e.g. 3:42 PM */
+"arrivals.updated_at_fmt" = "Zaktualizowano o %@";
+
+/* Shown while the system location prompt is up */
+"nearby.awaiting_authorization" = "Zezwól na dostęp do lokalizacji, aby zobaczyć przystanki w pobliżu.";
+
+/* No nearby stop has a departure in the next 60 minutes */
+"nearby.empty" = "Brak odjazdów w pobliżu w ciągu najbliższej godziny.";
+
+/* Progress text */
+"nearby.locating" = "Ustalanie Twojej lokalizacji…";
+
+/* Shown when location is denied or restricted */
+"nearby.location_denied" = "Dostęp do lokalizacji jest wyłączony. Przystanki w pobliżu wymagają Twojej lokalizacji.";
+
+/* The fix is outside every supported region */
+"nearby.no_region" = "Brak regionu transportowego w tym miejscu.";
+
+/* Nearby screen title */
+"nearby.title" = "W pobliżu";
+
+/* Progress text while nearby stops' departures load */
+"nearby.loading" = "Wyszukiwanie pobliskich linii…";
+
+/* VoiceOver: route short name, headsign. e.g. 'C Line to South Lake Union' */
+"nearby.card.a11y_fmt" = "%1$@ do %2$@";
+
+/* Section header: other nearby stops served by the same route and direction */
+"route.also_nearby" = "Także w pobliżu";
+
+/* Opens every route's departures at the nearest stop */
+"route.all_arrivals" = "Wszystkie przyjazdy na tym przystanku";
+
+/* Button: show the same route heading the other way */
+"route.switch_direction" = "Zmień kierunek";
+
+/* Section title for ungrouped bookmarks */
+"bookmarks.title" = "Zakładki";
+
+/* Bookmarks tab bar item title */
+"bookmarks.tab" = "Zakładki";
+
+/* Nearby tab bar item title */
+"nearby.tab" = "W pobliżu";
+
+/* Empty state message when no bookmarks have been saved */
+"bookmarks.empty" = "Brak zakładek. Dodaj zakładki na iPhonie, aby zobaczyć je tutaj.";
+
+/* Loading indicator text while bookmarks load */
+"bookmarks.loading" = "Wczytywanie zakładek…";
+
+/* Warning shown when nearby departures could not be refreshed and may be out of date */
+"nearby.stale" = "Te dane mogą być nieaktualne.";
+
+/* %@ is the time the departure was saved, e.g. 8:42 AM */
+"bookmarks.offline_saved_fmt" = "Offline, zapisano o %@";
+
+/* The saved departures have left; the time is from the saved timetable */
+"bookmarks.offline_timetable" = "Offline, godziny z rozkładu";

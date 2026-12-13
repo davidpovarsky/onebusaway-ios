@@ -1,0 +1,236 @@
+//
+//  WatchAppHost.swift
+//  OBAKitWatch
+//
+//  Copyright © Open Transit Software Foundation
+//  This source code is licensed under the Apache 2.0 license found in the
+//  LICENSE file in the root directory of this source tree.
+//
+
+import Foundation
+import CoreLocation
+import Observation
+import OBAKitCore
+
+/// The watch app's service graph. Built once by the `@main` struct and passed
+/// down with `.environment(host)`; screens read `@Environment(WatchAppHost.self)`.
+///
+/// Deliberately not a `CoreApplication`: that initializer starts a regions
+/// fetch, builds Obaco and survey services, opens and purges the GRDB stop
+/// cache, and bumps the launch counter that survey gating reads. The watch
+/// needs none of it. Never read `\.coreApplication` from watch code — its
+/// default value builds one.
+@MainActor
+@Observable
+public final class WatchAppHost: NSObject, LocationServiceDelegate {
+    public let locationService: LocationService
+    public let regionsService: RegionsService
+    public let formatters: Formatters
+    public let bookmarkStore: WatchBookmarkStore
+
+    /// Follows `regionsService.currentRegion`; nil until a region is known.
+    public var apiService: RESTAPIService? { apiServiceProvider.apiService }
+
+    /// Mirrors `regionsService.currentRegion` so views can react to region changes.
+    public private(set) var currentRegion: Region?
+
+    /// Mirrors `locationService.authorizationStatus` so views can react to a grant.
+    public private(set) var authorizationStatus: CLAuthorizationStatus
+
+    /// Mirrors the WatchConnectivity session activation and companion reachability state.
+    public private(set) var sessionConnectionState: WatchSessionConnectionState
+
+    /// Whether the companion iPhone app is currently reachable via WatchConnectivity.
+    public var isCompanionReachable: Bool { sessionConnectionState.isReachable }
+
+    /// Cached bookmarks received from the companion iPhone app.
+    public var bookmarks: [WatchBookmark] { bookmarkStore.bookmarks }
+
+    /// Cached bookmark groups received from the companion iPhone app.
+    public var bookmarkGroups: [WatchBookmarkGroup] { bookmarkStore.groups }
+
+    // `RegionsService` holds its delegates weakly; the host retains both.
+    @ObservationIgnored private let apiServiceProvider: StandaloneAPIServiceProvider
+    @ObservationIgnored private let regionCoordinator: WatchRegionCoordinator
+    @ObservationIgnored private let resolvedRegionPersister: ResolvedRegionPersister
+    @ObservationIgnored private let sessionBridge: WatchSessionBridge
+    @ObservationIgnored private var syncObserverTask: Task<Void, Never>?
+    @ObservationIgnored private var sessionObserverTask: Task<Void, Never>?
+
+    public init(
+        userDefaults: UserDefaults,
+        locationService: LocationService,
+        bundledRegionsFilePath: String,
+        regionsServerBaseURL: URL?,
+        regionsAPIPath: String?,
+        apiKey: String,
+        appVersion: String,
+        dataLoader: URLDataLoader = URLSession.shared,
+        sessionBridge: WatchSessionBridge = .shared
+    ) {
+        self.locationService = locationService
+        self.formatters = Formatters(locale: .current, calendar: .current, themeColors: .shared)
+
+        // The watch has its own client identity, shared with its widget through
+        // the app-group suite. The phone's UUID is never synced.
+        let uuid = UserUUID.value(in: userDefaults)
+
+        let regionsAPIService = regionsServerBaseURL.map {
+            RegionsAPIService.standalone(baseURL: $0, apiKey: apiKey, appVersion: appVersion, uuid: uuid, dataLoader: dataLoader)
+        }
+        let regionsService = RegionsService(
+            apiService: regionsAPIService,
+            locationService: locationService,
+            userDefaults: userDefaults,
+            bundledRegionsFilePath: bundledRegionsFilePath,
+            apiPath: regionsAPIPath,
+            customRegionProbeConfiguration: RegionsService.CustomRegionProbeConfiguration(
+                apiKey: apiKey,
+                appVersion: appVersion,
+                dataLoader: dataLoader
+            )
+        )
+        self.regionsService = regionsService
+
+        let provider = StandaloneAPIServiceProvider(
+            regionsService: regionsService,
+            apiKey: apiKey,
+            appVersion: appVersion,
+            uuid: uuid,
+            dataLoader: dataLoader,
+            // `WatchRegionCoordinator` is the single owner of provider state.
+            observesRegionChanges: false
+        )
+        self.apiServiceProvider = provider
+
+        // The step 6 watch widget reads the resolved region from the suite.
+        self.resolvedRegionPersister = ResolvedRegionPersister(
+            regionsService: regionsService,
+            store: ResolvedRegionStore(userDefaults: userDefaults)
+        )
+
+        let bookmarkStore = WatchBookmarkStore(userDefaults: userDefaults)
+        self.bookmarkStore = bookmarkStore
+        self.sessionBridge = sessionBridge
+
+        let coordinator = WatchRegionCoordinator(
+            regionsService: regionsService,
+            apiServiceProvider: provider,
+            bookmarkStore: bookmarkStore,
+            userDefaults: userDefaults
+        )
+        self.regionCoordinator = coordinator
+
+        self.currentRegion = coordinator.currentRegion
+        self.authorizationStatus = locationService.authorizationStatus
+        self.sessionConnectionState = sessionBridge.connectionState
+
+        super.init()
+
+        coordinator.onCurrentRegionChanged = { [weak self] region in
+            self?.currentRegion = region
+        }
+        locationService.addDelegate(self)
+
+        startWatchSessionSync()
+    }
+
+    deinit {
+        syncObserverTask?.cancel()
+        sessionObserverTask?.cancel()
+    }
+
+    /// Applies the latest payload synced from the phone, then follows later ones
+    /// and recovers state as the WatchConnectivity session activates or reconnects.
+    private func startWatchSessionSync() {
+        sessionBridge.activate()
+
+        if let latest = sessionBridge.latestReceivedPayload {
+            applySyncedPayload(latest)
+        }
+
+        if regionCoordinator.currentRegion == nil, let region = bookmarkStore.syncedRegion {
+            regionCoordinator.applySyncedRegionIfNeeded(region)
+        }
+
+        self.syncObserverTask = Task { @MainActor [weak self, sessionBridge] in
+            for await payload in sessionBridge.payloads {
+                guard let self else { break }
+                self.applySyncedPayload(payload)
+            }
+        }
+
+        self.sessionObserverTask = Task { @MainActor [weak self, sessionBridge] in
+            for await state in sessionBridge.connectionStates {
+                guard let self else { break }
+                self.sessionConnectionState = state
+                if state.isActivated, let latest = sessionBridge.latestReceivedPayload {
+                    self.applySyncedPayload(latest)
+                }
+            }
+        }
+    }
+
+    /// Requests a payload refresh from the companion iPhone app when reachable.
+    public func requestCompanionPayloadRefresh() {
+        sessionBridge.requestCompanionPayloadRefresh(reason: .manual)
+    }
+
+    private func applySyncedPayload(_ payload: WatchSyncPayload) {
+        bookmarkStore.update(payload: payload)
+        if let syncedRegion = payload.region {
+            // `applySyncedRegionIfNeeded` preserves a newer non-synced region
+            // and rejects retired/dropped synced regions; only apply synced
+            // state when there is no active selection or it originated from sync.
+            regionCoordinator.applySyncedRegionIfNeeded(syncedRegion)
+        }
+    }
+
+    /// Builds the host from `Bundle.main`'s `OBAKitConfig`, the way an app's
+    /// `watch.yml` configures it.
+    public static func fromMainBundle() -> WatchAppHost {
+        let bundle = Bundle.main
+        guard
+            let appGroup = bundle.appGroup,
+            let userDefaults = UserDefaults(suiteName: appGroup),
+            let bundledRegionsFilePath = bundle.bundledRegionsFilePath,
+            let apiKey = bundle.restServerAPIKey
+        else {
+            fatalError("The watch app's Info.plist needs an OBAKitConfig dictionary with AppGroup, BundledRegionsFileName, and RESTServerAPIKey; see Apps/<App>/watch.yml.")
+        }
+
+        let locationService = LocationService(
+            userDefaults: userDefaults,
+            locationManager: CLLocationManager(),
+            startsUpdatesOnAuthorization: false
+        )
+
+        return WatchAppHost(
+            userDefaults: userDefaults,
+            locationService: locationService,
+            bundledRegionsFilePath: bundledRegionsFilePath,
+            regionsServerBaseURL: bundle.regionsServerBaseAddress,
+            regionsAPIPath: bundle.regionsServerAPIPath,
+            apiKey: apiKey,
+            appVersion: bundle.appVersion
+        )
+    }
+
+    /// Once per launch. `RegionsService` gates it to once a day on its own.
+    public func refreshRegionsList() {
+        Task { await regionsService.updateRegionsList() }
+    }
+
+    /// Creates and returns an `AsyncStream<CLLocation>` from the host's location service.
+    public func locationStream(
+        bufferingPolicy: AsyncStream<CLLocation>.Continuation.BufferingPolicy = .bufferingNewest(1)
+    ) -> AsyncStream<CLLocation> {
+        locationService.locationStream(bufferingPolicy: bufferingPolicy)
+    }
+
+    // MARK: - LocationServiceDelegate
+
+    public func locationService(_ service: LocationService, authorizationStatusChanged status: CLAuthorizationStatus) {
+        authorizationStatus = status
+    }
+}

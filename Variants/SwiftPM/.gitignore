@@ -1,0 +1,80 @@
+## Build generated
+build/
+DerivedData/
+
+## Xcodegen
+Apps/**/Info.plist
+Apps/**/*.entitlements
+OBAWidget/**/*.entitlements
+OBAKitTests/Info.plist
+# Left behind by the framework targets these package targets replaced.
+# SwiftPM ignores them, so keep them out of commits.
+OBAKit/Info.plist
+OBAKitCore/Info.plist
+OBAKitWatch/Info.plist
+OBAWidget/Info.plist
+WatchApp/Info.plist
+/project.yml
+/project.local.yml
+
+## SwiftPM
+.build/
+# Written when the package is built on its own (see the watch job in
+# tests.yml). The apps pin their dependencies in Apps/<App>/Package.resolved,
+# and a library's pins don't reach the apps that depend on it.
+/Package.resolved
+.swiftpm/
+OBAKit.xcodeproj/**
+
+## Various settings
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+
+## Other
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint
+
+## Obj-C/Swift specific
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+## Playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# DocC build intermediates and generated API documentation
+.docc-build
+Combined.doccarchive
+api-docs
+
+OBAKitTests.xcresult
+.DS_Store
+.claude/settings.local.json
+.env
+
+# Review artifacts (e.g. /aaron-pr-review)
+pr-*.md
+
+# Personal XcodeGen overrides (team ID / bundle ID). See Apps/*/local.yml.example.
+Apps/*/local.yml
+
+__pycache__/

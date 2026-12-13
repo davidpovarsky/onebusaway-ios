@@ -457,6 +457,96 @@
         "paymentiOSAppUrlScheme": null,
         "travelBehaviorDataCollectionEnabled": false,
         "enrollParticipantsInStudy": false
+      },
+      {
+        "id": 21,
+        "regionName": "Huntsville",
+        "sidecarBaseUrl": "https://sidecar.onebusaway.org",
+        "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": null,
+        "obaBaseUrl": "https://api.onebusawayhsv.com/al_huntsville/",
+        "siriBaseUrl": null,
+        "bounds": [
+          {
+            "lat": 34.73839442,
+            "lon": -86.5922261,
+            "latSpan": 0.054063221,
+            "lonSpan": 0.032373385
+          }
+        ],
+        "language": "en_US",
+        "contactEmail": "admin@onebusawayhsv.com",
+        "supportsObaDiscoveryApis": true,
+        "supportsObaRealtimeApis": true,
+        "supportsSiriRealtimeApis": false,
+        "active": true,
+        "obaVersionInfo": "2.7.1",
+        "twitterUrl": "",
+        "facebookUrl": "",
+        "experimental": true,
+        "stopInfoUrl": null,
+        "open311Servers": [],
+        "otpBaseUrl": null,
+        "otpBaseGraphqlUrl": "https://otp.onebusawayhsv.com/",
+        "otpContactEmail": "admin@onebusawayhsv.com",
+        "supportsEmbeddedSocial": false,
+        "supportsOtpBikeshare": false,
+        "supportsOtpGraphqlBikeshare": false,
+        "paymentAndroidAppId": null,
+        "paymentWarningTitle": null,
+        "paymentWarningBody": null,
+        "paymentiOSAppStoreIdentifier": null,
+        "paymentiOSAppUrlScheme": null,
+        "travelBehaviorDataCollectionEnabled": false,
+        "enrollParticipantsInStudy": false
+      },
+      {
+        "id": 22,
+        "regionName": "Boston",
+        "sidecarBaseUrl": "https://sidecar.onebusaway.org",
+        "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": null,
+        "obaBaseUrl": "https://mbta.merrimackcomputer.club/",
+        "siriBaseUrl": null,
+        "bounds": [
+          {
+            "lat": 42.189466499999995,
+            "lon": -71.23758000000001,
+            "latSpan": 1.216738999999997,
+            "lonSpan": 1.221819999999994
+          },
+          {
+            "lat": 42.3568,
+            "lon": -71.081069,
+            "latSpan": 1.5606,
+            "lonSpan": 1.62
+          }
+        ],
+        "language": "en_US",
+        "contactEmail": "luis1944alex@gmail.com",
+        "supportsObaDiscoveryApis": true,
+        "supportsObaRealtimeApis": true,
+        "supportsSiriRealtimeApis": false,
+        "active": true,
+        "obaVersionInfo": "2.7.3|2|7|3||4e80802c99797042de7b861ee1889333e480fa21",
+        "twitterUrl": "",
+        "facebookUrl": "",
+        "experimental": true,
+        "stopInfoUrl": null,
+        "open311Servers": [],
+        "otpBaseUrl": null,
+        "otpBaseGraphqlUrl": "https://mbta-otp.merrimackcomputer.club/otp",
+        "otpContactEmail": "luis1944alex@gmail.com",
+        "supportsEmbeddedSocial": false,
+        "supportsOtpBikeshare": false,
+        "supportsOtpGraphqlBikeshare": false,
+        "paymentAndroidAppId": null,
+        "paymentWarningTitle": null,
+        "paymentWarningBody": null,
+        "paymentiOSAppStoreIdentifier": null,
+        "paymentiOSAppUrlScheme": null,
+        "travelBehaviorDataCollectionEnabled": false,
+        "enrollParticipantsInStudy": false
       }
     ]
   }

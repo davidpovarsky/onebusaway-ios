@@ -1,0 +1,68 @@
+/*
+ * App Intents strings. Hand-maintained: scripts/extract_strings (genstrings -s OBALoc)
+ * does not read LocalizedStringResource, so it neither adds nor removes these keys.
+ * Siri and Shortcuts resolve them out of process from this bundle's Metadata.appintents.
+ */
+
+/* App Intents: type name of a bookmarked trip in Shortcuts and Siri. Singular noun. */
+"bookmark_entity.type_name" = "書籤";
+
+/* App Intents: label of the bookmark parameter on the Track Bookmark and Next Departures actions. */
+"bookmark_entity.parameter_title" = "書籤";
+
+/* App Intents: description of the Next Departures at Stop action in Shortcuts. Siri speaks the answer. */
+"next_departures_at_stop_intent.description" = "收聽站牌的下一班發車時間。";
+
+/* App Shortcuts: short tile label for Next Departures at Stop in Shortcuts and Spotlight. */
+"next_departures_at_stop_intent.short_title" = "站牌發車";
+
+/* App Intents: name of the Shortcuts action that answers when buses and trains next leave a stop. */
+"next_departures_at_stop_intent.title" = "站牌下一班發車";
+
+/* App Intents: name of the Shortcuts action that answers when a bookmarked trip departs next. */
+"next_departures_intent.title" = "下一班發車";
+
+/* App Intents: description of the Next Departures action in Shortcuts. Siri speaks the answer. */
+"next_departures_intent.description" = "收聽已加入書籤的行程下一班何時發車。";
+
+/* App Shortcuts: short tile label for Next Departures in Shortcuts and Spotlight. */
+"next_departures_intent.short_title" = "下一班發車";
+
+/* App Intents: name of the Shortcuts action that opens a transit stop in the app. */
+"open_stop_intent.title" = "開啟站牌";
+
+/* App Intents: description of the Open Stop action in Shortcuts. */
+"open_stop_intent.description" = "開啟站牌以查看離站班次。";
+
+/* App Intents: type name of a transit stop in Shortcuts, Siri and Spotlight. Singular noun. */
+"stop_entity.type_name" = "站牌";
+
+/* App Intents: label of the stop parameter on the Open Stop and Next Departures at Stop actions. */
+"stop_entity.parameter_title" = "站牌";
+
+/* App Intents: name of the Next Departures card's Refresh button action. Not listed in Shortcuts; shown only where the system names the action. */
+"refresh_next_departures_intent.title" = "重新整理下一班發車";
+
+/* App Intents: name of the Shortcuts action that starts a Live Activity for a bookmarked trip. */
+"track_bookmark_intent.title" = "追蹤書籤";
+
+/* App Intents: description of the Track Bookmark action in Shortcuts. */
+"track_bookmark_intent.description" = "為已加入書籤的行程啟動即時動態。";
+
+/* App Shortcuts: short tile label for Track Bookmark in Shortcuts and Spotlight. */
+"track_bookmark_intent.short_title" = "追蹤書籤";
+
+/* App Intents: name of the action the Control Center bookmark control runs when tapped. It opens the app, so the app carries it too. */
+"open_bookmark_control_intent.title" = "打開書籤";
+
+/* App Intents: label of the bookmark setting of the action the bookmark control runs. */
+"open_bookmark_control_intent.parameter_title" = "書籤";
+
+/* App Intents: name of the Live Activity action that refreshes arrivals. */
+"refresh_live_activity_intent.title" = "重新整理即時動態";
+
+/* App Intents: name of the Live Activity action that ends and dismisses the Live Activity. */
+"end_live_activity_intent.title" = "結束即時動態";
+
+/* App Intents: parameter title for the Live Activity identifier. */
+"live_activity_intent.activity_id_parameter_title" = "動態 ID";

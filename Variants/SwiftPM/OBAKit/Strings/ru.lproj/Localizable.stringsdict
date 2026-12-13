@@ -1,0 +1,716 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>alarm_builder_controller.minutes_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d минуты</string>
+			<key>many</key>
+			<string>%d минут</string>
+			<key>one</key>
+			<string>%d минута</string>
+			<key>other</key>
+			<string>%d минуты</string>
+		</dict>
+	</dict>
+	<key>data_migration_bulletin.report_summary_number_of_failures</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d сбоя</string>
+			<key>many</key>
+			<string>%d сбоев</string>
+			<key>one</key>
+			<string>%d сбой</string>
+			<key>other</key>
+			<string>%d сбоя</string>
+		</dict>
+	</dict>
+	<key>data_migration_bulletin.report_summary_number_of_successes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d успешных переноса</string>
+			<key>many</key>
+			<string>%d успешных переносов</string>
+			<key>one</key>
+			<string>%d успешный перенос</string>
+			<key>other</key>
+			<string>%d успешного переноса</string>
+		</dict>
+	</dict>
+	<key>map_controller.map_type.accessibility_value_with_layers_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@, %2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>включено %2$d слоя</string>
+			<key>many</key>
+			<string>включено %2$d слоёв</string>
+			<key>one</key>
+			<string>включён %2$d слой</string>
+			<key>other</key>
+			<string>включено %2$d слоя</string>
+		</dict>
+	</dict>
+	<key>map_controller.stop_cluster.accessibility_label_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d остановки</string>
+			<key>many</key>
+			<string>%d остановок</string>
+			<key>one</key>
+			<string>%d остановка</string>
+			<key>other</key>
+			<string>%d остановки</string>
+		</dict>
+	</dict>
+	<key>next_departures_intent.in_minutes_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>через %d минуты</string>
+			<key>many</key>
+			<string>через %d минут</string>
+			<key>one</key>
+			<string>через %d минуту</string>
+			<key>other</key>
+			<string>через %d минуты</string>
+		</dict>
+	</dict>
+	<key>on_demand.address.inside_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Внутри %1$@ и %2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>ещё %d</string>
+			<key>few</key>
+			<string>ещё %d</string>
+			<key>many</key>
+			<string>ещё %d</string>
+			<key>other</key>
+			<string>ещё %d</string>
+		</dict>
+	</dict>
+	<key>on_demand.card.more_services</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Ещё %d услуга здесь</string>
+			<key>few</key>
+			<string>Ещё %d услуги здесь</string>
+			<key>many</key>
+			<string>Ещё %d услуг здесь</string>
+			<key>other</key>
+			<string>Ещё %d услуги здесь</string>
+		</dict>
+	</dict>
+	<key>on_demand.detail.zone_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d зона</string>
+			<key>few</key>
+			<string>%d зоны</string>
+			<key>many</key>
+			<string>%d зон</string>
+			<key>other</key>
+			<string>%d зоны</string>
+		</dict>
+	</dict>
+	<key>on_demand.picker.title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d услуга здесь</string>
+			<key>few</key>
+			<string>%d услуги здесь</string>
+			<key>many</key>
+			<string>%d услуг здесь</string>
+			<key>other</key>
+			<string>%d услуги здесь</string>
+		</dict>
+	</dict>
+	<key>on_demand.picker.title_nearby</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d услуга поблизости</string>
+			<key>few</key>
+			<string>%d услуги поблизости</string>
+			<key>many</key>
+			<string>%d услуг поблизости</string>
+			<key>other</key>
+			<string>%d услуги поблизости</string>
+		</dict>
+	</dict>
+	<key>on_demand.planner.more_serving_both</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Ещё %d услуга обслуживает оба места</string>
+			<key>few</key>
+			<string>Ещё %d услуги обслуживают оба места</string>
+			<key>many</key>
+			<string>Ещё %d услуг обслуживают оба места</string>
+			<key>other</key>
+			<string>Ещё %d услуги обслуживают оба места</string>
+		</dict>
+	</dict>
+	<key>rental_annotation.vehicles_available_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Доступно: %d</string>
+			<key>many</key>
+			<string>Доступно: %d</string>
+			<key>one</key>
+			<string>Доступно: %d</string>
+			<key>other</key>
+			<string>Доступно: %d</string>
+		</dict>
+	</dict>
+	<key>rental_cluster.title_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Здесь %d транспортных средства</string>
+			<key>many</key>
+			<string>Здесь %d транспортных средств</string>
+			<key>one</key>
+			<string>Здесь %d транспортное средство</string>
+			<key>other</key>
+			<string>Здесь %d транспортного средства</string>
+		</dict>
+	</dict>
+	<key>rental_detail.walk_time_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d минуты пешком</string>
+			<key>many</key>
+			<string>%d минут пешком</string>
+			<key>one</key>
+			<string>%d минута пешком</string>
+			<key>other</key>
+			<string>%d минуты пешком</string>
+		</dict>
+	</dict>
+	<key>search_results_sheet.result_count_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d результата</string>
+			<key>many</key>
+			<string>%d результатов</string>
+			<key>one</key>
+			<string>%d результат</string>
+			<key>other</key>
+			<string>%d результата</string>
+		</dict>
+	</dict>
+	<key>stop_cluster_picker.nav_title_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Выберите остановку — %d остановка рядом</string>
+			<key>few</key>
+			<string>Выберите остановку — %d остановки рядом</string>
+			<key>many</key>
+			<string>Выберите остановку — %d остановок рядом</string>
+			<key>other</key>
+			<string>Выберите остановку — %d остановок рядом</string>
+		</dict>
+	</dict>
+	<key>stop_page.a11y.past_shown_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Показано %d прошедших отправления</string>
+			<key>many</key>
+			<string>Показано %d прошедших отправлений</string>
+			<key>one</key>
+			<string>Показано %d прошедшее отправление</string>
+			<key>other</key>
+			<string>Показано %d прошедшего отправления</string>
+		</dict>
+	</dict>
+	<key>stop_page.empty.no_departures_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Нет отправлений в ближайшие %d минуты</string>
+			<key>many</key>
+			<string>Нет отправлений в ближайшие %d минут</string>
+			<key>one</key>
+			<string>Нет отправлений в ближайшую %d минуту</string>
+			<key>other</key>
+			<string>Нет отправлений в ближайшие %d минуты</string>
+		</dict>
+	</dict>
+	<key>stop_page.grouped.a11y_arrives_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Маршрут %1$@ до %2$@, следующее прибытие через %3$#@count@, %4$@. Загружено ещё %5$#@departures@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%3$d минуты</string>
+			<key>many</key>
+			<string>%3$d минут</string>
+			<key>one</key>
+			<string>%3$d минуту</string>
+			<key>other</key>
+			<string>%3$d минуты</string>
+		</dict>
+		<key>departures</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%5$d отправления</string>
+			<key>many</key>
+			<string>%5$d отправлений</string>
+			<key>one</key>
+			<string>%5$d отправление</string>
+			<key>other</key>
+			<string>%5$d отправления</string>
+		</dict>
+	</dict>
+	<key>stop_page.grouped.a11y_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Маршрут %1$@ до %2$@, следующее отправление через %3$#@count@, %4$@. Загружено ещё %5$#@departures@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%3$d минуты</string>
+			<key>many</key>
+			<string>%3$d минут</string>
+			<key>one</key>
+			<string>%3$d минуту</string>
+			<key>other</key>
+			<string>%3$d минуты</string>
+		</dict>
+		<key>departures</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%5$d отправления</string>
+			<key>many</key>
+			<string>%5$d отправлений</string>
+			<key>one</key>
+			<string>%5$d отправление</string>
+			<key>other</key>
+			<string>%5$d отправления</string>
+		</dict>
+	</dict>
+	<key>stop_page.past_toggle_earlier_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Ранее: %d</string>
+			<key>few</key>
+			<string>Ранее: %d</string>
+			<key>many</key>
+			<string>Ранее: %d</string>
+			<key>other</key>
+			<string>Ранее: %d</string>
+		</dict>
+	</dict>
+	<key>stop_page.past_toggle_show_a11y_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Показать %d прошедших отправления</string>
+			<key>many</key>
+			<string>Показать %d прошедших отправлений</string>
+			<key>one</key>
+			<string>Показать %d прошедшее отправление</string>
+			<key>other</key>
+			<string>Показать %d прошедшего отправления</string>
+		</dict>
+	</dict>
+	<key>stop_page.row.a11y_arrives_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Маршрут %1$@ до %2$@, прибытие через %3$#@count@, %4$@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%3$d минуты</string>
+			<key>many</key>
+			<string>%3$d минут</string>
+			<key>one</key>
+			<string>%3$d минуту</string>
+			<key>other</key>
+			<string>%3$d минуты</string>
+		</dict>
+	</dict>
+	<key>stop_page.row.a11y_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Маршрут %1$@ до %2$@, отправление через %3$#@count@, %4$@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%3$d минуты</string>
+			<key>many</key>
+			<string>%3$d минут</string>
+			<key>one</key>
+			<string>%3$d минуту</string>
+			<key>other</key>
+			<string>%3$d минуты</string>
+		</dict>
+	</dict>
+	<key>stop_page.row.a11y_past_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Маршрут %1$@ до %2$@, отправился %3$#@count@ назад, %4$@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%3$d минуты</string>
+			<key>many</key>
+			<string>%3$d минут</string>
+			<key>one</key>
+			<string>%3$d минуту</string>
+			<key>other</key>
+			<string>%3$d минуты</string>
+		</dict>
+	</dict>
+	<key>stop_page.service_alerts.show_all_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Показать все %d оповещения</string>
+			<key>many</key>
+			<string>Показать все %d оповещений</string>
+			<key>one</key>
+			<string>Показать %d оповещение</string>
+			<key>other</key>
+			<string>Показать все %d оповещения</string>
+		</dict>
+	</dict>
+	<key>stop_page.service_alerts.summary_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d сервисных оповещения</string>
+			<key>many</key>
+			<string>%d сервисных оповещений</string>
+			<key>one</key>
+			<string>%d сервисное оповещение</string>
+			<key>other</key>
+			<string>%d сервисного оповещения</string>
+		</dict>
+	</dict>
+	<key>trip_page.card.a11y_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Маршрут %1$@ до %2$@, прибытие через %3$#@count@, %4$@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%3$d минуты</string>
+			<key>many</key>
+			<string>%3$d минут</string>
+			<key>one</key>
+			<string>%3$d минуту</string>
+			<key>other</key>
+			<string>%3$d минуты</string>
+		</dict>
+	</dict>
+	<key>trip_page.card.distance_stops_a11y_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>ещё %1$@, %2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%2$d остановки</string>
+			<key>many</key>
+			<string>%2$d остановок</string>
+			<key>one</key>
+			<string>%2$d остановка</string>
+			<key>other</key>
+			<string>%2$d остановки</string>
+		</dict>
+	</dict>
+	<key>trip_page.card.distance_stops_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>ещё %1$@ · %2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%2$d остановки</string>
+			<key>many</key>
+			<string>%2$d остановок</string>
+			<key>one</key>
+			<string>%2$d остановка</string>
+			<key>other</key>
+			<string>%2$d остановки</string>
+		</dict>
+	</dict>
+	<key>trip_page.stop_list.a11y_run_approaching_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d остановки до вашей</string>
+			<key>many</key>
+			<string>%d остановок до вашей</string>
+			<key>one</key>
+			<string>%d остановка до вашей</string>
+			<key>other</key>
+			<string>%d остановки до вашей</string>
+		</dict>
+	</dict>
+	<key>trip_page.stop_list.a11y_run_passed_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d пройденные остановки</string>
+			<key>many</key>
+			<string>%d пройденных остановок</string>
+			<key>one</key>
+			<string>%d пройденная остановка</string>
+			<key>other</key>
+			<string>%d пройденной остановки</string>
+		</dict>
+	</dict>
+	<key>trip_page.stop_list.run_count_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d остановки</string>
+			<key>many</key>
+			<string>%d остановок</string>
+			<key>one</key>
+			<string>%d остановка</string>
+			<key>other</key>
+			<string>%d остановки</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

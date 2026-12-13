@@ -1,0 +1,25 @@
+targets:
+  OBAWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: "."
+        # Not a resource; without this it ships inside the .appex.
+        excludes: ["project.yml"]
+      - path: "../Apps/Shared/CommonClient/LiveActivityIntents.swift"
+        type: file
+    dependencies:
+      - package: OBAKit
+        product: OBAKitCore
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    entitlements:
+      path: OBAWidget.entitlements
+    info:
+      path: Info.plist
+      properties:
+        # An extension's version must match its containing app's.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+

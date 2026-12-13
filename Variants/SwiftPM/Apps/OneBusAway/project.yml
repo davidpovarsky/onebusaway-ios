@@ -1,0 +1,115 @@
+############
+# OneBusAway
+############
+
+options:
+  bundleIdPrefix: org.onebusaway
+
+targets:
+  App:
+    sources:
+      - path: Apps/OneBusAway
+        name: App
+        group: OneBusAway
+        # gpx files are simulated-location fixtures for schemes, not app
+        # resources; keep them out of the bundle. project.yml, watch.yml,
+        # Package.resolved and local.yml.example are project wiring, not
+        # resources.
+        excludes: ["gpx_files", "project.yml", "watch.yml", "Package.resolved", "local.yml.example"]
+      - path: Apps/Shared/CommonClient
+        name: Common
+        group: OneBusAway
+    entitlements:
+      path: Apps/OneBusAway/OneBusAway.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.org.onebusaway.iphone
+        com.apple.developer.associated-domains:
+          - applinks:onebusaway.co
+          - applinks:www.onebusaway.co
+          - applinks:sidecar.onebusaway.org
+    info:
+      path: Apps/OneBusAway/Info.plist
+      properties:
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        CFBundleDisplayName: OneBusAway
+        CFBundleURLTypes: [{CFBundleTypeRole: "Editor", CFBundleURLIconFile: "", CFBundleURLName: "onebusaway", CFBundleURLSchemes: ["onebusaway"]}]
+        # fb, twitter and comgooglemaps come from Apps/Shared/app_shared.yml;
+        # XcodeGen concatenates the two lists, so repeating them here duplicated them.
+        LSApplicationQueriesSchemes:
+          - fb313213768708402HART
+          - org.sdmts.riderapp.compassmobile.payments
+          - org.sdmts.pronto
+          - co.bytemark.tgt
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+          NSExceptionDomains: {
+            "onebusaway.co": {
+                NSIncludesSubdomains: true,
+                NSExceptionAllowsInsecureHTTPLoads: true
+            },
+            "sidecar.onebusaway.org": {
+                NSIncludesSubdomains: true,
+                NSExceptionAllowsInsecureHTTPLoads: true
+            }
+          }
+        NSHumanReadableCopyright: © Open Transit Software Foundation
+        NSUserActivityTypes:
+          - org.onebusaway.iphone.user_activity.stop
+          - org.onebusaway.iphone.user_activity.trip
+        OBAKitConfig:
+          AppDevelopersEmailAddress: iphone-app@onebusaway.org
+          AppGroup: group.org.onebusaway.iphone
+          AppStoreID: "329380089"
+          BundledRegionsFileName: regions.json
+          Donations:
+            Enabled: true
+            DonationManagementPortal: "https://opentransitsoftwarefoundation.org/manage-donations"
+          ExtensionURLScheme: onebusaway
+          MoreTab:
+            ShowHelpOutSection: true
+            DevelopURL: "https://github.com/oneBusAway/onebusaway-ios"
+          PrivacyPolicyURL: https://opentransitsoftwarefoundation.org/onebusaway/privacy/
+          PushNotificationAPIKey: d5d0d28a-6091-46cd-9627-0ce01ffa9f9e
+          RESTServerAPIKey: org.onebusaway.iphone
+          RegionsServerBaseAddress: https://regions.onebusaway.org
+          RegionsServerAPIPath: /regions-v3.json
+    settings:
+      base:
+        DEVELOPMENT_TEAM: 4ZQCMA634J
+        PRODUCT_BUNDLE_IDENTIFIER: org.onebusaway.iphone
+  OBAWidget:
+    sources: ["Apps/OneBusAway/Assets.xcassets"]
+    entitlements:
+      properties:
+        com.apple.security.application-groups:
+          - group.org.onebusaway.iphone
+    info:
+      properties:
+        CFBundleDisplayName: OneBusAway
+        OBAKitConfig:
+          AppGroup: group.org.onebusaway.iphone
+          BundledRegionsFileName: regions.json
+          ExtensionURLScheme: onebusaway
+          RESTServerAPIKey: org.onebusaway.iphone
+          RegionsServerBaseAddress: https://regions.onebusaway.org
+          RegionsServerAPIPath: /regions-v3.json
+    settings:
+      base:
+        DEVELOPMENT_TEAM: 4ZQCMA634J
+        PRODUCT_BUNDLE_IDENTIFIER: org.onebusaway.iphone.OBAWidget
+include:
+  - path: OBAKitUITests/project.yml
+  - path: Apps/Shared/app_shared.yml
+  - path: Apps/Shared/info_plist.yml
+  - path: Apps/Shared/analytics_fx_config.yml
+  - path: Apps/Shared/push_config.yml
+  - path: OBAKitTests/project.yml
+  - path: OBAWidget/project.yml
+  - path: Apps/OneBusAway/watch.yml
+    relativePaths: false
+    enable: ${OBA_WATCH}
+  - path: Apps/Shared/healthkit.yml
+    relativePaths: false
+    enable: ${OBA_HEALTHKIT}

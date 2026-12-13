@@ -1,0 +1,273 @@
+//
+//  URLSchemeRouter.swift
+//  OBAKit
+//
+//  Copyright © Open Transit Software Foundation
+//  This source code is licensed under the Apache 2.0 license found in the
+//  LICENSE file in the root directory of this source tree.
+//
+
+import CoreLocation
+import Foundation
+
+/// A data object for viewing a stop from decoding an URL with `URLSchemeRouter`.
+public struct StopURLData: Equatable {
+    public let stopID: StopID
+    public let regionID: Int?
+
+    /// Initializes a `StopURLData` instance.
+    ///
+    /// - Parameters:
+    ///   - stopID: The unique identifier of the target stop.
+    ///   - regionID: The optional region identifier hosting the stop.
+    public init(stopID: StopID, regionID: Int? = nil) {
+        self.stopID = stopID
+        self.regionID = regionID
+    }
+}
+
+/// `AddRegionURLData` is a data structure that encapsulates the information needed to add a new region
+/// through a deep link. All URL values must be percent-encoded inside the deep link; an unencoded `&`
+/// inside a nested URL ends that value.
+///
+/// - Parameters:
+///   - name: The name of the region to be added. This is a human-readable string that identifies the region.
+///   - regionID: The region's identifier on the Obaco sidecar. Optional, because links generated before
+///               `region-id` was emitted omit it — but every sidecar-backed feature (alerts, alarms, push
+///               registration, surveys) 404s when it's missing, since `Region` then falls back to a random
+///               identifier the sidecar has never heard of.
+///   - obaURL: The URL to the OneBusAway (OBA) server for the region. This URL is used to access transit data.
+///   - otpURL: An optional URL to the OpenTripPlanner (OTP) server, used for trip planning.
+///   - sidecarURL: An optional base URL for the Obaco sidecar server.
+///   - umamiURL: An optional Umami analytics server URL. Never read this directly to decide whether
+///               analytics is enabled — use `umamiAnalytics`.
+///   - umamiID: An optional Umami website ID. Like `umamiURL`, this can dangle (e.g. an ID with an
+///              invalid URL); use `umamiAnalytics`.
+public struct AddRegionURLData {
+    public let name: String
+    public let regionID: Int?
+    public let obaURL: URL
+    public let otpURL: URL?
+    /// An optional URL to an OTP 2.x GTFS GraphQL server (`otp-graphql-url`).
+    /// Its presence is the explicit "this is an OTP 2.x GraphQL server" signal;
+    /// when set, it is preferred over `otpURL` for trip planning.
+    public let otpGraphQLURL: URL?
+    /// Whether the GraphQL server exposes vehicle rental data
+    /// (`otp-graphql-bikeshare=true`). Meaningless without `otpGraphQLURL`.
+    public let supportsOTPGraphQLBikeshare: Bool
+    public let sidecarURL: URL?
+    public let umamiURL: URL?
+    public let umamiID: String?
+
+    /// The both-or-nothing Umami config: non-nil only when both `umamiURL` and a
+    /// non-blank `umamiID` are present. Consumers must use this, not the raw fields.
+    public var umamiAnalytics: UmamiAnalyticsConfig? {
+        UmamiAnalyticsConfig(url: umamiURL, id: umamiID)
+    }
+}
+
+/// `URLType` represents the types of URLs that the `URLSchemeRouter` can handle.
+/// It distinguishes between viewing a stop and adding a region through deep linking.
+///
+/// - viewStop: A URL type for viewing details of a specific stop.
+///   Contains a `StopURLData` object with the stop ID and region ID.
+/// - addRegion: A URL type for adding a new region.
+///   Contains an optional `AddRegionURLData` object with the necessary information for adding the region.
+///   If the data is nil, it indicates that the URL didn't contain valid or complete data for adding a region.
+/// - viewRentals: A URL type for showing bikeshare and scooter rentals on the map around a
+///   coordinate (`onebusaway://rentals?lat=47.61&lon=-122.34`). Only produced for a valid
+///   coordinate; a malformed link decodes to nil, like an unknown host.
+public enum URLType {
+    case viewStop(StopURLData)
+    case addRegion(AddRegionURLData?)
+    case viewRentals(CLLocationCoordinate2D)
+}
+/// Provides support for deep linking into the app by way of a custom URL scheme.
+///
+/// Custom URL scheme deep linking (e.g. `onebusaway://view-stop?stopID=12345&regionID=1`)
+/// is the most reliable way to perform deep linking into the iOS app from an extension like the Today View.
+/// The only reason we don't use it everywhere is because the URLs generated are completely useless unless
+/// their recipient has a compatible version of OneBusAway installed on their device.
+public class URLSchemeRouter: NSObject {
+    /// The app bundle's URL scheme for extensions.
+    private let scheme: String
+
+    private let viewStopHost = "view-stop"
+    private let addRegionHost = "add-region"
+    private let viewRentalsHost = "rentals"
+
+    /// Creates a new URL Scheme Router.
+    /// - Parameter scheme: The app bundle's `extensionURLScheme` value.
+    public init(scheme: String) {
+        self.scheme = scheme
+    }
+
+    /// Decode URL Types based on host
+    public func decodeURLType(from url: URL) -> URLType? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+
+        switch components.host {
+        case viewStopHost, "stop", "viewStop":
+            return decodeViewStop(from: components)
+        case addRegionHost:
+            return decodeAddRegion(from: components)
+        case viewRentalsHost:
+            return decodeViewRentals(from: components)
+        default:
+            return nil
+        }
+    }
+
+    // MARK: - Rentals URLs
+
+    /// Encodes a link that opens the map's bike and scooter layers around `coordinate`.
+    public func encodeViewRentals(coordinate: CLLocationCoordinate2D) -> URL {
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = viewRentalsHost
+        components.queryItems = [
+            URLQueryItem(name: "lat", value: String(coordinate.latitude)),
+            URLQueryItem(name: "lon", value: String(coordinate.longitude))
+        ]
+        return components.url!
+    }
+
+    /// Decodes `rentals?lat=…&lon=…`. Both are required, must parse as finite
+    /// numbers, and must lie on the globe; anything else is not a rentals link
+    /// (nil), so the app ignores it rather than flying the map to (0, 0) or to a
+    /// coordinate MapKit would reject.
+    private func decodeViewRentals(from components: URLComponents) -> URLType? {
+        guard
+            let latString = components.queryItem(named: "lat")?.value?.strip(),
+            let lonString = components.queryItem(named: "lon")?.value?.strip(),
+            let latitude = Double(latString),
+            let longitude = Double(lonString),
+            latitude.isFinite, longitude.isFinite,
+            (-90.0...90.0).contains(latitude),
+            (-180.0...180.0).contains(longitude) else {
+            return nil
+        }
+        return .viewRentals(CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
+    }
+
+    // MARK: - Stop URLs
+    /// Encodes the ID for a Stop along with its Region ID into an URL with the scheme `extensionURLScheme`.
+    /// - Parameters:
+    ///   - stopID: The ID for the Stop.
+    ///   - regionID: The ID for the Region that hosts the Stop.
+    public func encodeViewStop(stopID: StopID, regionID: Int) -> URL {
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = viewStopHost
+        components.queryItems = [URLQueryItem(name: "stopID", value: stopID), URLQueryItem(name: "regionID", value: String(regionID))]
+
+        return components.url!
+    }
+
+    /// Decodes a `StopURLData` struct from `url`, which can be used to display a stop.
+    /// - Parameter url: An URL created from calling `URLSchemeRouter.encode()`
+    private func decodeViewStop(from components: URLComponents) -> URLType? {
+        guard
+            let rawStopID = components.queryItem(named: "stopID")?.value
+                ?? components.queryItem(named: "stop_id")?.value
+                ?? components.queryItem(named: "id")?.value
+        else {
+            return nil
+        }
+        let stopID = rawStopID.strip()
+        guard !stopID.isEmpty else {
+            return nil
+        }
+        let regionIDString = components.queryItem(named: "regionID")?.value
+            ?? components.queryItem(named: "region_id")?.value
+            ?? components.queryItem(named: "region")?.value
+
+        let isStopHost = components.host == "stop"
+        let regionID: Int?
+        if let regionIDString {
+            guard let parsed = Int(regionIDString.strip()) else { return nil }
+            regionID = parsed
+        } else if isStopHost {
+            regionID = nil
+        } else {
+            return nil
+        }
+
+        return .viewStop(StopURLData(stopID: stopID, regionID: regionID))
+    }
+
+    // MARK: - Add Region URLs
+    /// Decodes an `AddRegionURLData` from `add-region` URL components. `name` and a valid
+    /// `oba-url` are required; `region-id`, `otp-url`, `otp-graphql-url`,
+    /// `otp-graphql-bikeshare`, `sidecar-url`, `umami-url`, and
+    /// `umami-id` are optional, and invalid optional values degrade to `nil`.
+    private func decodeAddRegion(from components: URLComponents) -> URLType? {
+        guard
+            let rawName = components.queryItem(named: "name")?.value,
+            let obaUrlString = components.queryItem(named: "oba-url")?.value,
+            let obaURL = validateAndCreateURL(from: obaUrlString) else {
+            return .addRegion(nil)
+        }
+        let name = rawName.strip()
+        guard !name.isEmpty else {
+            return .addRegion(nil)
+        }
+
+        var umamiID: String?
+        if let rawUmamiID = components.queryItem(named: "umami-id")?.value {
+            let trimmed = rawUmamiID.strip()
+            umamiID = trimmed.isEmpty ? nil : trimmed
+        }
+
+        // A malformed region-id degrades to nil rather than rejecting the link:
+        // the region is still worth adding, it just loses sidecar features.
+        var regionID: Int?
+        if let rawRegionID = components.queryItem(named: "region-id")?.value {
+            regionID = Int(rawRegionID.strip())
+        }
+
+        let bikeshareFlag = components.queryItem(named: "otp-graphql-bikeshare")?.value?.strip().lowercased()
+
+        return .addRegion(AddRegionURLData(
+            name: name,
+            regionID: regionID,
+            obaURL: obaURL,
+            otpURL: optionalURL(named: "otp-url", in: components),
+            otpGraphQLURL: optionalURL(named: "otp-graphql-url", in: components),
+            supportsOTPGraphQLBikeshare: bikeshareFlag == "true" || bikeshareFlag == "1",
+            sidecarURL: optionalURL(named: "sidecar-url", in: components),
+            umamiURL: optionalURL(named: "umami-url", in: components),
+            umamiID: umamiID))
+    }
+
+    /// Extracts and validates an optional URL query item; missing or invalid values become `nil`.
+    private func optionalURL(named name: String, in components: URLComponents) -> URL? {
+        guard let string = components.queryItem(named: name)?.value else {
+            return nil
+        }
+        return validateAndCreateURL(from: string)
+    }
+
+    /// Validates that a URL string represents a proper URL with a scheme or is a valid path
+    private func validateAndCreateURL(from urlString: String) -> URL? {
+        // First check if the string is blank (empty or whitespace only)
+        let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return nil
+        }
+
+        // Try to create URL
+        guard let url = URL(string: urlString) else {
+            return nil
+        }
+
+        // Validate the URL has either a scheme or is a path
+        if url.scheme != nil || urlString.hasPrefix("/") {
+            return url
+        }
+
+        return nil
+    }
+}

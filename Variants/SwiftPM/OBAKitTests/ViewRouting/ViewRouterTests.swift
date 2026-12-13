@@ -1,0 +1,403 @@
+//
+//  ViewRouterTests.swift
+//  OBAKitTests
+//
+//  Copyright © Open Transit Software Foundation
+//  This source code is licensed under the Apache 2.0 license found in the
+//  LICENSE file in the root directory of this source tree.
+//
+
+import Foundation
+import SafariServices
+import Testing
+import UIKit
+@testable import OBAKit
+@testable import OBAKitCore
+
+@MainActor
+private final class ViewRouterURLDelegate: NSObject, ApplicationDelegate {
+    var uiApplication: UIApplication?
+    var isIdleTimerDisabled: Bool = false
+    var isRegisteredForRemoteNotifications: Bool = false
+    var openedURLs: [URL] = []
+
+    func applicationReloadRootInterface(_ app: Application) {}
+
+    func canOpenURL(_ url: URL) -> Bool { true }
+
+    func open(_ url: URL, options: [UIApplication.OpenExternalURLOptionsKey: Any], completionHandler completion: ((Bool) -> Void)?) {
+        openedURLs.append(url)
+        completion?(true)
+    }
+}
+
+@Suite(.serialized)
+@MainActor
+final class ViewRouterTests: OBATestCase {
+
+    @Test func `Navigate to StopID pushes a stop controller`() throws {
+        let queue = OperationQueue()
+        let dataLoader = MockDataLoader(testName: "ViewRouterTests")
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+
+        let root = UIViewController()
+        let navigation = UINavigationController(rootViewController: root)
+
+        application.viewRouter.navigateTo(stopID: "1_123", from: root)
+
+        let pushed = try #require(navigation.viewControllers.last)
+        #expect(pushed !== root, "Expected a new view controller to be pushed")
+
+        #expect(pushed is StopPageViewController, "Expected the stop page to be pushed")
+    }
+
+    /// A rider who turned off the old "Use new stop page" Experimental toggle
+    /// still has this key stored as `false`. Every way the router opens a stop
+    /// has to ignore it.
+    @Test func `A stored opt-out of the new stop page still opens the stop page`() throws {
+        let retiredNewStopPageKey = "OBAUseNewStopPage"
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        userDefaults.set(false, forKey: retiredNewStopPageKey)
+        #expect(application.userDefaults.object(forKey: retiredNewStopPageKey) as? Bool == false)
+
+        let stop = try #require(try Fixtures.loadSomeStops().first)
+
+        let byIDRoot = UIViewController()
+        let byIDNavigation = UINavigationController(rootViewController: byIDRoot)
+        application.viewRouter.navigateTo(stopID: stop.id, from: byIDRoot)
+        #expect(byIDNavigation.viewControllers.last is StopPageViewController)
+
+        let byStopRoot = UIViewController()
+        let byStopNavigation = UINavigationController(rootViewController: byStopRoot)
+        application.viewRouter.navigateTo(stop: stop, from: byStopRoot)
+        #expect(byStopNavigation.viewControllers.last is StopPageViewController)
+
+        #expect(application.viewRouter.makeStopController(stop: stop, showToolbarOnBottom: true) is StopPageViewController)
+        #expect(application.viewRouter.makeStopController(stopID: stop.id, showToolbarOnBottom: true) is StopPageViewController)
+    }
+
+    @Test func `Navigate to StopID hands the transfer context to the stop screen`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        #expect(application.userDataStore.highlightTransferTrip)
+
+        let root = UIViewController()
+        let navigation = UINavigationController(rootViewController: root)
+        let context = TransferContext(
+            arrivalTime: Date(timeIntervalSince1970: 1_700_000_000),
+            fromRouteShortName: "49",
+            fromTripHeadsign: "Downtown Seattle Broadway",
+            fromTripID: "1_40984902"
+        )
+
+        application.viewRouter.navigateTo(stopID: "1_123", from: root, transferContext: context)
+
+        let pushed = try #require(navigation.viewControllers.last as? StopPageViewController)
+        #expect(pushed.transferContext == context)
+    }
+
+    @Test func `Navigate to StopID drops the transfer context when the trip highlight is off`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        application.userDataStore.highlightTransferTrip = false
+
+        let root = UIViewController()
+        let navigation = UINavigationController(rootViewController: root)
+        let context = TransferContext(
+            arrivalTime: Date(timeIntervalSince1970: 1_700_000_000),
+            fromRouteShortName: "49",
+            fromTripHeadsign: "Downtown Seattle Broadway"
+        )
+
+        application.viewRouter.navigateTo(stopID: "1_123", from: root, transferContext: context)
+
+        let pushed = try #require(navigation.viewControllers.last as? StopPageViewController)
+        #expect(pushed.transferContext == nil)
+    }
+
+    /// A shared trip link: boarding at 1_75414 (row 5 of trip 1_18196913), the
+    /// sharer stepping off at 1_25900 (row 20). The destination has to reach the
+    /// stops the rider sees, in the list and on the map, not just be stored.
+    @Test func `Navigate to arrivalDeparture pushes the trip map host, and a shared destination reaches its stop list and map`() async throws {
+        let queue = OperationQueue()
+        let dataLoader = MockDataLoader(testName: "ViewRouterTests")
+        let trip = Fixtures.loadData(file: "trip_details_1_18196913.json")
+        dataLoader.mock(data: trip) { $0.url?.path.contains("/api/where/trip-details") ?? false }
+        dataLoader.mock(data: trip) { $0.url?.path.contains("/api/where/arrival-and-departure-for-stop") ?? false }
+        let emptyShape = Data(#"{"data":{"entry":{"length":0,"points":"","levels":""}},"code":200,"version":2,"text":"OK","currentTime":1700000000000}"#.utf8)
+        dataLoader.mock(data: emptyShape) { $0.url?.path.contains("/api/where/shape") ?? false }
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+
+        let root = UIViewController()
+        let navigation = UINavigationController(rootViewController: root)
+
+        // Loaded with its references, which the page reads as soon as its view
+        // loads. Its own trip differs, but the stop list is built from the trip
+        // details the stub answers with, where 1_75414 is row 5.
+        let stopArrivals = try Fixtures.loadRESTAPIPayload(
+            type: StopArrivals.self,
+            fileName: "arrivals-and-departures-for-stop-1_75414.json"
+        )
+        let boarding = try #require(stopArrivals.arrivalsAndDepartures.first)
+        #expect(boarding.stopID == "1_75414")
+        application.viewRouter.navigateTo(arrivalDeparture: boarding, from: root, destinationStopID: "1_25900")
+
+        let host = try #require(navigation.viewControllers.last as? TripMapHostViewController)
+        host.loadViewIfNeeded()
+        host.tripPage.viewModel.loadData()
+        await host.tripPage.viewModel.loadDataTask?.value
+
+        let list = host.tripPage.viewModel.stopList
+        #expect(list.rows.count == 53)
+        #expect(list.rows.firstIndex { $0.isUserStop } == 20)
+        #expect(list.rows[20].stopID == "1_25900")
+        #expect(list.rows.firstIndex { $0.isBoardingStop } == 5)
+
+        let mapStops = try #require(host.tripPage.mapFocus.content?.stops)
+        #expect(mapStops.firstIndex { $0.isUserStop } == 20)
+        #expect(mapStops.firstIndex { $0.isBoardingStop } == 5)
+    }
+
+    // MARK: - Popover anchoring
+
+    /// On iPadOS 18 the More sheet is a compact-width form sheet, so callers pass
+    /// `isPopover: false`, yet UIKit still shows an action sheet as a popover and
+    /// raises if it has no anchor. The passed source has to be applied regardless.
+    /// (An action-sheet alert has no popover controller on the iPhone simulator
+    /// the tests run on, so these stand in with controllers UIKit already treats
+    /// as popovers.)
+    @Test func `present anchors a popover to the passed source even when isPopover is false`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let presenter = UIViewController()
+
+        // The presenter is off-window, so the presentation itself is abandoned and
+        // UIKit drops its popover controller; hold the one the router configures.
+        let barButtonSheet = UIViewController()
+        barButtonSheet.modalPresentationStyle = .popover
+        let barButtonPopover = try #require(barButtonSheet.popoverPresentationController)
+        let item = UIBarButtonItem(title: "Contact", style: .plain, target: nil, action: nil)
+        application.viewRouter.present(barButtonSheet, from: presenter, isPopover: false, popoverBarButtonItem: item)
+        #expect(barButtonPopover.barButtonItem === item)
+
+        let viewSheet = UIViewController()
+        viewSheet.modalPresentationStyle = .popover
+        let viewPopover = try #require(viewSheet.popoverPresentationController)
+        let frame = CGRect(x: 10, y: 20, width: 0, height: 0)
+        application.viewRouter.present(viewSheet, from: presenter, isPopover: false, popoverSourceView: presenter.view, popoverSourceFrame: frame)
+        #expect(viewPopover.sourceView === presenter.view)
+        #expect(viewPopover.sourceRect == frame)
+    }
+
+    // MARK: - Trip entry points
+
+    /// Searching the map for a vehicle number opens that vehicle's trip.
+    @Test func `A vehicle search result pushes the trip map host`() async throws {
+        let dataLoader = MockDataLoader(testName: "ViewRouterTests")
+        Fixtures.stubOnDemandViewportProbe(dataLoader: dataLoader)
+        let application = buildApplication(queue: OperationQueue(), dataLoader: dataLoader)
+        let data = Fixtures.loadData(file: "api_where_vehicle_1_4351.json")
+        let vehicle = try JSONDecoder.RESTDecoder().decode(RESTAPIResponse<VehicleStatus>.self, from: data).entry
+        let map = MapViewController(application: application)
+        let navigation = UINavigationController(rootViewController: map)
+
+        let response = SearchResponse(
+            request: SearchRequest(query: "4351", type: .vehicleID),
+            results: [vehicle],
+            boundingRegion: nil,
+            error: nil
+        )
+        map.mapRegionManager(application.mapRegionManager, showSearchResult: response)
+        await poll(until: { navigation.viewControllers.count == 2 }, "the search result never opened")
+
+        let host = try #require(navigation.viewControllers.last as? TripMapHostViewController)
+        #expect(host.tripPage.viewModel.tripConvertible.tripID == "1_47649081")
+        #expect(host.tripPage.viewModel.tripConvertible.vehicleStatus === vehicle)
+    }
+
+    // MARK: - MapPanel Deep-Link & Sheet Routing
+
+    /// Verifies that constructing a `MapPanelRootController` registers it with
+    /// `ViewRouter` and resolves dynamically from context or as fallback.
+    @Test func `MapPanelRootController registers and resolves in ViewRouter`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let panel = MapPanelRootController(application: application)
+
+        #expect(application.viewRouter.mapPanelRootController === panel)
+        #expect(application.viewRouter.mapPanelRootController(from: panel) === panel)
+    }
+
+    /// Verifies `rootNavigateTo(page:)` maps tab destinations to their
+    /// corresponding sheet routes in map-panel mode.
+    @Test func `rootNavigateTo maps pages correctly in map panel mode`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let panel = MapPanelRootController(application: application)
+
+        application.viewRouter.rootNavigateTo(page: .recentStops, from: panel)
+        #expect(panel.coordinator.stackedRoutes.last == .recentStopsAll)
+
+        application.viewRouter.rootNavigateTo(page: .bookmarks, from: panel)
+        #expect(panel.coordinator.stackedRoutes.last == .bookmarksAll)
+
+        application.viewRouter.rootNavigateTo(page: .more, from: panel)
+        #expect(panel.coordinator.stackedRoutes.last == .more)
+
+        application.viewRouter.rootNavigateTo(page: .map, from: panel)
+        #expect(panel.coordinator.currentRoute == .home)
+        #expect(panel.coordinator.stackedRoutes.isEmpty)
+    }
+
+    /// Verifies `navigate(to:)` routes directly to the floating sheet coordinator
+    /// when the modern map panel is the active root controller.
+    @Test func `navigate to AppSheetRoute navigates sheet coordinator in map panel mode`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let panel = MapPanelRootController(application: application)
+
+        let handled = application.viewRouter.navigate(to: .stopDetails(stopID: "1_75403"), from: panel)
+        #expect(handled)
+        #expect(panel.coordinator.stackedRoutes.last == .stopDetails(stopID: "1_75403"))
+
+        application.viewRouter.navigate(to: .home, from: panel, popToRootFirst: true)
+        #expect(panel.coordinator.currentRoute == .home)
+        #expect(panel.coordinator.stackedRoutes.isEmpty)
+    }
+
+    /// Verifies external navigation (`pushStopFromOutside`) pushes a stop sheet
+    /// into the map panel without dropping when map-panel mode is active.
+    @Test func `pushStopFromOutside routes into map panel coordinator when map panel is active`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let panel = MapPanelRootController(application: application)
+
+        application.pushStopFromOutside("1_9999")
+        #expect(panel.coordinator.stackedRoutes.last == .stopDetails(stopID: "1_9999"))
+    }
+
+    /// Verifies `navigateTo(stopID:from:)` with a controller lacking a navigation controller
+    /// routes into the map panel sheet coordinator without tripping assertions.
+    @Test func `navigateTo stopID from bare controller in map panel mode routes into sheet coordinator`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let panel = MapPanelRootController(application: application)
+
+        let child = UIViewController()
+        panel.addChild(child)
+        panel.view.addSubview(child.view)
+        child.didMove(toParent: panel)
+
+        application.viewRouter.navigateTo(stopID: "1_4321", from: child)
+        #expect(panel.coordinator.stackedRoutes.last == .stopDetails(stopID: "1_4321"))
+    }
+
+    /// Verifies opening a custom scheme URL (`onebusaway://stop?id=...`)
+    /// through `Application.application(_:open:options:)` routes into the sheet coordinator.
+    @Test func `opening custom scheme stop URL routes to stop sheet in map panel mode`() throws {
+        let dataLoader = MockDataLoader(testName: "ViewRouterTests")
+        dataLoader.mock(data: Fixtures.loadData(file: "pugetsound-weather.json")) {
+            $0.url?.path.contains("/weather.json") ?? false
+        }
+
+        let application = buildApplication(queue: OperationQueue(), dataLoader: dataLoader)
+        let panel = MapPanelRootController(application: application)
+
+        let window = UIWindow(windowScene: try testWindowScene())
+        window.rootViewController = panel
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        let delegate = TestAppDelegate()
+        delegate.uiApplication = .shared
+        application.delegate = delegate
+
+        let customURL = try #require(URL(string: "onebusaway://stop?id=1_75403"))
+        let handled = application.application(UIApplication.shared, open: customURL, options: [:])
+        #expect(handled)
+        #expect(panel.coordinator.stackedRoutes.last == .stopDetails(stopID: "1_75403"))
+    }
+
+    /// Verifies `navigate(to: AppSheetRoute)` translates sheet routes into tab switches
+    /// when classic mode (`ClassicApplicationRootController`) is active.
+    @Test func `navigate to AppSheetRoute translates to classic tabs when classic mode is active`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let classicRoot = ClassicApplicationRootController(application: application)
+
+        #expect(application.viewRouter.rootController === classicRoot)
+
+        let handledRecent = application.viewRouter.navigate(to: .recentStopsAll)
+        #expect(handledRecent)
+        #expect(classicRoot.selectedIndex == ClassicApplicationRootController.Page.recentStops.rawValue)
+
+        let handledBookmarks = application.viewRouter.navigate(to: .bookmarksAll)
+        #expect(handledBookmarks)
+        #expect(classicRoot.selectedIndex == ClassicApplicationRootController.Page.bookmarks.rawValue)
+
+        let handledMore = application.viewRouter.navigate(to: .more)
+        #expect(handledMore)
+        #expect(classicRoot.selectedIndex == ClassicApplicationRootController.Page.more.rawValue)
+
+        let handledHome = application.viewRouter.navigate(to: .home)
+        #expect(handledHome)
+        #expect(classicRoot.selectedIndex == ClassicApplicationRootController.Page.map.rawValue)
+    }
+
+    /// Verifies `navigate(to: .stopDetails)` uses the supplied navigation controller context
+    /// in classic mode to push the stop controller.
+    @Test func `navigate to stopDetails pushes onto supplied navigation controller in classic mode`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let root = UIViewController()
+        let nav = UINavigationController(rootViewController: root)
+
+        let handled = application.viewRouter.navigate(to: .stopDetails(stopID: "1_4321"), from: root)
+        #expect(handled)
+        #expect(nav.viewControllers.count == 2)
+    }
+
+    /// In classic mode, a stop route's transfer context reaches the pushed stop screen.
+    @Test func `navigate to stopDetails hands the transfer context to the stop screen in classic mode`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        #expect(application.userDataStore.highlightTransferTrip)
+
+        let root = UIViewController()
+        let navigation = UINavigationController(rootViewController: root)
+        let context = TransferContext(
+            arrivalTime: Date(timeIntervalSince1970: 1_700_000_000),
+            fromRouteShortName: "49",
+            fromTripHeadsign: "Downtown Seattle Broadway",
+            fromTripID: "1_40984902"
+        )
+
+        let handled = application.viewRouter.navigate(to: .stopDetails(stopID: "1_4321", transferContext: context), from: root)
+
+        #expect(handled)
+        let pushed = try #require(navigation.viewControllers.last as? StopPageViewController)
+        #expect(pushed.transferContext == context)
+    }
+
+    @Test func `openURL presents Safari only for HTTP(S), opens safe schemes, and drops blocked schemes`() throws {
+        let application = buildApplication(queue: OperationQueue(), dataLoader: MockDataLoader(testName: "ViewRouterTests"))
+        let delegate = ViewRouterURLDelegate()
+        application.delegate = delegate
+
+        let host = UIViewController()
+        let window = UIWindow(windowScene: try testWindowScene())
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        withExtendedLifetime(delegate) {
+            let blockedURL = URL(string: "javascript:alert(1)")!
+            application.viewRouter.openURL(blockedURL, from: host)
+            application.openAgencyAlertURL(blockedURL)
+            #expect(host.presentedViewController == nil)
+            #expect(delegate.openedURLs.isEmpty)
+
+            let telURL = URL(string: "tel:+12065550100")!
+            application.viewRouter.openURL(telURL, from: host)
+            application.openAgencyAlertURL(telURL)
+            #expect(host.presentedViewController == nil)
+            #expect(delegate.openedURLs == [telURL, telURL])
+
+            let httpsURL = URL(string: "https://example.com/alerts/1")!
+            application.viewRouter.openURL(httpsURL, from: host)
+            #expect(host.presentedViewController is SFSafariViewController)
+        }
+    }
+}
