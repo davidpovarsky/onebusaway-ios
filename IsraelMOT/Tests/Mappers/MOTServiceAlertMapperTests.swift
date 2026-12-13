@@ -287,7 +287,9 @@ struct MOTServiceAlertMapperTests {
         )
         let routes = try #require(response.data)
         #expect(routes.count == 6)
-        #expect(routes.flatMap(\.sections).filter { $0.specialMessages == nil }.count == 14)
+        let sections: [SectionDTO] = routes.flatMap(\.sections)
+        let sectionsWithoutMessages: [SectionDTO] = sections.filter { $0.specialMessages == nil }
+        #expect(sectionsWithoutMessages.count == 14)
         for route in routes {
             let alerts = MOTServiceAlertMapper.plannerAlerts(from: route, languageCode: "he")
             #expect(alerts.isComplete)
