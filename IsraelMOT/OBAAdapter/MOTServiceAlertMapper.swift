@@ -187,7 +187,7 @@ nonisolated public enum MOTServiceAlertMapper {
     }
     #endif
 
-    private struct Content: Equatable {
+    private nonisolated struct Content: Equatable, Sendable {
         let header: MOTSpecialMessageTextDTO?
         let message: MOTSpecialMessageTextDTO?
         let cause: MOTSpecialMessageTextDTO?
