@@ -2,11 +2,11 @@
 //  IsraelTransitRepairUITests.swift
 //  OBAKitUITests
 //
-//  Focused UI tests verifying the physical-iPad transit repairs for OneBusAway Israel:
+//  Simulator UI regressions for OneBusAway Israel; physical acceptance is separate:
 //  - Route search end-to-end and selection
-//  - Stop 5130 route focus and agency colors without live GPS
-//  - Trip 86 honest stop times (no 0:00 / 1181 min countdown)
-//  - Progressive stop loading and rapid cancellation stability
+//  - Fixture route timeline opens the existing stop details
+//  - Actual fixture TripPage preserves unknown stop times
+//  - Switching fixture stops preserves the selected stop identity
 //  - Ambient viewport active routes layer zoom safety
 //
 
@@ -273,75 +273,70 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// Test 2: Ramot Stop 5130 route focus and operator colors
-    /// Verifies that route chips are focusable even without live GPS, and operator colors render correctly.
-    func testRamotStopRouteFocusAndColors() throws {
-        let ramotLocation = CLLocation(latitude: 31.815, longitude: 35.201) // Near stop 5130 (צומת רמות/גולדה)
-        launchApp(useMapPanel: false, location: ramotLocation)
-
-        let map = try locateAndVerifyMap()
-        XCTAssertTrue(map.exists)
-
-        Thread.sleep(forTimeInterval: 2.0)
-
-        // Capture stop focus evidence
-        let stopScreenshot = XCTAttachment(screenshot: app.screenshot())
-        stopScreenshot.name = "Ramot_Stop_5130_Focus_And_Colors"
-        stopScreenshot.lifetime = .keepAlways
-        add(stopScreenshot)
-
-        XCTAssertEqual(app.state, .runningForeground, "App must remain healthy after stop focus")
-    }
-
-    /// Test 3: Trip 86 honest stop times (no 0:00 / 1181 min)
-    /// Verifies that trips with unknown stop times display honest dashes or absence, not midnight.
-    func testTrip86UnknownTimeHonesty() throws {
-        let location = CLLocation(latitude: 31.790, longitude: 35.210)
-        launchApp(useMapPanel: false, location: location)
-
-        let map = try locateAndVerifyMap()
-        XCTAssertTrue(map.exists)
-
-        // Verify that no text element contains fake countdown '1181' or '0:00'
-        let fakeCountdown = app.staticTexts["1181 min"]
-        let fakeCountdownHe = app.staticTexts["1181 דק׳"]
-        let fakeMidnight = app.staticTexts["0:00"]
-
-        XCTAssertFalse(fakeCountdown.exists, "Fake 1181 min countdown must not appear")
-        XCTAssertFalse(fakeCountdownHe.exists, "Fake 1181 min countdown must not appear")
-        XCTAssertFalse(fakeMidnight.exists, "Fake 0:00 midnight stop time must not appear")
-
-        let tripScreenshot = XCTAttachment(screenshot: app.screenshot())
-        tripScreenshot.name = "Trip_86_Honest_Stop_Times"
-        tripScreenshot.lifetime = .keepAlways
-        add(tripScreenshot)
-
+    /// A real route-timeline tap opens the existing StopDetails surface.
+    /// This fixture is stop 99171, not live Ramot/5130; operator colors and map
+    /// focus still require their own acceptance evidence.
+    func testFixtureRouteStopOpensExistingStopDetails() throws {
+        try launchFixtureRouteTimeline()
+        try openFixtureStop(code: "99171", name: "מוצא בדיקה")
+        recordTransitFixtureScreenshot("Fixture_Route_Stop_99171_Details")
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// Test 4: Progressive stop loading and cancellation safety
-    /// Verifies rapid interactions between stops do not cause race conditions or crashes.
-    func testProgressiveStopLoadingAndCancellation() throws {
-        let location = CLLocation(latitude: 31.790, longitude: 35.210)
-        launchApp(useMapPanel: false, location: location)
+    /// Exercise the unknown-time regression on an actual TripPage. The existing
+    /// local route-71 fixture supplies three stops with nil scheduled times; it
+    /// does not claim to reproduce a live Trip86 response.
+    func testFixtureTripUnknownStopTimesStayAbsent() throws {
+        try launchFixtureRouteTimeline()
+        let selected = NSPredicate(format: "identifier BEGINSWITH %@",
+                                   "oba.map.ambient_vehicle.selected:mot:route:99007101:")
+        let vehicles = app.buttons.matching(selected)
+        let vehicle = vehicles.firstMatch
+        XCTAssertTrue(vehicle.waitForExistence(timeout: 20), "The exact fixture vehicle must load")
+        XCTAssertEqual(vehicles.count, 1)
+        XCTAssertTrue(vehicle.isHittable)
+        vehicle.tap()
 
-        let map = try locateAndVerifyMap()
-        XCTAssertTrue(map.exists)
+        let openTrip = app.buttons["oba.ambient_vehicle.open_trip_button"]
+        XCTAssertTrue(openTrip.waitForExistence(timeout: 8))
+        XCTAssertTrue(openTrip.isHittable)
+        openTrip.tap()
+        let trip = app.descendants(matching: .any)["oba.trip_page.view"].firstMatch
+        XCTAssertTrue(trip.waitForExistence(timeout: 15), "The real trip page must be presented")
 
-        // Rapid slight pans
-        for i in 1...4 {
-            map.swipeLeft()
-            Thread.sleep(forTimeInterval: 0.3)
-            map.swipeRight()
-            Thread.sleep(forTimeInterval: 0.3)
+        for name in ["מוצא בדיקה", "תחנת בדיקה", "יעד בדיקה"] {
+            let row = try revealFixtureTripStop(name: name, in: trip)
+            XCTAssertTrue(row.label.hasPrefix(name), "Each required fixture stop must be rendered")
+            // TripStopRow deliberately omits an unknown time from its combined
+            // VoiceOver label. Assert that loaded rows contain no invented clock.
+            XCTAssertNil(row.label.range(of: #"\b[0-9]{1,2}:[0-9]{2}\b"#, options: .regularExpression))
+            XCTAssertFalse(row.label.contains("1181"))
         }
+        XCTAssertFalse(app.staticTexts["1181 min"].exists)
+        XCTAssertFalse(app.staticTexts["1181 דק׳"].exists)
+        XCTAssertFalse(app.staticTexts["0:00"].exists)
+        recordTransitFixtureScreenshot("Fixture_Trip_Unknown_Stop_Times")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
 
-        XCTAssertEqual(app.state, .runningForeground, "App must remain responsive through rapid cancellation")
-
-        let cancelScreenshot = XCTAttachment(screenshot: app.screenshot())
-        cancelScreenshot.name = "Progressive_Loading_Cancellation_Healthy"
-        cancelScreenshot.lifetime = .keepAlways
-        add(cancelScreenshot)
+    /// Change real stop pages and verify each newly selected identity. The
+    /// immediate fixture has no transport gate, so this does not claim to prove
+    /// an in-flight cancellation race or the live progressive-loading budget.
+    func testFixtureStopSwitchingKeepsCurrentStopIdentity() throws {
+        try launchFixtureRouteTimeline()
+        let stops = [("99171", "מוצא בדיקה"), ("99172", "תחנת בדיקה"),
+                     ("99173", "יעד בדיקה"), ("99171", "מוצא בדיקה")]
+        for (code, name) in stops {
+            try openFixtureStop(code: code, name: name)
+            let close = app.buttons["סגור"].firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 5))
+            XCTAssertTrue(close.isHittable)
+            close.tap()
+            XCTAssertTrue(app.buttons["oba.israel.timeline.stop.99171"].firstMatch
+                .waitForExistence(timeout: 8), "Closing details must return to the actual route timeline")
+        }
+        recordTransitFixtureScreenshot("Fixture_Stop_Switching_Identity")
+        XCTAssertEqual(app.state, .runningForeground)
     }
 
     /// Test 5: Ambient viewport active routes zoom safety
@@ -457,6 +452,79 @@ final class IsraelTransitRepairUITests: XCTestCase {
         app.buttons["otp.advanced_options.save"].tap()
         assertPlannerCannotSubmit()
         assertGenericPlannerSummariesAreHidden()
+    }
+
+    // MARK: - Deterministic Route/Stop Acceptance Helpers
+
+    private func launchFixtureRouteTimeline() throws {
+        launchApp(useMapPanel: true, location: CLLocation(latitude: 31.790, longitude: 35.210),
+                  useRouteFixture: true)
+        XCTAssertTrue(try locateAndVerifyMap().exists)
+        let search = try XCTUnwrap([
+            app.buttons["oba.search_pill"], app.searchFields["oba.search_field"],
+            app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
+        ].first(where: { $0.waitForExistence(timeout: 3) }))
+        XCTAssertTrue(search.isEnabled)
+        XCTAssertFalse(search.frame.isEmpty)
+        XCTAssertTrue(app.frame.contains(search.frame))
+        search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let field = try XCTUnwrap([
+            app.textFields["oba.search_field"], app.searchFields["oba.search_field"],
+            app.searchFields.firstMatch
+        ].first(where: { $0.waitForExistence(timeout: 3) }))
+        field.tap()
+        field.typeText("71\n")
+        let stop = app.buttons["oba.israel.timeline.stop.99171"].firstMatch
+        if !stop.waitForExistence(timeout: 5) {
+            let route = try XCTUnwrap([
+                app.buttons.containing(.staticText, identifier: "71").firstMatch,
+                app.cells.containing(.staticText, identifier: "71").firstMatch,
+                app.staticTexts["71"].firstMatch
+            ].first(where: { $0.waitForExistence(timeout: 5) }))
+            XCTAssertTrue(route.isHittable)
+            route.tap()
+        }
+        XCTAssertTrue(stop.waitForExistence(timeout: 10), "The exact fixture timeline must load")
+    }
+
+    private func openFixtureStop(code: String, name: String) throws {
+        let stop = app.buttons["oba.israel.timeline.stop." + code].firstMatch
+        for _ in 0..<4 {
+            if stop.exists && stop.isHittable { break }
+            let timeline = app.scrollViews.containing(.button,
+                identifier: "oba.israel.timeline.stop.99171").firstMatch
+            XCTAssertTrue(timeline.exists, "Scrolling must target the route timeline, not the map")
+            if code == "99171" { timeline.swipeDown() } else { timeline.swipeUp() }
+        }
+        XCTAssertTrue(stop.exists && stop.isHittable, "The requested fixture stop must be tappable")
+        stop.tap()
+        // StopPageSheetHeaderView combines the actual name and stop code. Its
+        // label differs from the timeline's sequence-prefixed button label.
+        let identity = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", name, code)
+        let header = app.descendants(matching: .any).matching(identity).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "The selected stop's name AND code must load")
+        XCTAssertTrue(header.isHittable, "The stop identity must be visible in the active details page")
+        XCTAssertFalse(stop.isHittable, "The old timeline must no longer be the active interaction surface")
+    }
+
+    private func revealFixtureTripStop(name: String, in trip: XCUIElement) throws -> XCUIElement {
+        let row = trip.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        let list = trip.scrollViews.firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        for _ in 0..<5 {
+            if row.exists && row.isHittable { return row }
+            list.swipeUp()
+        }
+        XCTAssertTrue(row.exists && row.isHittable,
+                      "The real TripPage must render the required fixture stop: \(name)")
+        return row
+    }
+
+    private func recordTransitFixtureScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     // MARK: - Provider Options Acceptance Helpers
