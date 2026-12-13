@@ -15,7 +15,12 @@ public actor MOTCache {
 
     private var stops: [MOTStopCode: Entry<TransitStop>] = [:]
     private var routes: [MOTRouteID: Entry<TransitRoute>] = [:]
-    private var arrivals: [MOTStopCode: Entry<[TransitArrival]>] = [:]
+    private struct CachedArrivals {
+        let arrivals: [TransitArrival]
+        let serviceAlerts: MOTServiceAlertSnapshot
+    }
+
+    private var arrivals: [MOTStopCode: Entry<CachedArrivals>] = [:]
 
     public init() {}
 
@@ -44,15 +49,27 @@ public actor MOTCache {
     }
 
     public func getArrivals(stopCode: MOTStopCode) -> [TransitArrival]? {
+        getArrivalsAndServiceAlerts(stopCode: stopCode)?.arrivals
+    }
+
+    public func getArrivalsAndServiceAlerts(
+        stopCode: MOTStopCode
+    ) -> (arrivals: [TransitArrival], serviceAlerts: MOTServiceAlertSnapshot)? {
         guard let entry = arrivals[stopCode], entry.expiration > Date() else {
             arrivals.removeValue(forKey: stopCode)
             return nil
         }
-        return entry.value
+        return (entry.value.arrivals, entry.value.serviceAlerts)
     }
 
-    public func setArrivals(_ list: [TransitArrival], stopCode: MOTStopCode, ttl: TimeInterval = 30) {
-        arrivals[stopCode] = Entry(value: list, expiration: Date().addingTimeInterval(ttl))
+    public func setArrivals(
+        _ list: [TransitArrival],
+        stopCode: MOTStopCode,
+        ttl: TimeInterval = 30,
+        serviceAlerts: MOTServiceAlertSnapshot = .missing
+    ) {
+        let value = CachedArrivals(arrivals: list, serviceAlerts: serviceAlerts)
+        arrivals[stopCode] = Entry(value: value, expiration: Date().addingTimeInterval(ttl))
     }
 
     public func clearAll() {

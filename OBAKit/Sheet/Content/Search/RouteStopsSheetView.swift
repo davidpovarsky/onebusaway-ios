@@ -86,6 +86,7 @@ struct RouteStopsSheetView: View {
 
     @EnvironmentObject var coordinator: SheetCoordinator<AppSheetRoute>
     @Environment(\.dismiss) private var dismiss
+    @State private var selectedAlert: ServiceAlert?
 
     private var rows: [RouteStopsRow] { RouteStopsRow.rows(from: stopsForRoute) }
     var presentation: RouteStopsPresentation { RouteStopsPresentation(stopsForRoute: stopsForRoute) }
@@ -112,10 +113,28 @@ struct RouteStopsSheetView: View {
                 }
         }
         .searchSheetBackground()
+        .sheet(item: $selectedAlert) { alert in
+            RouteServiceAlertDetailSheet(alert: alert)
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            if !stopsForRoute.serviceAlerts.isEmpty || ServiceAlertNotice(status: stopsForRoute.serviceAlertsStatus) != nil {
+                ServiceAlertsSection(
+                    alerts: stopsForRoute.serviceAlerts,
+                    status: stopsForRoute.serviceAlertsStatus,
+                    onSelect: { selectedAlert = $0 }
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+            stopsContent
+        }
     }
 
     @ViewBuilder
-    private var content: some View {
+    private var stopsContent: some View {
         if let title = presentation.emptyTitle {
             EmptyStateView(title: title, systemImage: AppSymbol.error)
         } else if IsraelProviderBootstrap.isIsraelContext(routeID: stopsForRoute.route?.id) {

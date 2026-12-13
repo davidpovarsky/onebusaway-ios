@@ -47,6 +47,7 @@ struct StopDeparturesBuilder {
             survey: viewModel.currentSurvey,
             stopID: viewModel.stopID,
             serviceAlerts: viewModel.stopArrivals?.serviceAlerts ?? [],
+            serviceAlertsStatus: viewModel.stopArrivals?.serviceAlertsStatus,
             onDemandServices: viewModel.onDemandServices,
             sortType: viewModel.stopPreferences.sortType,
             walkMinutes: walkTime?.walkMinutes,

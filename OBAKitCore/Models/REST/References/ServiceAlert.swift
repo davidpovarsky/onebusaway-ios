@@ -28,12 +28,13 @@ public final class ServiceAlert: NSObject, Identifiable, Decodable, HasReference
     public private(set) var affectedTrips: Set<Trip> = []
 
     public let consequences: [Consequence]
-    public let createdAt: Date
+    /// Publication time, when supplied. An event start is not a publication time.
+    public let createdAt: Date?
     public let situationDescription: TranslatedString?
     public let id: String
-    public let publicationWindows: [TimeWindow]
-    public let reason: String
-    public let severity: String
+    public let publicationWindows: [TimeWindow]?
+    public let reason: String?
+    public let severity: String?
     public let summary: TranslatedString?
     public let urlString: TranslatedString?
 
@@ -59,12 +60,12 @@ public final class ServiceAlert: NSObject, Identifiable, Decodable, HasReference
         activeWindows = try container.decode(Set<TimeWindow>.self, forKey: .activeWindows)
         affectedEntities = try container.decode([AffectedEntity].self, forKey: .affectedEntities)
         consequences = try container.decode([Consequence].self, forKey: .consequences)
-        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt)
         situationDescription = try container.decodeIfPresent(TranslatedString.self, forKey: .situationDescription)
         id = try container.decode(String.self, forKey: .id)
-        publicationWindows = try container.decode([TimeWindow].self, forKey: .publicationWindows)
-        reason = try container.decode(String.self, forKey: .reason)
-        severity = try container.decode(String.self, forKey: .severity)
+        publicationWindows = try container.decodeIfPresent([TimeWindow].self, forKey: .publicationWindows)
+        reason = try container.decodeIfPresent(String.self, forKey: .reason)
+        severity = try container.decodeIfPresent(String.self, forKey: .severity)
         self.summary = try container.decodeIfPresent(TranslatedString.self, forKey: .summary)
         self.urlString = try container.decodeIfPresent(TranslatedString.self, forKey: .url)
     }

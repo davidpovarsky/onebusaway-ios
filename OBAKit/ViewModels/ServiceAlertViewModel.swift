@@ -92,7 +92,9 @@ final class ServiceAlertViewModel: ObservableObject {
     ) -> String {
         var builder = HTMLBuilder()
         builder.append(.h1, value: alert.summary?.value ?? Strings.serviceAlert)
-        builder.append(.p, value: dateTimeFormatter.string(from: alert.createdAt))
+        if let createdAt = alert.createdAt {
+            builder.append(.p, value: dateTimeFormatter.string(from: createdAt))
+        }
 
         if let description = alert.situationDescription {
             description.value.components(separatedBy: "\n").forEach {

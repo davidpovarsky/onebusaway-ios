@@ -47,6 +47,12 @@ public class StopArrivals: NSObject, Identifiable, Decodable, HasReferences {
         }
     }
 
+    private let declaredServiceAlertsStatus: ServiceAlertDataStatus?
+
+    public var serviceAlertsStatus: ServiceAlertDataStatus? {
+        declaredServiceAlertsStatus?.resolving(expectedIDs: situationIDs, resolvedIDs: _serviceAlerts.map(\.id))
+    }
+
     /// The stop ID for the stop this represents.
     let stopID: StopID
 
@@ -59,6 +65,7 @@ public class StopArrivals: NSObject, Identifiable, Decodable, HasReferences {
         case arrivalsAndDepartures
         case nearbyStopIDs = "nearbyStopIds"
         case situationIDs = "situationIds"
+        case serviceAlertsStatus
         case stopID = "stopId"
     }
 
@@ -75,6 +82,7 @@ public class StopArrivals: NSObject, Identifiable, Decodable, HasReferences {
             .filteringImplausibleDates()
         nearbyStopIDs = try container.decode([StopID].self, forKey: .nearbyStopIDs)
         situationIDs = try container.decode([String].self, forKey: .situationIDs)
+        declaredServiceAlertsStatus = try container.decodeIfPresent(ServiceAlertDataStatus.self, forKey: .serviceAlertsStatus)
         stopID = try container.decode(StopID.self, forKey: .stopID)
     }
 

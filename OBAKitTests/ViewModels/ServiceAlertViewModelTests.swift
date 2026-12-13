@@ -108,6 +108,26 @@ final class ServiceAlertViewModelTests: OBATestCase {
     }
 
     @Test @MainActor
+    func missingPublicationTimeDoesNotRenderAnInventedDate() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        let alert = try Fixtures.dictionaryToModel(type: ServiceAlert.self, dictionary: [
+            "id": "mot:alert:without-publication",
+            "activeWindows": [], "allAffects": [], "consequences": [],
+            "summary": ["lang": "en", "value": "Provider notice"],
+            "description": ["lang": "en", "value": "Original message body"]
+        ])
+        let viewModel = ServiceAlertViewModel(serviceAlert: alert, application: app)
+        viewModel.viewDidAppear()
+        let html = await waitForRender(viewModel: viewModel)
+        let rendered = try #require(html)
+        #expect(rendered.contains("<h1>Provider notice</h1>"))
+        #expect(rendered.contains("<p>Original message body</p>"))
+        #expect(rendered.components(separatedBy: "<p>").count == 2, "The only paragraph is the supplied body, with no fabricated publication date")
+        #expect(!rendered.contains("<h2>"), "Missing windows must not assert an always-active validity period")
+    }
+
+    @Test @MainActor
     func `View did appear marks alert as read`() async throws {
         let dataLoader = MockDataLoader(testName: name)
         let app = createApplication(dataLoader: dataLoader)

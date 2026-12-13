@@ -16,6 +16,7 @@ import OBAKitCore
 class RouteStopsViewController: VisualEffectViewController,
     AppContext,
     OBAListViewDataSource,
+    AgencyAlertListViewConverters,
     Scrollable {
 
     /// The OBA application object
@@ -64,8 +65,20 @@ class RouteStopsViewController: VisualEffectViewController,
     }
 
     func items(for listView: OBAListView) -> [OBAListViewSection] {
-        guard RouteStopsPresentation(stopsForRoute: stopsForRoute) == .loaded,
-              let stops = stopsForRoute.stops else { return [] }
+        var sections: [OBAListViewSection] = []
+        if !stopsForRoute.serviceAlerts.isEmpty {
+            sections.append(listSection(serviceAlerts: stopsForRoute.serviceAlerts, showSectionTitle: true))
+        }
+        if let notice = ServiceAlertNotice(status: stopsForRoute.serviceAlertsStatus) {
+            sections.append(OBAListViewSection(id: "service_alerts_status", contents: [FootnoteItem(text: notice.text)]))
+        }
+        let presentation = RouteStopsPresentation(stopsForRoute: stopsForRoute)
+        guard presentation == .loaded, let stops = stopsForRoute.stops else {
+            if !sections.isEmpty, let title = presentation.emptyTitle {
+                sections.append(OBAListViewSection(id: "stops_status", contents: [FootnoteItem(text: title)]))
+            }
+            return sections
+        }
         let rows = stops.map { stop -> OBAListRowView.SubtitleViewModel in
             let title = stop.name
             let subtitle = Formatters.adjectiveFormOfCardinalDirection(stop.direction) ?? ""
@@ -76,7 +89,8 @@ class RouteStopsViewController: VisualEffectViewController,
             }
         }
 
-        return [OBAListViewSection(id: "stops", contents: rows)]
+        sections.append(OBAListViewSection(id: "stops", contents: rows))
+        return sections
     }
 
     func emptyData(for listView: OBAListView) -> OBAListView.EmptyData? {
