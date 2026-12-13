@@ -67,30 +67,30 @@ public struct MOTProviderSettingsView: View {
                 }
             }
 
-            Section(header: Text(OBALoc("israel.catalog.title", comment: "Local stop catalog section"))) {
+            Section(header: Text(OBALoc("israel.catalog.title", value: "Local stop catalog", comment: "Local stop catalog section"))) {
                 switch catalogState {
                 case .loading:
-                    ProgressView(OBALoc("israel.catalog.loading", comment: "Loading local catalog information"))
+                    ProgressView(OBALoc("israel.catalog.loading", value: "Reading the installed catalog…", comment: "Loading local catalog information"))
                 case .available(let count):
                     HStack {
-                        Text(OBALoc("israel.catalog.source", comment: "Catalog data source"))
+                        Text(OBALoc("israel.catalog.source", value: "Data source", comment: "Catalog data source"))
                         Spacer()
-                        Text(OBALoc("israel.catalog.mot_source", comment: "MOT GTFS catalog attribution"))
+                        Text(OBALoc("israel.catalog.mot_source", value: "Ministry of Transport GTFS", comment: "MOT GTFS catalog attribution"))
                             .foregroundColor(.secondary)
                     }
                     HStack {
-                        Text(OBALoc("israel.catalog.count", comment: "Number of stops in the installed catalog"))
+                        Text(OBALoc("israel.catalog.count", value: "Stops in this catalog", comment: "Number of stops in the installed catalog"))
                         Spacer()
                         Text(count.formatted())
                             .monospacedDigit()
                             .foregroundColor(.secondary)
                             .accessibilityIdentifier("israel.catalog.stop_count")
                     }
-                    Label(OBALoc("israel.catalog.offline", comment: "Installed stop catalog is available offline"),
+                    Label(OBALoc("israel.catalog.offline", value: "Stop locations are available offline", comment: "Installed stop catalog is available offline"),
                           systemImage: "checkmark.circle")
                         .foregroundColor(.secondary)
                 case .unavailable:
-                    Label(OBALoc("israel.catalog.unavailable", comment: "Local stop data could not be read"),
+                    Label(OBALoc("israel.catalog.unavailable", value: "Local stop data is unavailable.", comment: "Local stop data could not be read"),
                           systemImage: "exclamationmark.triangle")
                         .foregroundColor(.secondary)
                         .accessibilityIdentifier("israel.catalog.unavailable")
