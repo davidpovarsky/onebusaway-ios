@@ -251,11 +251,7 @@ final class RoutePickerViewModel: ObservableObject {
                 identifier: "DefaultLocationRadius"
             )
         } else {
-            return CLCircularRegion(
-                center: CLLocationCoordinate2D(latitude: 31.78, longitude: 35.21),
-                radius: 50000.0,
-                identifier: "FallbackIsraelRadius"
-            )
+            return Self.israelFallbackSearchRegion()
         }
     }
 
