@@ -53,6 +53,7 @@ class MapFloatingPanelController: VisualEffectViewController,
     var stops: [Stop] { viewModel.nearbyStops }
 
     private var resetFudgeFactorWorkItem: DispatchWorkItem?
+    private var searchTask: Task<Void, Never>?
 
     // Search
     private var searchListViewController: UIHostingController<SearchListView>!
@@ -75,6 +76,7 @@ class MapFloatingPanelController: VisualEffectViewController,
     // isolated: the body touches main-actor state (delegate lists).
     isolated deinit {
         resetFudgeFactorWorkItem?.cancel()
+        searchTask?.cancel()
         mapRegionManager.removeDelegate(self)
         application.regionsService.removeDelegate(self)
         application.alertsStore.removeDelegate(self)
@@ -278,7 +280,9 @@ class MapFloatingPanelController: VisualEffectViewController,
         searchBar.resignFirstResponder()
         mapPanelDelegate?.mapPanelController(self, moveTo: .half, animated: true)
 
-        Task {
+        searchTask?.cancel()
+        searchTask = Task { [weak application = self.application] in
+            guard let application else { return }
             await application.searchManager.search(request: request)
         }
     }
@@ -342,6 +346,8 @@ class MapFloatingPanelController: VisualEffectViewController,
 
     /// Cancels searching and exits search mode
     public func exitSearchMode() {
+        searchTask?.cancel()
+        searchTask = nil
         searchBar.text = nil
         searchBar.resignFirstResponder()
         searchBar.showsCancelButton = false

@@ -93,8 +93,16 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
 
     // MARK: - Init
 
-    init(application: Application, initialMapType: MapBaseType = .standard) {
+    private var weatherLoadGeneration: UInt64 = 0
+    private let usesIsraelWeather: Bool
+
+    init(
+        application: Application,
+        initialMapType: MapBaseType = .standard,
+        usesIsraelWeather: Bool = Bundle.main.fixedRegionName == "Israel"
+    ) {
         self.application = application
+        self.usesIsraelWeather = usesIsraelWeather
         self.mapType = initialMapType
         self.locationAuthStatus = application.locationService.authorizationStatus
         self.accuracyAuthorization = application.locationService.accuracyAuthorization
@@ -150,21 +158,24 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
     var isWeatherFeatureAvailable: Bool {
         // Dedicated Israel edition uses GPS weather; international OBA editions
         // keep their original region-based Obaco weather behaviour.
-        Bundle.main.fixedRegionName == "Israel"
-            || application.features.obaco == .running
+        usesIsraelWeather || application.features.obaco == .running
     }
 
     func loadWeather() async {
-        if Bundle.main.fixedRegionName != "Israel" {
-            // No changes to upstream/international weather behaviour.
+        if !usesIsraelWeather {
+            weatherLoadGeneration &+= 1
+            let generation = weatherLoadGeneration
             guard let apiService = application.obacoService else {
                 weatherDisplay = nil
                 return
             }
             do {
                 let forecast = try await apiService.getWeather()
+                guard generation == weatherLoadGeneration, !Task.isCancelled,
+                      application.obacoService === apiService else { return }
                 weatherDisplay = WeatherDisplay(forecast: forecast, locale: application.locale)
             } catch {
+                guard !Task.isCancelled, !error.isCancellation else { return }
                 Logger.error("Failed to load regional Obaco weather: \(error)")
             }
             return

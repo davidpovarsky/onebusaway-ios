@@ -184,4 +184,43 @@ final class SearchManagerTests: OBATestCase {
 
         #expect(application.mapRegionManager.searchResponse != nil)
     }
+
+    @Test @MainActor
+    func `A superseded route response cannot replace a newer stop search`() async throws {
+        let loader = MockDataLoader(testName: name)
+        stubRoutesForLocation(dataLoader: loader)
+        stubStopsForLocation(dataLoader: loader)
+        let gate = GatedDataLoader(loader, gating: {
+            $0.url?.path.contains("/api/where/routes-for-location.json") == true
+        }, holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let app = buildApplication(queue: queue, dataLoader: loader, transport: gate)
+        let manager = SearchManager(application: app)
+        let stale = Task { await manager.search(request: SearchRequest(query: "44", type: .route)) }
+        await gate.waitForRequest()
+        await manager.search(request: SearchRequest(query: "1000", type: .stopNumber))
+        let current = try #require(app.mapRegionManager.searchResponse)
+        #expect(current.request.searchType == .stopNumber)
+        gate.releaseRequest()
+        await stale.value
+        #expect(app.mapRegionManager.searchResponse === current)
+    }
+
+    @Test @MainActor
+    func `Cancelling a route search drops a late network result`() async {
+        let loader = MockDataLoader(testName: name)
+        stubRoutesForLocation(dataLoader: loader)
+        let gate = GatedDataLoader(loader, gating: {
+            $0.url?.path.contains("/api/where/routes-for-location.json") == true
+        }, holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let app = buildApplication(queue: queue, dataLoader: loader, transport: gate)
+        let manager = SearchManager(application: app)
+        let pending = Task { await manager.search(request: SearchRequest(query: "44", type: .route)) }
+        await gate.waitForRequest()
+        pending.cancel()
+        gate.releaseRequest()
+        await pending.value
+        #expect(app.mapRegionManager.searchResponse == nil)
+    }
 }
