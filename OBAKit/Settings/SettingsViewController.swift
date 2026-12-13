@@ -16,7 +16,10 @@ import OBAKitCore
 class SettingsViewController: UIHostingController<SettingsView> {
     init(application: Application) {
         let viewModel = SettingsViewModel(application: application)
-        super.init(rootView: SettingsView(viewModel: viewModel))
+        super.init(rootView: SettingsView(
+            viewModel: viewModel,
+            additionalSection: IsraelSettingsSectionFactory.makeProviderSection(for: application)
+        ))
 
         title = Strings.settings
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(dismissModal))
