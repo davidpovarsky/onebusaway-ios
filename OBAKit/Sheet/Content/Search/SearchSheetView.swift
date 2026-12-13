@@ -96,9 +96,8 @@ struct SearchSheetView: View {
                 .focused($isFieldFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
-                // Matches UIKit, where the search bar's search button is unhandled:
-                // Return just dismisses the keyboard; the quick-search rows are the
-                // way to run a search.
+                // Both map surfaces dismiss the keyboard and submit through
+                // the shared transit query classifier.
                 .onSubmit {
                     isFieldFocused = false
                     viewModel.submitCurrentQuery()

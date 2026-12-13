@@ -322,18 +322,14 @@ class MapFloatingPanelController: VisualEffectViewController,
     public func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
         searchBar.resignFirstResponder()
         guard let rawText = searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines), !rawText.isEmpty else { return }
+        let isIsrael = application.currentRegion?.regionIdentifier == IsraelProviderBootstrap.israelRegionIdentifier
         let type: SearchType
-        if rawText.hasPrefix("קו") || rawText.localizedCaseInsensitiveContains("line ") || rawText.localizedCaseInsensitiveContains("route ") {
+        switch IsraelRouteQueryNormalizer.detectIntent(for: rawText, isIsraelRegion: isIsrael) {
+        case .route:
             type = .route
-        } else if let num = Int(rawText), num > 0 {
-            // In Israel, route numbers are typically 1-3 digits (e.g. 31, 64, 86, 110),
-            // while stop codes are usually 4-5 digits (e.g. 5130, 4170, 11622).
-            if rawText.count <= 3 {
-                type = .route
-            } else {
-                type = .stopNumber
-            }
-        } else {
+        case .stopNumber:
+            type = .stopNumber
+        case .address:
             type = .address
         }
         let request = SearchRequest(query: rawText, type: type)
