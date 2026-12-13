@@ -152,7 +152,7 @@ struct DepartureRowView: View {
             )
         } else {
             Text(departure.tripHeadsign ?? departure.routeShortName)
-                .font(.headline.weight(.heavy))
+                .font(.system(.body, weight: .bold))
                 .lineLimit(2)
         }
     }
