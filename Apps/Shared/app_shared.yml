@@ -134,7 +134,7 @@ packages:
         minorVersion: 7.11.0
     OTPKit:
         url: https://github.com/davidpovarsky/otpkit.git
-        revision: 78a40ff1825c5b94fbe72ce710241f0360b4a517
+        revision: 1305cbffa250fb36d35c36ed440e74fdeb8cda35
     SwiftProtobuf:
         url: https://github.com/apple/swift-protobuf.git
         minorVersion: 1.38.1

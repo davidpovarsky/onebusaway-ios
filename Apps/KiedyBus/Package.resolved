@@ -24,7 +24,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/davidpovarsky/otpkit.git",
       "state" : {
-        "revision" : "78a40ff1825c5b94fbe72ce710241f0360b4a517"
+        "revision" : "1305cbffa250fb36d35c36ed440e74fdeb8cda35"
       }
     },
     {
