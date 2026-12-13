@@ -146,6 +146,7 @@ struct StopPageSheetHeaderView: View {
                     // one-element summary VoiceOver used to read there moves onto the header's own
                     // identity element instead.
                     .accessibilityLabel(headerAccessibilityLabel)
+                    .accessibilityIdentifier("oba.stop_details.identity")
 
                     if showsCloseButton {
                         StopSheetCloseButton(action: onClose)

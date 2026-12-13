@@ -301,8 +301,10 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertTrue(openTrip.waitForExistence(timeout: 8))
         XCTAssertTrue(openTrip.isHittable)
         openTrip.tap()
-        let trip = app.descendants(matching: .any)["oba.trip_page.view"].firstMatch
+        let tripScrollViews = app.scrollViews.matching(identifier: "oba.trip_page.view")
+        let trip = tripScrollViews.firstMatch
         XCTAssertTrue(trip.waitForExistence(timeout: 15), "The real trip page must be presented")
+        XCTAssertEqual(tripScrollViews.count, 1, "The trip page must expose one exact stop-list scroll view")
 
         for name in ["מוצא בדיקה", "תחנת בדיקה", "יעד בדיקה"] {
             let row = try revealFixtureTripStop(name: name, in: trip)
@@ -508,18 +510,30 @@ final class IsraelTransitRepairUITests: XCTestCase {
         }
         XCTAssertTrue(stop.exists && stop.isHittable, "The requested fixture stop must be tappable")
         stop.tap()
-        // StopPageSheetHeaderView combines the actual name and stop code. Its
-        // label differs from the timeline's sequence-prefixed button label.
+        // Only the real combined identity may satisfy this check. A map pin
+        // can also start with the same name and contain the same stop code.
         let identity = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", name, code)
-        let header = app.descendants(matching: .any).matching(identity).firstMatch
+        let headers = app.staticTexts.matching(identifier: "oba.stop_details.identity").matching(identity)
+        let header = headers.firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 10), "The selected stop's name AND code must load")
-        XCTAssertTrue(header.isHittable, "The stop identity must be visible in the active details page")
+        let headerCount = headers.count
+        let headerIsHittable = header.isHittable
+        if headerCount != 1 || !headerIsHittable {
+            let attachment = XCTAttachment(string: app.debugDescription)
+            attachment.name = "Fixture_Stop_Identity_AX"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertEqual(headerCount, 1, "The selected stop must expose one exact name-and-code identity")
+        XCTAssertTrue(headerIsHittable, "The stop identity must be visible in the active details page")
         XCTAssertFalse(stop.isHittable, "The old timeline must no longer be the active interaction surface")
     }
 
     private func revealFixtureTripStop(name: String, in trip: XCUIElement) throws -> XCUIElement {
         let row = trip.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        let list = trip.scrollViews.firstMatch
+        // The identifier is also inherited by sibling actions. The caller
+        // selects the ScrollView itself, not an arbitrary first matching sibling.
+        let list = trip
         XCTAssertTrue(list.waitForExistence(timeout: 5))
         for _ in 0..<5 {
             if row.exists && row.isHittable { return row }
@@ -602,9 +616,27 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertTrue(stopIsHittable, "The exact fixture stop must be tappable in the active route surface")
         stopTarget.tap()
 
-        let navigationMore = app.navigationBars.buttons["עוד"].firstMatch
-        let more = navigationMore.waitForExistence(timeout: 3) ? navigationMore : app.buttons["עוד"].firstMatch
+        let stopMoreButtons = app.buttons.matching(identifier: "oba.stop_details.more")
+            .matching(NSPredicate(format: "label == %@", "עוד"))
+        let more: XCUIElement
+        if useMapPanel {
+            more = stopMoreButtons.firstMatch
+        } else {
+            let navigationMore = app.navigationBars.buttons["עוד"].firstMatch
+            more = navigationMore.waitForExistence(timeout: 3) ? navigationMore : app.buttons["עוד"].firstMatch
+        }
         XCTAssertTrue(more.waitForExistence(timeout: 8))
+        if useMapPanel {
+            XCTAssertEqual(stopMoreButtons.count, 1, "The active stop page must expose one exact More menu")
+        }
+        let moreIsHittable = more.isHittable
+        if !moreIsHittable {
+            let attachment = XCTAttachment(string: app.debugDescription)
+            attachment.name = "Fixture_Stop_More_NotHittable_AX"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertTrue(moreIsHittable, "The stop page More menu must be tappable before opening its actions")
         more.tap()
         // These stop actions currently retain their English strings in the Hebrew table.
         let fromHere = app.buttons["Directions from Here"].firstMatch

@@ -170,6 +170,7 @@ struct StopPageActionRow: View {
             Menu { moreMenu } label: { glyph("ellipsis") }
                 .glassCircleSurface()
                 .accessibilityLabel(Strings.more)
+                .accessibilityIdentifier("oba.stop_details.more")
                 .largeContentViewer(Strings.more, systemImage: "ellipsis")
         }
     }
