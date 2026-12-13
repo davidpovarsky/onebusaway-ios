@@ -89,9 +89,7 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
 
     private let application: Application
     private var cancellables = Set<AnyCancellable>()
-    private let coordinateWeatherService = MOTLocationWeatherService()
-    private var lastWeatherLocation: CLLocation?
-    private var lastWeatherRetrievedAt: Date?
+    private let israelWeatherController = IsraelWeatherController()
 
     // MARK: - Init
 
@@ -172,56 +170,12 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
             return
         }
 
-        // Never display New York weather just because the current OBA region is stale.
-        // Without a usable location fix, there is no truthful location-specific forecast.
-        guard let gps = application.locationService.currentLocation,
-              application.locationService.isLocationUseAuthorized,
-              gps.timestamp.timeIntervalSinceNow > -1800 else {
-            weatherDisplay = nil
-            return
-        }
-
-        let hasRecentLocalForecast = lastWeatherLocation.map { $0.distance(from: gps) < 1500 } == true
-            && lastWeatherRetrievedAt.map { Date().timeIntervalSince($0) < 900 } == true
-            && weatherDisplay != nil
-        if hasRecentLocalForecast { return }
-
-        do {
-            let snapshot = try await coordinateWeatherService.forecast(
-                latitude: gps.coordinate.latitude,
-                longitude: gps.coordinate.longitude
-            )
-
-            // The user can move while the network request is pending.
-            if let newest = application.locationService.currentLocation,
-               newest.distance(from: gps) > 5000 {
-                return
-            }
-
-            // Reverse-geocode only after a successful data fetch. Failure is fine:
-            // show "my location" rather than an unrelated agency's city.
-            let resolved = try? await CLGeocoder().reverseGeocodeLocation(
-                gps, preferredLocale: Locale(identifier: "he_IL")
-            )
-            let name = resolved?.first?.locality
-                ?? resolved?.first?.subAdministrativeArea
-                ?? OBALoc("weather.my_location", value: "המיקום שלי", comment: "GPS-based weather forecast location")
-            weatherDisplay = WeatherDisplay(
-                locationForecast: snapshot,
-                locationName: name,
-                locale: application.locale
-            )
-            lastWeatherLocation = gps
-            lastWeatherRetrievedAt = snapshot.retrievedAt
-        } catch is CancellationError {
-            return
-        } catch {
-            Logger.error("GPS weather lookup failed: \(error)")
-            // Keep cached weather only while still nearby and less than 1 hour old.
-            let nearby = lastWeatherLocation.map { $0.distance(from: gps) < 2000 } == true
-            let recent = lastWeatherRetrievedAt.map { Date().timeIntervalSince($0) < 3600 } == true
-            if !nearby || !recent { weatherDisplay = nil }
-        }
+        await israelWeatherController.refresh(
+            locationService: application.locationService,
+            locale: { self.application.locale },
+            hasDisplay: { self.weatherDisplay != nil },
+            publish: { self.weatherDisplay = $0 }
+        )
     }
 
     // MARK: - Zoom Warning
@@ -429,12 +383,7 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
     nonisolated func locationService(_ service: LocationService, locationChanged location: CLLocation) {
         Task { @MainActor in
             self.didReceiveInitialLocation = true
-            if let previous = self.lastWeatherLocation,
-               previous.distance(from: location) < 1500,
-               let retrieved = self.lastWeatherRetrievedAt,
-               Date().timeIntervalSince(retrieved) < 900 {
-                return
-            }
+            guard self.israelWeatherController.shouldRefresh(for: location) else { return }
             await self.loadWeather()
         }
     }
