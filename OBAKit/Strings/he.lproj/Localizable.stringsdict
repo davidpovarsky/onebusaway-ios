@@ -213,7 +213,7 @@
 	<key>stop_page.grouped.a11y_arrives_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Route %1$@ to %2$@, next arrival in %3$#@count@, %4$@. %5$#@departures@ loaded.</string>
+		<string>קו %1$@ לכיוון %2$@, ההגעה הבאה בעוד %3$#@count@, %4$@. %5$#@departures@.</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -221,9 +221,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$@, הגעה בעוד דקה אחת</string>
+			<string>דקה אחת</string>
 			<key>other</key>
-			<string>%1$@, הגעה בעוד %2$d דקות</string>
+			<string>%3$d דקות</string>
 		</dict>
 		<key>departures</key>
 		<dict>
@@ -232,15 +232,15 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%5$d more departure</string>
+			<string>נטענה יציאה נוספת אחת</string>
 			<key>other</key>
-			<string>%5$d more departures</string>
+			<string>נטענו %5$d יציאות נוספות</string>
 		</dict>
 	</dict>
 	<key>stop_page.grouped.a11y_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Route %1$@ to %2$@, next departure in %3$#@count@, %4$@. %5$#@departures@ loaded.</string>
+		<string>קו %1$@ לכיוון %2$@, היציאה הבאה בעוד %3$#@count@, %4$@. %5$#@departures@.</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -248,9 +248,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$@, יציאה בעוד דקה אחת</string>
+			<string>דקה אחת</string>
 			<key>other</key>
-			<string>%1$@, יציאה בעוד %2$d דקות</string>
+			<string>%3$d דקות</string>
 		</dict>
 		<key>departures</key>
 		<dict>
@@ -259,9 +259,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%5$d more departure</string>
+			<string>נטענה יציאה נוספת אחת</string>
 			<key>other</key>
-			<string>%5$d more departures</string>
+			<string>נטענו %5$d יציאות נוספות</string>
 		</dict>
 	</dict>
 	<key>stop_page.past_toggle_show_a11y_fmt</key>
@@ -283,7 +283,7 @@
 	<key>stop_page.row.a11y_arrives_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Route %1$@ to %2$@, arrives in %3$#@count@, %4$@</string>
+		<string>קו %1$@ לכיוון %2$@, הגעה בעוד %3$#@count@, %4$@</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -291,15 +291,15 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$@ לכיוון %2$@, הגעה בעוד דקה אחת</string>
+			<string>דקה אחת</string>
 			<key>other</key>
-			<string>%1$@ לכיוון %2$@, הגעה בעוד %3$d דקות</string>
+			<string>%3$d דקות</string>
 		</dict>
 	</dict>
 	<key>stop_page.row.a11y_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Route %1$@ to %2$@, departs in %3$#@count@, %4$@</string>
+		<string>קו %1$@ לכיוון %2$@, יציאה בעוד %3$#@count@, %4$@</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -307,15 +307,15 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$@ לכיוון %2$@, יציאה בעוד דקה אחת</string>
+			<string>דקה אחת</string>
 			<key>other</key>
-			<string>%1$@ לכיוון %2$@, יציאה בעוד %3$d דקות</string>
+			<string>%3$d דקות</string>
 		</dict>
 	</dict>
 	<key>stop_page.row.a11y_past_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Route %1$@ to %2$@, departed %3$#@count@ ago, %4$@</string>
+		<string>קו %1$@ לכיוון %2$@, יצא לפני %3$#@count@, %4$@</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -323,9 +323,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$@ לכיוון %2$@, יצא לפני דקה אחת</string>
+			<string>דקה אחת</string>
 			<key>other</key>
-			<string>%1$@ לכיוון %2$@, יצא לפני %3$d דקות</string>
+			<string>%3$d דקות</string>
 		</dict>
 	</dict>
 	<key>stop_page.service_alerts.show_all_fmt</key>
@@ -379,7 +379,7 @@
 	<key>trip_page.card.a11y_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Route %1$@ to %2$@, arrives in %3$#@count@, %4$@</string>
+		<string>קו %1$@ לכיוון %2$@, הגעה בעוד %3$#@count@, %4$@</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -387,15 +387,15 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$@ לכיוון %2$@. יציאה בעוד דקה אחת, תחנה אחת.</string>
+			<string>דקה אחת</string>
 			<key>other</key>
-			<string>%1$@ לכיוון %2$@. יציאה בעוד %3$d דקות, %4$d תחנות.</string>
+			<string>%3$d דקות</string>
 		</dict>
 	</dict>
 	<key>trip_page.card.distance_stops_a11y_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$@ away, %2$#@count@ away</string>
+		<string>מרחק %1$@, %2$#@count@ עד התחנה</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -403,15 +403,15 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>תחנה אחת, %@</string>
+			<string>תחנה אחת</string>
 			<key>other</key>
-			<string>%1$d תחנות, %2$@</string>
+			<string>%2$d תחנות</string>
 		</dict>
 	</dict>
 	<key>trip_page.card.distance_stops_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$@ away · %2$#@count@</string>
+		<string>מרחק %1$@ · %2$#@count@</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -419,9 +419,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>תחנה אחת (%@)</string>
+			<string>תחנה אחת</string>
 			<key>other</key>
-			<string>%1$d תחנות (%2$@)</string>
+			<string>%2$d תחנות</string>
 		</dict>
 	</dict>
 	<key>on_demand.card.more_services</key>

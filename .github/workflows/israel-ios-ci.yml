@@ -113,6 +113,7 @@ jobs:
             -only-testing:OBAKitTests/BookmarkArrivalsLoaderTests \
             -only-testing:OBAKitTests/WidgetTimelinePlannerTests \
             -only-testing:OBAKitTests/ResolvedRegionStoreTests \
+            -only-testing:OBAKitTests/StopPageAccessibilityCopyTests \
             -only-testing:OBAKitTests/ScreenAwakeCoordinatorTests \
             -only-testing:OBAKitTests/TripActivityPresenterTests \
             -only-testing:OBAKitTests/TripAttributesContentStateTests
