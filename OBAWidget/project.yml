@@ -13,6 +13,8 @@ targets:
           - "Resources"
           - "Map"
           - "Routes"
+          # Planner SDK adapters stay outside the widget. Shared OBA adapters
+          # must not import OTPKit or its UI dependencies.
           - "OTPAdapter"
           - "UI"
           - "Weather"

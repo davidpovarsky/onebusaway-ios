@@ -5,10 +5,6 @@
 
 import Foundation
 
-#if canImport(OTPKit)
-import OTPKit
-#endif
-
 /// One provider collection retains its scope and its missing-versus-empty state.
 /// Snapshots keep the original languages, so a cache hit is localized when read.
 nonisolated public struct MOTServiceAlertCollection: Sendable {
@@ -164,28 +160,6 @@ nonisolated public enum MOTServiceAlertMapper {
 
         return MOTServiceAlertsPayload(alerts: order.compactMap { alerts[$0] }, isComplete: isComplete)
     }
-
-
-    #if canImport(OTPKit)
-    public static func plannerAlerts(
-        from dto: RouteResponseDTO,
-        languageCode: String = Locale.current.language.languageCode?.identifier ?? "he"
-    ) -> ItineraryServiceAlerts {
-        let payload = map(.planner(dto), languageCode: languageCode)
-        return ItineraryServiceAlerts(
-            alerts: payload.alerts.map {
-                ItineraryServiceAlert(
-                    id: $0.id,
-                    title: $0.title?.value,
-                    message: $0.message?.value,
-                    validFrom: $0.validFrom,
-                    validUntil: $0.validUntil
-                )
-            },
-            isComplete: payload.isComplete
-        )
-    }
-    #endif
 
     private nonisolated struct Content: Equatable, Sendable {
         let header: MOTSpecialMessageTextDTO?
