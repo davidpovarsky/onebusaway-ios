@@ -124,8 +124,8 @@ struct RoutePickerView: View {
                     Text(route.shortName)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(Color(ThemeColors.shared.label))
-                    if !route.agency.name.isEmpty {
-                        Text(route.agency.name)
+                    if let agencyName = route.agency?.name, !agencyName.isEmpty {
+                        Text(agencyName)
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
