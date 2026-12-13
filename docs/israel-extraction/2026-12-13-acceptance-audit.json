@@ -1,0 +1,739 @@
+{
+  "schema_version": 1,
+  "document_generated_at_utc": "2026-12-13T03:09:52.215691+00:00",
+  "repository": "davidpovarsky/onebusaway-ios",
+  "source_snapshot": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+  "source_tree": "a51abb228e65e5a6532aba0afa44bb5f9325a230",
+  "note": "This public report describes the frozen aaff source, not a later integration HEAD. All tasks remain open. Concise criteria and technical receipts are retained; raw operational task notes and conversation/agent/run identifiers are excluded.",
+  "asana_project": "1219605677718919",
+  "task_snapshot_window_utc": "2026-12-13T01:50Z/2026-12-13T01:52Z",
+  "open_list_rechecked_utc_minute": "2026-12-13T02:42Z",
+  "open_work_setup_tasks": 22,
+  "excluded_open_mailboxes": 4,
+  "evidence_catalog": {
+    "A1": {
+      "source": "a1c6ccb7db8452ed872a74156a694ee47395f0bd",
+      "tree": "c0101369e03b16fc7eb4271b3721c3f43d456ade",
+      "run": 49044586925,
+      "url": "https://github.com/davidpovarsky/onebusaway-ios/actions/runs/49044586925",
+      "terminal_at": "2026-12-13T00:44:32Z",
+      "overall": "FAILURE",
+      "unit_logical": {
+        "passed": 277,
+        "total": 277,
+        "skipped": 0
+      },
+      "unit_invocations": {
+        "passed": 378,
+        "total": 378,
+        "skipped": 0
+      },
+      "ui": {
+        "passed": 7,
+        "failed": 2,
+        "total": 9,
+        "skipped": 0
+      },
+      "archive": "SKIPPED",
+      "ipa": "SKIPPED",
+      "platform": "iPhone 17 Pro / iOS 26.2 simulator, Xcode 26.3 (17C529), macOS 15.8.3",
+      "terminal_receipt_sha256": "1d72c59d2e521d39a5ee7e97cb7f5fb4ef378fa0afcdf7dd3108df4ee197240d",
+      "unit_suites_sha256": "30d087797ae333848ac72ae3dc589632f4a35d24ecf23735f4cfa2870aa375f9",
+      "ui_tree_sha256": "5790f2b5dc7a1a19c7455826753ba43ce626773178b87e98c33e0ca89d7f68a0",
+      "artifact": {
+        "id": 16648100584,
+        "bytes": 128175595,
+        "sha256": "410a0f072bd472106c6135a16a290e11ed233365663d33a0232690b1cfe069df"
+      },
+      "limitation": "Historical exact-SHA evidence. It is not acceptance of later runtime/alerts/fares/UI changes or a physical device."
+    },
+    "AAFF": {
+      "source": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "tree": "a51abb228e65e5a6532aba0afa44bb5f9325a230",
+      "run": 49054884834,
+      "url": "https://github.com/davidpovarsky/onebusaway-ios/actions/runs/49054884834",
+      "terminal_at": "2026-12-13T02:29:13Z",
+      "overall": "FAILURE",
+      "tests_executed": 0,
+      "ui": "SKIPPED",
+      "archive": "SKIPPED",
+      "failure": "OBAWidget linker cannot resolve OTPKit alert symbols; diagnosis assigned to the independent validator, isolated source fix assigned to the source maintainer.",
+      "attribution": "the independent validator exact-candidate receipt1221443156899251: xcodebuild exit65 cancellation log establishes0tests; raw xcresult extraction was still pending. No the audit author rerun.",
+      "receipt": {
+        "task_id": "1221440237155502",
+        "story_id": "1221443156899251",
+        "task_url": "https://app.asana.com/0/0/1221440237155502/f"
+      },
+      "artifact": {
+        "id": 16651307777,
+        "bytes": 246564,
+        "sha256": "33477d4d98be88a89e86ad598c65afa252c8dd548220fa9e9e1f1437cb3cdc28"
+      },
+      "later_source_fix": {
+        "source": "1a451b9a3d6023937bcd61b99c008ef8a9f8f718",
+        "status": "the independent validator SOURCE CLEAR; native/generator NOT_RUN; separate from the frozen aaff snapshot"
+      },
+      "limitation": "No new test PASS. This source snapshot stays aaff even when a later integration HEAD includes this documentation."
+    },
+    "WIDGET": {
+      "source": "cfece88c7283e960f08437ef33c84d5213cabebf",
+      "result": "Native build including OBAWidget; 272/272 iPad simulator tests, zero fail/skip. Fixture-backed widget client uses actual REST decoder: two stop departures, exact route bookmark filtering, wrong-region exclusion; injected provider preference test.",
+      "receipt": {
+        "task_id": "1219913294621917",
+        "story_id": "1221398320275206",
+        "task_url": "https://app.asana.com/0/0/1219913294621917/f"
+      },
+      "limitation": "Historical fixture acceptance, not installed widget, App Group behavior on a physical device, or live MOT."
+    },
+    "VIEWPORT": {
+      "source": "3a77d8dcc430184d251f7ffd27aee875a58a91aa",
+      "integration": "a0e9b8fdb4afe3d1e4225bdd5405efce645d456f",
+      "result": "Historical 158/158 native and four UI cases; A1 IsraelViewportRoutesLayerTests 9/9 provides later scoped evidence.",
+      "artifact_sha256": "3fbad7a444da8b1faaed64d082f5cad55082b5f0ceb8620eb036c94eeb52615b",
+      "limitation": "Does not establish physical pan/zoom rendering, request/memory budgets, or no-blink acceptance."
+    },
+    "SELECTED": {
+      "source": "cf6063a6069324fcb5846e9ed432872bc6856e02",
+      "uikit_followups": [
+        "266f8a3dc14b12c09c0ec29efe86279b081a5b6c",
+        "1c82209119e6b45392427cb7025b1f57f955df06"
+      ],
+      "result": "Historical selected-route 27/27; A1 selected-route UIKit 8, live-vehicle mapping 9, route-stops presentation 3, map-search model 12 all passed.",
+      "limitation": "No physical route71/31 live progression or real GPS acceptance."
+    },
+    "STRICT_UI": {
+      "source": "5567c563429bc3518427b0f362faa2d0ceb80725",
+      "result": "One strict fixture UI case passed with zero skips; required selected vehicle, foreign-route exclusion, detail card and TripPage navigation. That case also passed at A1.",
+      "receipt": {
+        "task_id": "1219913294566856",
+        "story_id": "1221386272898339",
+        "task_url": "https://app.asana.com/0/0/1219913294566856/f"
+      }
+    },
+    "HONEST_UI": {
+      "source": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "parent": "09a80004026ad2a2a96878c0b9a2b58738bba267",
+      "path": "OBAKitUITests/IsraelTransitRepairUITests.swift",
+      "source_review": "the independent validator SOURCE CLEAR; 19 other methods byte-identical, including 10937826 options fixes; nine UI methods remain in class selector.",
+      "file_sha256": "e2ca5c4b0ccdcdc0b913e4d5c505f48a8c1c32176e011bd1b34c0096d0bbf2cb",
+      "new_methods": [
+        "testFixtureRouteStopOpensExistingStopDetails",
+        "testFixtureTripUnknownStopTimesStayAbsent",
+        "testFixtureStopSwitchingKeepsCurrentStopIdentity"
+      ],
+      "status": "NOT_RUN",
+      "receipt": {
+        "task_id": "1219913294566856",
+        "story_id": "1221442752513804",
+        "task_url": "https://app.asana.com/0/0/1219913294566856/f"
+      },
+      "limitation": "Route71/99171-3 synthetic fixture only. Not real Trip86, stop5130, color verification, or a controlled in-flight cancellation race."
+    },
+    "ACTIVITY": {
+      "sources": [
+        "46995b63f5667fca19f349389787ff00b035e193",
+        "c2dbd7f4b94700c2ea8baa30c8701b2e74558ecc",
+        "721a4dc5ac366458ffbd16f2289016264a4a5cbf"
+      ],
+      "result": "Integrated into A1: Presenter17, ContentState5, Registry6, LocalLiveActivity6, BackgroundTracking3 and TripIdentity5 all passed.",
+      "approved_change": "The documented 60-second upcoming-arrival grace remains; the undocumented 300-second expired fallback was removed. This is a shared behavior correction, not a claim of zero changes outside region972.",
+      "limitation": "No authorization/start/update/background/relaunch/end proof on a physical iPad."
+    },
+    "RUNTIME": {
+      "sources": [
+        "4b3a0ba0d8eb66332f80ac6adbae7a167e0af7ec",
+        "7e2b78549b4a7dc36f3da6afe29e9863acda795f"
+      ],
+      "result": "Separate planner/scheduler/catalog runtime states, typed-success reporting, raw-failure-only reporting, request ordering, selection preserved, unknown/failed/valid-zero catalog distinction.",
+      "status": "SOURCE_REVIEWED; new app native cases NOT_RUN at aaff",
+      "receipt": {
+        "task_id": "1219605320859655",
+        "story_id": "1221442473096026",
+        "task_url": "https://app.asana.com/0/0/1219605320859655/f"
+      }
+    },
+    "ALERTS": {
+      "source": "19a6d900ebbb85cc1ff486dea138f926f69e0fb9",
+      "parent": "e060803c4e16a421d854a6787e15ec621785a0f8",
+      "result": "Optional alert data status/metadata in stop, arrivals, route and planner aggregate paths; incomplete/missing data remains explicit. New app cases NOT_RUN.",
+      "receipt": {
+        "task_id": "1219610179298913",
+        "story_id": "1221442546657077",
+        "task_url": "https://app.asana.com/0/0/1219610179298913/f"
+      },
+      "limitation": "Not live service-alert confirmation; widget link failure remains a real integration blocker at aaff."
+    },
+    "SDK": {
+      "repository": "davidpovarsky/otpkit",
+      "source": "1305cbffa250fb36d35c36ed440e74fdeb8cda35",
+      "run": 49050826371,
+      "result": "Producer SDK 285/285, zero fail/skip; eight alert and six fare cases; strict lint0/152files.",
+      "receipt": {
+        "task_id": "1221440237155502",
+        "story_id": "1221442859151042",
+        "task_url": "https://app.asana.com/0/0/1221440237155502/f"
+      },
+      "limitation": "Separate producer evidence, not app/widget link or device acceptance."
+    },
+    "LIVE_MOT": {
+      "window_utc": "2026-12-12T23:12:59Z/2026-12-12T23:15:10Z",
+      "result": "Bounded default planner POST returned HTTP200/success true/six routes; final nearby GET returned HTTP200/success true/ten stops. The first nearby capture exceeded its2MiB cap and was not counted as PASS or zero data.",
+      "planner_bytes": 88106,
+      "planner_sha256": "1b461831ae3c82c83c6e9e674fc16738ec41d657c2be9ade9cabfe6cfa2b307b",
+      "nearby_bytes": 2776781,
+      "nearby_sha256": "41b03406e18327bbe4c3f7f76ea19fa2ed0dd860f617886759a1f5af26212363",
+      "receipt": {
+        "task_id": "1219605320859885",
+        "story_id": "1221441889000322",
+        "task_url": "https://app.asana.com/0/0/1219605320859885/f"
+      },
+      "limitation": "No nationwide count/API-cap inference; not all Swift mappings, options parity, arrivals/GPS, or a physical device."
+    },
+    "QL14": {
+      "repository": "davidpovarsky/israel-transit-mcp",
+      "source": "fbbc5643b5b6f14976f67ecfe3eefd2fb3ec6241",
+      "tested_mcp_source": "85e824caf3a6b7a7e1fd279d566c463014d2d23e",
+      "earlier_tested_source": "c931b055f43fdeaab72d4570ec0b8c1443db4ec6",
+      "result": "One npm ci; SQLite10/10, local workerd D1 two cleanup cycles/nine fixtures and typecheck PASS at c931. Final warm MCP at85e: one test/seven real local RPCs, zero outbound, exit0. fbbc is a board-only follow-up.",
+      "failure_history": [
+        "c931 tsconfig absolute join before startup",
+        "28c3 tsconfig/cwd mismatch before startup",
+        "24d13 module-root runtime-startup failure before RPC"
+      ],
+      "result_sha256": "b454057830fc97ea428acb788b83ef2ec48b493ab35d3734aaffdfe8c8049908",
+      "receipt": {
+        "task_id": "1221095672774839",
+        "story_id": "1221442421786168",
+        "task_url": "https://app.asana.com/0/0/1221095672774839/f"
+      },
+      "final_source_receipt": {
+        "task_id": "1221095672774839",
+        "story_id": "1221442470476495",
+        "task_url": "https://app.asana.com/0/0/1221095672774839/f"
+      },
+      "bundle": {
+        "bytes": 13884,
+        "sha256": "68ab2e83e5dc600c82268ff8489b044cba52c527e402311a808eed3bf1492f5f",
+        "prerequisite": "f47c0127b80717201da376d3d4a1d7d69e5bd2f5"
+      },
+      "limitation": "Focused backend scope only; not the whole multi-repository performance/stress campaign, remote D1, scheduled Worker or production rollout. No encrypted-archive acceptance is established by this inventory."
+    },
+    "TESTFLIGHT": {
+      "source": "92bd96911b5512d443b74d9ec037d4e251f185d7",
+      "version": "26.4.0",
+      "build": "20261211.00.52",
+      "asc_build": "20261211.0.52",
+      "build_id": "3017062b-462c-42c6-bfa2-d1fa9cd18866",
+      "ipa_sha256": "65a64ed24ca72b52d940502ed5cf7711803ff33a16410e11559add834e0f237e",
+      "result": "Historical Apple validation/upload exit0; the independent validator official ASC read2026-12-12T21:56:46Z–21:57:28Z: VALID/IN_BETA_TESTING, not expired, present in both internal groups.",
+      "receipt": {
+        "task_id": "1219613377617458",
+        "story_id": "1221441731571802",
+        "task_url": "https://app.asana.com/0/0/1219613377617458/f"
+      },
+      "limitation": "Not a fresh ASC query during this audit. App-level tester INSTALLED does not identify the exact installed build; latest aaff was not archived/uploaded."
+    }
+  },
+  "tasks": [
+    {
+      "task_id": "1219913294621917",
+      "title": "[P0] ווידג׳ט תחנות שמורות — נתוני MOT אמיתיים דרך מתאם משותף",
+      "short_title": "Saved-stop widget",
+      "url": "https://app.asana.com/0/0/1219913294621917/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "OBAWidget/Provider/WidgetDataProvider.swift",
+        "OBAWidget/Views/WidgetRowView.swift",
+        "IsraelMOT/SharedWidget/IsraelWidgetArrivalsClient.swift"
+      ],
+      "evidence_refs": [
+        "WIDGET",
+        "A1",
+        "AAFF"
+      ],
+      "reusable_evidence": "Historical cfece widget build and actual-decoder fixture acceptance. Region972 uses MOT; non972 uses standalone REST. Failed bookmark keys remain absent; a successful empty list is distinct.",
+      "remaining_acceptance": "Installed physical widget/App Group/timeline reload/live MOT. Current aaff extension does not link; no new widget PASS.",
+      "independent_source_action": "No new widget data-path defect established. the source maintainer owns linker repair; extension UI/device coverage is still required. A1 cache suite3 is not a widget-client test result.",
+      "acceptance_gate": "the source maintainer source fix; the independent validator native; physical-device gate"
+    },
+    {
+      "task_id": "1219913294566856",
+      "title": "[P0] בדיקות קבלה שלא עוברות ב-skip כשאין אוטובוס",
+      "short_title": "Non-vacuous acceptance",
+      "url": "https://app.asana.com/0/0/1219913294566856/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "OBAKitUITests/IsraelTransitRepairUITests.swift",
+        "IsraelMOT/OBAAdapter/IsraelRouteAcceptanceFixtureLoader.swift"
+      ],
+      "evidence_refs": [
+        "STRICT_UI",
+        "HONEST_UI",
+        "A1",
+        "AAFF"
+      ],
+      "reusable_evidence": "Strict selected-vehicle fixture UI passed historically and at A1. Three weak smoke methods were replaced in aaff with positive real timeline/StopDetails/TripPage identity assertions; the independent validator source review CLEAR.",
+      "remaining_acceptance": "Three replacement methods and109options fixes have no native result because aaff executed0tests. Widget/Activity E2E, real86/5130, colors and controlled cancellation remain explicit gaps.",
+      "independent_source_action": "Authorized three-method source correction is complete. A controllable cancellation fixture or widget/Activity E2E would require separate ownership; no assertion may relabel sequential navigation as cancellation.",
+      "acceptance_gate": "the independent validator exact next-candidate validation; the integration owner integration"
+    },
+    {
+      "task_id": "1219913347037112",
+      "title": "[P0] קו נבחר — רכבים חיים על המסלול ועל גרף התחנות",
+      "short_title": "Selected-route live vehicles",
+      "url": "https://app.asana.com/0/0/1219913347037112/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "OBAKit/Israel/Routes/IsraelSelectedRouteSession.swift",
+        "OBAKit/Israel/Routes/IsraelRouteVehicleFeed.swift",
+        "OBAKit/Mapping/MapViewController.swift",
+        "OBAKit/Mapping/MapRegionManager.swift"
+      ],
+      "evidence_refs": [
+        "SELECTED",
+        "STRICT_UI",
+        "A1"
+      ],
+      "reusable_evidence": "Exact-route/session ownership and ambient suppression; A1 UIKit8 and mapping9, plus strict vehicle UI passed. Missing/stale GPS is not synthesized.",
+      "remaining_acceptance": "Real71/31 vehicle positions, direction/trip-specific progress and next-stop transitions on physical iPad.",
+      "independent_source_action": "No independent new product defect found. Reuse accepted model/session checks; do not rerun them solely to refresh a report.",
+      "acceptance_gate": "Physical/live acceptance after exact build"
+    },
+    {
+      "task_id": "1219913286103690",
+      "title": "[P0] שימור תוואים ורכבים בעת pan/zoom — viewport hysteresis + cache",
+      "short_title": "Viewport retention/cache",
+      "url": "https://app.asana.com/0/0/1219913286103690/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "OBAKit/Mapping/Layers/IsraelNearbyRoutesMapLayer.swift",
+        "OBAKit/Israel/Map/IsraelViewportRouteRepository.swift",
+        "OBAKit/Israel/Map/IsraelViewportSnapshot.swift"
+      ],
+      "evidence_refs": [
+        "VIEWPORT",
+        "A1"
+      ],
+      "reusable_evidence": "Retained viewport/generation-safe repository implemented; A1 viewport9 passed. Earlier integrated158+4UI evidence remains scoped to its source.",
+      "remaining_acceptance": "Physical pan/zoom/no-blink evidence with measured request and memory budgets; owner-reported original symptoms must be checked on the installed revision.",
+      "independent_source_action": "No new code gap shown. RetentionPolicy is not a separate existing file; the extraction map is corrected without pretending extraction is complete.",
+      "acceptance_gate": "Physical/performance gate"
+    },
+    {
+      "task_id": "1219913255094496",
+      "title": "[P1] הפרדת מוצא ויעד גם בכרטיסי תחנה מקובצים",
+      "short_title": "Grouped titles/RTL",
+      "url": "https://app.asana.com/0/0/1219913255094496/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/Presentation/IsraelRouteDirectionFormatter.swift",
+        "OBAKit/Israel/Stops/IsraelRouteDirectionTitleView.swift",
+        "OBAKit/Stops/StopPage/Departures/GroupedListView.swift",
+        "OBAKit/Stops/StopPage/Departures/DepartureRowView.swift",
+        "OBAKit/Trip/TripPage/TripCardView.swift"
+      ],
+      "evidence_refs": [
+        "A1"
+      ],
+      "reusable_evidence": "Shared title/formatter source is present; A1 IsraelDirectionLabelTests6 passed. Formatting is selected by isIsraelContext; fallback headsigns remain explicit.",
+      "remaining_acceptance": "Hebrew RTL, VoiceOver reading order and Dynamic Type on grouped, chronological and trip cards on physical device.",
+      "independent_source_action": "No new parsing/layout defect established from source. Visual/accessibility acceptance cannot be manufactured by another string unit test.",
+      "acceptance_gate": "Physical RTL/accessibility gate"
+    },
+    {
+      "task_id": "1219913255014056",
+      "title": "[P0] חילוץ לוגיקת ישראל מקבצי upstream + דו״ח touchpoints",
+      "short_title": "Extraction and touchpoints",
+      "url": "https://app.asana.com/0/0/1219913255014056/f",
+      "completed": false,
+      "classification": "IMPLEMENT_GAP",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "UPSTREAM_TOUCHPOINTS.md",
+        "docs/UPSTREAM_TOUCHPOINTS.md",
+        "docs/israel-extraction/EXTRACTION_MAP.md",
+        "docs/israel-extraction/UPSTREAM_NONREGRESSION.md"
+      ],
+      "evidence_refs": [
+        "A1",
+        "AAFF",
+        "ACTIVITY",
+        "RUNTIME",
+        "ALERTS"
+      ],
+      "reusable_evidence": "Bootstrap/search/title/viewport/session/lifecycle/widget seams are present. A1 scoped suites support parts of behavior; they do not prove complete extraction or unchanged generic semantics.",
+      "remaining_acceptance": "Old maps label planned paths as implemented, misplace OBAKit files under IsraelMOT, and omit approved shared model/60-second grace changes. Full pinned upstream/base delta, remaining extraction, mergeability and device acceptance are still open.",
+      "independent_source_action": "the integration owner authorized this six-document correction and22-task inventory only, on frozen aaff. It fixes the report; it does not complete every extraction or change product code.",
+      "acceptance_gate": "the audit author docs-only writer; the integration owner reviewer/integrator"
+    },
+    {
+      "task_id": "1219913254785482",
+      "title": "[P0] Live Activity — אתחול אחיד, עדכון רקע ובדיקת iPad",
+      "short_title": "Live Activity lifecycle",
+      "url": "https://app.asana.com/0/0/1219913254785482/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "OBAKit/Israel/Bootstrap/IsraelAppServices.swift",
+        "OBAKit/Israel/LiveActivities/IsraelActivityLifecycleService.swift",
+        "OBAKit/LiveActivities/IsraelLocalLiveActivityCoordinator.swift",
+        "OBAKit/Location/IsraelTripBackgroundTrackingCoordinator.swift",
+        "OBAKitCoreiOS/LiveActivities/TripActivityPresenter.swift",
+        "OBAKitCoreiOS/LiveActivities/TripAttributes.swift",
+        "OBAWidget/Widgets/TripLiveActivity.swift"
+      ],
+      "evidence_refs": [
+        "ACTIVITY",
+        "A1",
+        "AAFF"
+      ],
+      "reusable_evidence": "Proactive lifecycle configuration and truthful MOT no-arrival presentation are implemented. A1 Presenter17/ContentState5/Local6/Background3/Identity5 passed. Documented60s grace retained; expired300s fallback removed by product decision.",
+      "remaining_acceptance": "Physical authorization, start/update/background/relaunch/end, iPad extension and spoken unavailable-state verification. Current extension linker failure is separate.",
+      "independent_source_action": "No new lifecycle bug established. Reuse the A1 evidence and keep the real lifecycle/device gate open; new runtime health is not covered by these old passes.",
+      "acceptance_gate": "the independent validator native plus physical-device gate"
+    },
+    {
+      "task_id": "1219913347297655",
+      "title": "[P1] גרף תחנות בקו נבחר עם פתיחת תחנה קיימת",
+      "short_title": "Route timeline to StopDetails",
+      "url": "https://app.asana.com/0/0/1219913347297655/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "OBAKit/Israel/Routes/IsraelRouteStopsTimelineView.swift",
+        "OBAKit/Sheet/Content/Search/RouteStopsSheetView.swift",
+        "OBAKit/Routes/RouteStopsViewController.swift",
+        "OBAKitCore/Models/REST/StopsForRoute.swift",
+        "OBAKit/Sheet/Root/MapSearchDisplayModel.swift"
+      ],
+      "evidence_refs": [
+        "SELECTED",
+        "HONEST_UI",
+        "A1"
+      ],
+      "reusable_evidence": "A1 RouteStopsPresentation3, MapSearch12 and UIKit8 passed; unresolved/partial references remain unavailable, valid-empty remains empty, and null geometry does not move the camera.",
+      "remaining_acceptance": "New positive timeline tap fixture UI is source-reviewed but NOT_RUN; physical RTL/iPad navigation remains open.",
+      "independent_source_action": "No new product change. Gray unwired StopDetails header chips are intentional per the original2026-08-08 plan and are distinct from timeline navigation; do not classify them as a defect.",
+      "acceptance_gate": "the independent validator next-candidate UI; physical gate"
+    },
+    {
+      "task_id": "1219611656748102",
+      "title": "[TEAM][SETUP] צוות הסוכנים — שיוך תפקידים ואימות מעטפת GitHub",
+      "short_title": "Team setup (administrative)",
+      "url": "https://app.asana.com/0/0/1219611656748102/f",
+      "completed": false,
+      "classification": "BLOCKED_EXTERNAL",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "docs/ai-team/TEAM.md",
+        "docs/ai-team/PROJECT_ASSIGNMENTS.md",
+        "docs/ai-team/ASANA_POLICY.md"
+      ],
+      "evidence_refs": [],
+      "reusable_evidence": "Current recovery uses real the integration owner/the audit author/the source maintainer/the independent validator identities and persistent mailbox/BIND records. Historical logical role names are not evidence that those agents are running.",
+      "remaining_acceptance": "Owner acceptance of the administrative setup definition and reconciliation with current routing; no product behavior is missing merely because the setup task is open.",
+      "independent_source_action": "No product code action or automatic completion. Preserve original team instructions; current user-assigned real identities govern this run.",
+      "acceptance_gate": "Owner administrative acceptance"
+    },
+    {
+      "task_id": "1221095672774839",
+      "title": "QL-14 — OneBusAway ישראל: performance, stress & stability",
+      "short_title": "QL14 campaign",
+      "url": "https://app.asana.com/0/0/1221095672774839/f",
+      "completed": false,
+      "classification": "REUSE_ACCEPTED",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [],
+      "evidence_refs": [
+        "QL14"
+      ],
+      "reusable_evidence": "Focused backend retention/D1/typecheck and seven local MCP requests passed with exact locked source. Three earlier startup failures are preserved; fbbc is docs-only over tested85e.",
+      "remaining_acceptance": "Whole performance/stress campaign spans additional original scopes; scheduled Worker/remote disposable D1/production rollout and physical app gates are not covered. Incremental bundle is not full restore or encrypted-archive proof.",
+      "independent_source_action": "Reuse the scoped receipts without another Node run. Coverage documentation can be refined under ownership; no new repository, stress workload, publish or production scope is implied.",
+      "acceptance_gate": "the integration owner integration; the independent validator archive; wider campaign gate"
+    },
+    {
+      "task_id": "1219605320859655",
+      "title": "לוודא שגיאות שרת ונתונים חסרים מדווחות ולא מוסתרות כ-0 תחנות/404",
+      "short_title": "Truthful failures/missing data",
+      "url": "https://app.asana.com/0/0/1219605320859655/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/Core/HTTP/MOTHTTPClient.swift",
+        "IsraelMOT/OBAAdapter/MOTCompatibilityDataLoader.swift",
+        "IsraelMOT/Contracts/TransitProvider.swift",
+        "IsraelMOT/Core/Storage/IsraelStopCatalogRepository.swift"
+      ],
+      "evidence_refs": [
+        "A1",
+        "RUNTIME",
+        "ALERTS",
+        "AAFF"
+      ],
+      "reusable_evidence": "A1 HTTP15/loader40 passed. Later runtime and secondary route-data guards distinguish service failure, missing data, cancellation, local invalid input and genuine empty success.",
+      "remaining_acceptance": "New integrated HTTP/runtime/catalog/alert cases and UI recovery are NOT_RUN at aaff; physical/live coverage still required.",
+      "independent_source_action": "Implementation already assigned/integrated; no duplicate source writer. Wait for exact-candidate native gate after the owned link repair.",
+      "acceptance_gate": "the integration owner/the source maintainer source; the independent validator native"
+    },
+    {
+      "task_id": "1219605320859591",
+      "title": "לאמת מניעת רישום Push/APNs ללא entitlement ב-IPA לא חתום",
+      "short_title": "Unsigned APNs guard",
+      "url": "https://app.asana.com/0/0/1219605320859591/f",
+      "completed": false,
+      "classification": "BLOCKED_EXTERNAL",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "Apps/OneBusAway/AppDelegate.m"
+      ],
+      "evidence_refs": [
+        "A1",
+        "AAFF"
+      ],
+      "reusable_evidence": "OBAHasAPNsEntitlement and Israel remote-push creation guard are present; simulator returns false and local notification handling is separate.",
+      "remaining_acceptance": "Unsigned SideStore installation/runtime must show no aps-environment registration error while local notifications remain available. Simulator compilation is not execution of the device entitlement branch.",
+      "independent_source_action": "No source defect established. A new mock-only assertion would not close the requested unsigned-device gate.",
+      "acceptance_gate": "Unsigned physical installation/entitlement gate"
+    },
+    {
+      "task_id": "1219605284256802",
+      "title": "לאמת תיקון תצורת אזור ישראל 972 ושמירת הגדרות ישנות",
+      "short_title": "Region972/persisted settings",
+      "url": "https://app.asana.com/0/0/1219605284256802/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "OBAKitCore/Location/Regions/RegionsService.swift",
+        "OBAKitCore/Orchestration/CoreApplication.swift",
+        "IsraelMOT/Bootstrap/IsraelRegionMigration.swift",
+        "IsraelMOT/Contracts/TransitProvider.swift"
+      ],
+      "evidence_refs": [
+        "A1",
+        "ACTIVITY",
+        "RUNTIME"
+      ],
+      "reusable_evidence": "Known/enabled provider resolution preserves the stored preference. A1 Registry6/Bootstrap3/Catalog16 passed; these do not include all migration/device cases.",
+      "remaining_acceptance": "Install as update over the affected old build, validate region972 correction without resetting unrelated settings, and verify provider switching. RegionsServiceMigrationTests was not among the30A1 selected suites.",
+      "independent_source_action": "No new migration bug proved. New runtime publication tests remain pending; do not use them to infer persisted-install acceptance.",
+      "acceptance_gate": "Native pending plus physical update/migration gate"
+    },
+    {
+      "task_id": "1219605284256787",
+      "title": "P0 — לאמת ולפתור תכנון מסלולים GetRoutes מול שרת MOT אמיתי",
+      "short_title": "GetRoutes live",
+      "url": "https://app.asana.com/0/0/1219605284256787/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/OTPAdapter/MOTTripPlanningAPIService.swift",
+        "IsraelMOT/Core/DTO/Planner/GetRoutesRequestDTO.swift"
+      ],
+      "evidence_refs": [
+        "A1",
+        "LIVE_MOT"
+      ],
+      "reusable_evidence": "A1 planner25/encoding2 passed; bounded live default POST returned success true/six routes. A permanent WAF-block claim is not justified.",
+      "remaining_acceptance": "Actual native app request/mapping and official-site parity at requested inputs, followed by physical acceptance.",
+      "independent_source_action": "No independent source gap established. Reuse existing formatter/transport evidence; avoid another default POST solely to refresh time.",
+      "acceptance_gate": "Native/site/physical parity gate"
+    },
+    {
+      "task_id": "1219610154056805",
+      "title": "P0 — לתקן פורמט זמן Arrive By / Depart At ולהוכיח Route Parity",
+      "short_title": "ArriveBy/DepartAt parity",
+      "url": "https://app.asana.com/0/0/1219610154056805/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/OTPAdapter/MOTTripPlanningAPIService.swift",
+        "IsraelMOT/Tests/Integration/MOTTripPlanningTests.swift"
+      ],
+      "evidence_refs": [
+        "A1",
+        "LIVE_MOT"
+      ],
+      "reusable_evidence": "Runtime uses the existing request formatter with chosen date and time in Asia/Jerusalem; A1 planner suite includes actual POST winter/summer and arrive/depart cases.",
+      "remaining_acceptance": "Raw one-to-one official-site parity for the requested ArriveBy/DepartAt itinerary, including DST, and physical iPad end-to-end verification.",
+      "independent_source_action": "No arbitrary formatter/options rewrite. The successful default live POST does not by itself close this parity task.",
+      "acceptance_gate": "Site/native/physical parity gate"
+    },
+    {
+      "task_id": "1219605320859885",
+      "title": "לאמת נתוני משרד התחבורה חיים: תחנות, קווים וזמני הגעה",
+      "short_title": "Live MOT stops/routes/arrivals",
+      "url": "https://app.asana.com/0/0/1219605320859885/f",
+      "completed": false,
+      "classification": "BLOCKED_EXTERNAL",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/OBAAdapter/MOTCompatibilityDataLoader.swift",
+        "IsraelMOT/Core/HTTP/MOTHTTPClient.swift"
+      ],
+      "evidence_refs": [
+        "LIVE_MOT",
+        "A1"
+      ],
+      "reusable_evidence": "Bounded raw planner/nearby responses exist. Ten returned stops are a sample, not proof of an API cap or all national coverage; a truncated capture is not zero stops.",
+      "remaining_acceptance": "Required live arrival/search/raw-to-model/GPS validations and physical display acceptance are not established by the two successful endpoints.",
+      "independent_source_action": "No extra provider traffic or nationwide query authorized here. Source audits cannot create missing live evidence.",
+      "acceptance_gate": "Bounded live/device acceptance gate"
+    },
+    {
+      "task_id": "1219610203738043",
+      "title": "P1 — מפה חכמה לפי viewport וזום עם budget וללא סריקה ארצית",
+      "short_title": "Smart viewport/budgets",
+      "url": "https://app.asana.com/0/0/1219610203738043/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/Core/Storage/IsraelStopCatalogRepository.swift",
+        "OBAKit/Mapping/MapRegionManager.swift",
+        "OBAKit/Israel/Map/IsraelViewportRouteRepository.swift"
+      ],
+      "evidence_refs": [
+        "A1",
+        "VIEWPORT"
+      ],
+      "reusable_evidence": "Local catalog and bounded retained viewport paths are implemented; A1 Catalog16/Viewport9 passed. No nationwide GetMapStops scan is part of this audit.",
+      "remaining_acceptance": "Physical memory/request ceilings, cancellation/rendering behavior and scene interaction, including the prior pan/zoom disappearance report.",
+      "independent_source_action": "No new code gap proved. A measured physical/performance pass is required; source caps alone are not measurements.",
+      "acceptance_gate": "Physical/performance gate"
+    },
+    {
+      "task_id": "1219610203722036",
+      "title": "P1 — לתקן חיפוש קווים ולנתק תלות במסלול קודם",
+      "short_title": "Search independence",
+      "url": "https://app.asana.com/0/0/1219610203722036/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/Search/IsraelRouteSearchService.swift",
+        "IsraelMOT/Search/IsraelRouteQueryNormalizer.swift",
+        "OBAKit/ViewModels/RoutePickerViewModel.swift",
+        "OBAKit/Trip/RoutePickerViewController.swift",
+        "OBAKit/Sheet/Content/RoutePicker/RoutePickerView.swift"
+      ],
+      "evidence_refs": [
+        "A1",
+        "HONEST_UI"
+      ],
+      "reusable_evidence": "A1 RoutePicker22/RouteSearch5/MapSearch12 passed; both31search UI cases require a visible result and tap. Their post-selection checks do not prove every exact route/stop identity.",
+      "remaining_acceptance": "Full31Jerusalem and3→31→64→31 identity/cache/cancellation flow against live MOT and iPad. Actual business-logic extraction remains partial and is tracked by the extraction task.",
+      "independent_source_action": "A bounded deterministic query-sequence UI fixture could strengthen the requested coverage under new ownership. It would be test source work, not proof of live parity; no such new code is authorized in this docs change.",
+      "acceptance_gate": "the independent validator validation; future scoped test ownership if assigned"
+    },
+    {
+      "task_id": "1219610179298913",
+      "title": "P2 — לממש אפשרויות תכנון האתר ותכונות נתמכות MOT לפי capability",
+      "short_title": "P2 options/capabilities",
+      "url": "https://app.asana.com/0/0/1219610179298913/f",
+      "completed": false,
+      "classification": "VERIFY_REGRESSION",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "IsraelMOT/OTPAdapter/MOTPlannerOptions.swift",
+        "IsraelMOT/OTPAdapter/MOTPlannerOptionsStore.swift",
+        "IsraelMOT/OTPAdapter/MOTPlannerOptionsView.swift",
+        "IsraelMOT/Contracts/TransitProvider.swift",
+        "IsraelMOT/OTPAdapter/MOTFareMapper.swift",
+        "IsraelMOT/OBAAdapter/MOTServiceAlertMapper.swift"
+      ],
+      "evidence_refs": [
+        "A1",
+        "RUNTIME",
+        "ALERTS",
+        "SDK",
+        "AAFF"
+      ],
+      "reusable_evidence": "A1 planner25/options-store3 passed. Later runtime/alerts/fares source is integrated; SDK1305 independently passed285. Static capability, selectable provider and runtime health are separate concepts.",
+      "remaining_acceptance": "Exact app linkage/native/UI for all later changes; raw+mapping+UI/live acceptance for supported options/alerts/fares. SDK producer PASS does not close the widget link gate.",
+      "independent_source_action": "Already owned source/integration work. Do not add speculative capabilities or invent fare/alert/GPS data.",
+      "acceptance_gate": "the integration owner/the source maintainer source; the independent validator validator"
+    },
+    {
+      "task_id": "1219605586703350",
+      "title": "Release Gate — CI ירוק ו-IPA חדש המיוחס ל-HEAD; התקנה ואימות",
+      "short_title": "Release gate",
+      "url": "https://app.asana.com/0/0/1219605586703350/f",
+      "completed": false,
+      "classification": "IMPLEMENT_GAP",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [
+        "Apps/Shared/app_shared.yml",
+        ".github/workflows/israel-ios-ci.yml"
+      ],
+      "evidence_refs": [
+        "A1",
+        "AAFF",
+        "TESTFLIGHT"
+      ],
+      "reusable_evidence": "A1 unit results are valid but overall run failed two UI cases; aaff now fails before any test in widget linking. Historical92bd signed upload is separate.",
+      "remaining_acceptance": "Resolve the owned linker defect, obtain full exact-HEAD green gates, actual archive/IPA, signed custody and physical installation. Neither latest candidate has a releasable new archive.",
+      "independent_source_action": "the source maintainer exclusively owns isolated linker source repair; the integration owner integrates it with documentation in one push. the audit author makes no product/workflow/pin edits or push.",
+      "acceptance_gate": "the source maintainer fix; the independent validator review/native; the integration owner integration/release"
+    },
+    {
+      "task_id": "1219605683088732",
+      "title": "בדיקת קבלה ידנית ב-iPad — מפה, חיפוש קו, תחנות, הגעות ו-RTL",
+      "short_title": "Physical iPad/RTL acceptance",
+      "url": "https://app.asana.com/0/0/1219605683088732/f",
+      "completed": false,
+      "classification": "BLOCKED_EXTERNAL",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [],
+      "evidence_refs": [
+        "A1",
+        "AAFF",
+        "TESTFLIGHT"
+      ],
+      "reusable_evidence": "Existing simulator and historical device reports are partial. Source/fixture passes are not substituted for the physical task.",
+      "remaining_acceptance": "Exact installed version and the requested provider switching, map/search/stops/arrivals/RTL/DST/widget/Activity scenarios with actual observations and logs.",
+      "independent_source_action": "No source-only action can satisfy the physical gate. Preserve the task and its original criteria.",
+      "acceptance_gate": "Physical-device owner plus exact release gate"
+    },
+    {
+      "task_id": "1219613377617458",
+      "title": "[P0][תומר | INT] ביצוע TestFlight פנימי מכל ענף + דוח קריסת זום באייפד",
+      "short_title": "Internal TestFlight/zoom crash",
+      "url": "https://app.asana.com/0/0/1219613377617458/f",
+      "completed": false,
+      "classification": "BLOCKED_EXTERNAL",
+      "source_sha": "aaff0fe72b6354134625ba8ca75e4db552ffdb92",
+      "source_paths": [],
+      "evidence_refs": [
+        "TESTFLIGHT",
+        "AAFF"
+      ],
+      "reusable_evidence": "Historical92bd validation/upload and official ASC VALID/internal group availability are recorded for the exact build. The task's main-branch release-prompt URL is an external instruction reference; that file is absent from the frozen aaff tree.",
+      "remaining_acceptance": "Exact physical installed-build proof, zoom-crash reproduction/symbolication and acceptance; new aaff has no archive/upload.",
+      "independent_source_action": "No repeat upload or new signing work from this audit. Reuse existing dSYM/release evidence when the authorized physical investigation proceeds.",
+      "acceptance_gate": "the integration owner/the independent validator release custody; physical crash gate"
+    }
+  ],
+  "explicit_non_findings": [
+    "Gray disconnected SwiftUI StopMapFocus header chips are intentional and do not block timeline-to-StopDetails task1219913347297655.",
+    "The shared60s grace correction is an approved behavior change, not a newly invented defect.",
+    "No new product defect was established in widget data selection, RTL titles, viewport retention, selected-route ownership or Activity lifecycle by this read-only audit."
+  ],
+  "remaining_documentation_limit": "This six-file correction does not supply a full historical upstream/common-base diff or complete extraction acceptance."
+}

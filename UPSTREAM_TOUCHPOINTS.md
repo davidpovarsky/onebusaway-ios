@@ -1,39 +1,9 @@
-# Upstream Touchpoints Audit & Rationale
+# OneBusAway Israel — upstream touchpoint index
 
-**Document Version:** October 18, 2026  
-**Author:** [AI Agent / Antigravity]  
-**Repository:** `davidpovarsky/onebusaway-ios`  
-**Base Upstream:** `OneBusAway/onebusaway-ios` (`main` branch)
+**Source snapshot:** `aaff0fe72b6354134625ba8ca75e4db552ffdb92` (tree`a51abb228e65e5a6532aba0afa44bb5f9325a230`). This is a pinned source inventory, not a claim about a later integration HEAD.
 
----
+The current bounded inventory is [docs/UPSTREAM_TOUCHPOINTS.md](docs/UPSTREAM_TOUCHPOINTS.md). Supporting documents distinguish [implemented and planned extraction](docs/israel-extraction/EXTRACTION_MAP.md), [non-Israel scope and remaining evidence](docs/israel-extraction/UPSTREAM_NONREGRESSION.md), and the [22-task acceptance audit](docs/israel-extraction/2026-12-13-acceptance-audit.md) ([JSON](docs/israel-extraction/2026-12-13-acceptance-audit.json)).
 
-## 1. Upstream Modification Policy
+The former October inventory was historical and incomplete for this source. In particular, core REST models now carry optional alert status/metadata and a route-reference completeness flag; shared upcoming-arrival filtering contains an approved60-second grace correction; the widget972 data path and provider runtime registry are implemented. Those changes cannot be described as 'core models never modified' or '100% identical behavior in every non-Israel path'. The detailed report states the actual regional guard or shared scope of each reviewed seam.
 
-1. **Strict Seam Isolation:** Any change to an upstream file must be justified by an architectural necessity where Swift protocols, subclasses, composition, or categories cannot achieve the required capability.
-2. **Region & Provider Guarding:** Every upstream hook must be guarded by region (`regionIdentifier == 972`) or provider capability check. For all non-Israel regions (Seattle, Tampa, York, Atlanta, Puget Sound, etc.), behavior remains 100% identical to stock OneBusAway.
-3. **No Domain Model Tampering:** Core models (`Stop`, `Route`, `TripDetails`, `ArrivalAndDeparture`) are never modified to accommodate MOT-specific quirks. All adaptations take place inside `IsraelMOT/` adapters (`OBACompatibilityBridge`, `MOTStopMapper`, `MOTRouteMapper`).
-
----
-
-## 2. Upstream Files Audit
-
-| File Path | Original Behavior | New Hook / Behavior | Justification & Rejected Alternative | Conflict Risk & Merge Plan |
-| :--- | :--- | :--- | :--- | :--- |
-| `Apps/OneBusAway/Resources/regions.json` | Stock list of OneBusAway regions | Adds region 972 (Israel MOT) with bounding box | **Necessary:** Needed for OBA region discovery. Rejected: Fetching from obsolete Obaco server. | **Low:** Single new JSON element with unique ID 972. |
-| `OBAWidget/Resources/regions.json` | Stock region list for widget | Adds region 972 in widget bundle | **Necessary:** Widget region parity. | **Low:** Clean additive JSON element. |
-| `Apps/OneBusAway/AppDelegate.m` | Calls `SecTaskCopyValueForEntitlement` directly | Resolves `SecTask` functions safely via `dlsym` | **Necessary:** Prevents dynamic linker crash on unsigned IPA builds without APNs entitlements. | **Zero:** Compatible with signed production builds. |
-| `Apps/Shared/app_shared.yml` | English/Spanish app project config | Adds `he` localization & links `IsraelMOT` source group | **Necessary:** XcodeGen project generation. | **Low:** Additive YAML keys. |
-| `OBAKitCore/Orchestration/CoreApplication.swift` | Hardcoded `RESTAPIService(dataLoader: config.dataLoader)` | Adds open method `dataLoader(for region: Region) -> URLDataLoader` | **Necessary:** Extension point for region-specific URL interceptors. Rejected: Monkey-patching URLSession globally. | **Low:** Open method with default returning `config.dataLoader`. Non-breaking for upstream. |
-| `OBAKit/Orchestration/Application.swift` | Uses default `CoreApplication.dataLoader` | Overrides `dataLoader(for:)` to return `MOTCompatibilityDataLoader` or native OBA loader based on `TransitProviderSelectionStore.currentProviderID()`, and observes `.transitProviderDidChange` | **Necessary:** End-to-end multi-provider switching without breaking core network engine. | **Low:** Subclass override. Guarded by `region.regionIdentifier == 972`. |
-| `OBAKit/Settings/SettingsView.swift` | Stock OneBusAway settings menu | Adds `providerSection` linking to `MOTProviderSettingsView` | **Necessary:** Gives user UI control over active transit data provider and displays catalog stats. | **Low:** Additive section in SwiftUI form. |
-| `Apps/OneBusAway/project.yml` | Stock app targets resources | Adds `IsraelMOT/Resources/IsraelStopCatalog.sqlite` to `App` resources | **Necessary:** Bundles nationwide SQLite database directly into `OneBusAway.app` for device/IPA execution. | **Low:** Clean additive YAML source item. |
-| `OBAKitCore/Network/APIService/APIService.swift` & `RESTAPIService.swift` | `internal` / actor-isolated configuration | `nonisolated public` access to `configuration.regionIdentifier` | **Necessary:** Allows UI/probes to inspect active region synchronously without thread hops. | **Zero:** Non-breaking visibility elevation. |
-| `OBAKit/Mapping/MapViewController+TripPlanner.swift` | Stock OTPKit service instantiation | Injects `MOTTripPlanningAPIService` when in region 972 | **Necessary:** Directs journey planning in Israel to MOT `RoutePlanning/GetRoutes`. | **Low:** Guarded by `regionIdentifier == 972`. |
-| `OBAKit/Sheet/Content/TripPlanner/TripPlannerSheetView.swift` | Stock OTP trip sheet | Injects Israel trip planner when region is 972 | **Necessary:** Trip planner UI connection. | **Low:** Guarded by region 972 check. |
-| `OBAKit/Sheet/Root/MapPanelRootView.swift` | Standard OBA sheet root | Adds weather display bar and provider entry point | **Necessary:** Native weather display and Israel settings entry. | **Low:** Guarded by location/region check. |
-
----
-
-## 3. Mergeability Verification
-
-A theoretical upstream merge (`git merge-tree upstream/main HEAD`) was examined. All modifications in `Apps/`, `OBAKit/`, and `OBAKitCore/` are localized to additive methods, subclass overrides, and region guards. Zero merge conflicts exist with upstream OneBusAway's core data models, navigation flows, or non-Israel region implementations.
+The old document remains recoverable in Git at the pinned source. This correction does not certify a full diff against a currently pinned upstream/common base, complete every extraction, execute tests, prove mergeability or close physical/release gates. The incoming main`CODE_ATLAS` has its own explicit snapshot boundary and is unchanged by this six-document update.
