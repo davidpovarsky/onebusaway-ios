@@ -337,7 +337,7 @@ final class RoutePickerViewModel: ObservableObject {
         filteredRoutes = allRoutes.filter { route in
             let short = route.shortName.lowercased()
             let long = route.longName?.lowercased() ?? ""
-            let agency = route.agency.name.lowercased()
+            let agency = route.agency?.name.lowercased() ?? ""
             return short.contains(normalized) || short.contains(query)
                 || long.contains(normalized) || long.contains(query)
                 || agency.contains(normalized) || agency.contains(query)

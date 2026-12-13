@@ -744,4 +744,38 @@ final class RoutePickerViewModelTests: OBATestCase {
         #expect(queriesAfterRelease == ["3", "31", "64"])
     }
 
+    /// An unresolved agency reference must not hide an otherwise usable route
+    /// or crash the synchronous local search path.
+    @Test @MainActor
+    func localSearchRetainsRoutesWithMissingAgencyReferences() async throws {
+        let loader = MockDataLoader(testName: name)
+        stubStopsForLocation(dataLoader: loader)
+        let app = createApplication(dataLoader: loader)
+        let vm = RoutePickerViewModel(application: app)
+
+        await vm.loadRoutes()
+        let originalIDs = vm.allRoutes.map(\.id)
+        let candidate = vm.allRoutes.first { !$0.shortName.isEmpty }
+        let route = try #require(candidate)
+        let originalShortName = route.shortName
+        let originalLongName = route.longName
+        route.agency = nil
+        #expect(route.agency == nil)
+
+        // Filtering is immediate. Resetting cancels the deferred network search.
+        defer { vm.updateSearch("") }
+        vm.updateSearch(originalShortName)
+        let matching = try #require(vm.filteredRoutes.first { $0.id == route.id })
+        #expect(matching.shortName == originalShortName)
+        #expect(matching.longName == originalLongName)
+        #expect(matching.agency == nil)
+        #expect(vm.loadError == nil)
+
+        vm.updateSearch("zzzz_definitely_not_a_route")
+        #expect(vm.filteredRoutes.isEmpty)
+        vm.updateSearch("")
+        #expect(vm.filteredRoutes.map(\.id) == originalIDs)
+        #expect(vm.loadError == nil)
+    }
+
 }

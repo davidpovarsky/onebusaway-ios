@@ -131,8 +131,8 @@ class RoutePickerViewController: UIViewController,
 
     func items(for listView: OBAListView) -> [OBAListViewSection] {
         let rows: [AnyOBAListViewItem] = viewModel.filteredRoutes.map { route in
-            let subtitleParts = [route.agency.name, route.longName].compactMap { $0 }.filter { !$0.isEmpty }
-            let subtitle = subtitleParts.isEmpty ? (route.longName ?? route.agency.name) : subtitleParts.joined(separator: " • ")
+            let subtitleParts = [route.agency?.name, route.longName].compactMap { $0 }.filter { !$0.isEmpty }
+            let subtitle = subtitleParts.isEmpty ? (route.longName ?? route.agency?.name ?? "") : subtitleParts.joined(separator: " • ")
             return OBAListRowView.SubtitleViewModel(
                 title: route.shortName,
                 subtitle: subtitle,
