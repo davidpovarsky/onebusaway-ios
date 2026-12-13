@@ -456,6 +456,13 @@ final class IsraelTransitRepairUITests: XCTestCase {
 
     // MARK: - Deterministic Route/Stop Acceptance Helpers
 
+    private func activateFixtureSearch(_ search: XCUIElement) throws -> XCUIElement {
+        search.tap()
+        return try XCTUnwrap([
+            app.textFields["oba.search_field"], app.searchFields["oba.search_field"]
+        ].first(where: { $0.waitForExistence(timeout: 3) }))
+    }
+
     private func launchFixtureRouteTimeline() throws {
         launchApp(useMapPanel: true, location: CLLocation(latitude: 31.790, longitude: 35.210),
                   useRouteFixture: true)
@@ -467,19 +474,14 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertTrue(search.isEnabled)
         XCTAssertFalse(search.frame.isEmpty)
         XCTAssertTrue(app.frame.contains(search.frame))
-        search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let field = try XCTUnwrap([
-            app.textFields["oba.search_field"], app.searchFields["oba.search_field"],
-            app.searchFields.firstMatch
-        ].first(where: { $0.waitForExistence(timeout: 3) }))
+        let field = try activateFixtureSearch(search)
         field.tap()
         field.typeText("71\n")
         let stop = app.buttons["oba.israel.timeline.stop.99171"].firstMatch
         if !stop.waitForExistence(timeout: 5) {
             let route = try XCTUnwrap([
                 app.buttons.containing(.staticText, identifier: "71").firstMatch,
-                app.cells.containing(.staticText, identifier: "71").firstMatch,
-                app.staticTexts["71"].firstMatch
+                app.cells.containing(.staticText, identifier: "71").firstMatch
             ].first(where: { $0.waitForExistence(timeout: 5) }))
             XCTAssertTrue(route.isHittable)
             route.tap()
@@ -546,36 +548,37 @@ final class IsraelTransitRepairUITests: XCTestCase {
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
         ].first(where: { $0.waitForExistence(timeout: 3) }))
         if useMapPanel {
-            // The failed run exposed this visible pill but XCTest computed a hit
-            // point of {-1, -1}. Tap its verified on-screen center, as a user would;
-            // the exact search-field assertion below still proves the transition.
             XCTAssertTrue(search.isEnabled, "The fixture search entry must be enabled")
             XCTAssertFalse(search.frame.isEmpty)
             XCTAssertTrue(app.frame.contains(search.frame), "The search pill must be fully on screen")
-            search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        } else {
-            search.tap()
         }
-        let field = try XCTUnwrap([
-            app.textFields["oba.search_field"], app.searchFields["oba.search_field"],
-            app.searchFields.firstMatch
-        ].first(where: { $0.waitForExistence(timeout: 3) }))
+        let field = try activateFixtureSearch(search)
         field.tap()
         field.typeText("71\n")
 
         let stop = app.buttons["oba.israel.timeline.stop.99171"].firstMatch
-        if !stop.waitForExistence(timeout: 5) {
+        let routeStops = app.collectionViews["oba.route_stops_list"]
+        let routeDestination = useMapPanel ? stop : routeStops
+        if !routeDestination.waitForExistence(timeout: 5) {
             let route = try XCTUnwrap([
                 app.buttons.containing(.staticText, identifier: "71").firstMatch,
-                app.cells.containing(.staticText, identifier: "71").firstMatch,
-                app.staticTexts["71"].firstMatch
+                app.cells.containing(.staticText, identifier: "71").firstMatch
             ].first(where: { $0.waitForExistence(timeout: 5) }))
+            XCTAssertTrue(route.isHittable, "The fixture route result must be tappable")
             route.tap()
         }
-        // UIKit's existing route list exposes the fixture stop's name rather than
-        // the SwiftUI timeline identifier. Both select exactly fixture stop 99171.
-        let stopTarget = stop.waitForExistence(timeout: 5) ? stop : app.staticTexts["מוצא בדיקה"].firstMatch
+        // Each interface must expose its own active route surface before choosing
+        // fixture stop 99171. Never retap a map label when the route is already open.
+        let stopTarget: XCUIElement
+        if useMapPanel {
+            stopTarget = stop
+        } else {
+            XCTAssertTrue(routeStops.waitForExistence(timeout: 10), "The fixture route stop list must load")
+            XCTAssertTrue(routeStops.isHittable, "The route stop list must be the active interaction surface")
+            stopTarget = routeStops.cells.containing(.staticText, identifier: "מוצא בדיקה").firstMatch
+        }
         XCTAssertTrue(stopTarget.waitForExistence(timeout: 10))
+        XCTAssertTrue(stopTarget.isHittable, "The exact fixture stop must be tappable in the active route surface")
         stopTarget.tap()
 
         let navigationMore = app.navigationBars.buttons["עוד"].firstMatch
