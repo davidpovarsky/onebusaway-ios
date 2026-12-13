@@ -2526,3 +2526,21 @@
 "israel.catalog.retry" = "Read catalog again";
 "mot_alerts.unavailable" = "Service alert information is unavailable.";
 "mot_alerts.partial" = "Some service alert information is unavailable.";
+
+/* On-demand booking eligibility */
+"on_demand.eligibility.eligible" = "Eligible to book";
+"on_demand.eligibility.eligible_until_fmt" = "Eligible to book · by %@";
+"on_demand.eligibility.too_early_fmt" = "Booking not open yet · opens %@";
+"on_demand.eligibility.too_late_fmt" = "Booking deadline passed · was %@";
+"on_demand.eligibility.outside_zone_origin" = "Trip origin is outside the service area";
+"on_demand.eligibility.outside_zone_destination" = "Trip destination is outside the service area";
+"on_demand.eligibility.outside_zone_disconnected" = "Service does not connect these zones";
+"on_demand.eligibility.outside_zone_point" = "Location is outside the service area";
+"on_demand.eligibility.missing_endpoint_origin" = "Trip origin location is required";
+"on_demand.eligibility.missing_endpoint_destination" = "Trip destination location is required";
+"on_demand.eligibility.missing_endpoint_both" = "Origin and destination locations are required";
+"on_demand.eligibility.unavailable_timezone" = "Schedule unavailable";
+"on_demand.eligibility.unavailable_no_service_date" = "No service scheduled for this date";
+"on_demand.eligibility.unavailable_service_ended" = "Service has ended";
+"on_demand.eligibility.unavailable_certification" = "Rider certification required";
+"on_demand.eligibility.unavailable_general" = "Booking unavailable";

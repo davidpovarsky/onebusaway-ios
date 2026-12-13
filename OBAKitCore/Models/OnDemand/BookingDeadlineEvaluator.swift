@@ -203,6 +203,51 @@ public struct BookingDeadlineEvaluator: Sendable {
         )
     }
 
+    /// Evaluates the typed eligibility reason for one availability rule on a travel date.
+    public func evaluateEligibility(
+        rule: AvailabilityRule,
+        bookingRule: OnDemandBookingRule?,
+        travelDate: ServiceDate,
+        now: Date
+    ) -> OnDemandEligibilityReason {
+        guard hasUsableCalendar(rule) else {
+            return .unavailable(.unresolvedBookingRule)
+        }
+
+        let latestEnd = rule.calendarIDs.compactMap { calendarsByID[$0]?.endDate }.max()
+        if let latestEnd, travelDate > latestEnd {
+            return .unavailable(.serviceEnded)
+        }
+
+        let isDateActive = rule.calendarIDs.contains { isActive(calendarID: $0, on: travelDate) }
+        guard isDateActive else {
+            return .unavailable(.noServiceOnDate(travelDate))
+        }
+
+        let evaluation = evaluate(rule: rule, bookingRule: bookingRule, travelDate: travelDate, now: now)
+        switch evaluation.state {
+        case .open:
+            if bookingRule == nil {
+                if let start = rule.startPickupTime.map({ instant(travelDate, $0) }), now < start {
+                    return .tooEarly(openInstant: start)
+                }
+                let cutoff = latestPickup(rule: rule, travelDate: travelDate)
+                if now > cutoff {
+                    return .tooLate(cutoffInstant: cutoff)
+                }
+            }
+            return .eligible(cutoff: evaluation.cutoffInstant)
+        case .notYetOpen:
+            guard let open = evaluation.openInstant else { return .unavailable(.unresolvedBookingRule) }
+            return .tooEarly(openInstant: open)
+        case .closedForDate:
+            guard let cutoff = evaluation.cutoffInstant else { return .unavailable(.unresolvedBookingRule) }
+            return .tooLate(cutoffInstant: cutoff)
+        case .unknown:
+            return .unavailable(.unresolvedBookingRule)
+        }
+    }
+
     /// `latestPickup(D) = instant(D, rule.endPickupTime ?? 24:00:00)` — the
     /// deadline every booking type anchors to, computed once rather than
     /// duplicated per type (mirrors Android's `latestPickup`).
@@ -313,6 +358,25 @@ public struct BookingDeadlineEvaluator: Sendable {
             return false
         }
         return found
+    }
+
+    /// Whether `rule` can still be booked for `travelDate` at `now`, given
+    /// that date's `evaluation`. Without a booking rule every date evaluates
+    /// open, so a date whose last pickup has passed is not bookable, the same
+    /// way the eligibility reason calls it too late.
+    func isBookable(
+        rule: AvailabilityRule,
+        bookingRule: OnDemandBookingRule?,
+        travelDate: ServiceDate,
+        evaluation: BookingEvaluation,
+        now: Date
+    ) -> Bool {
+        guard evaluation.state == .open else { return false }
+        guard bookingRule == nil else { return true }
+        if case .tooLate = evaluateEligibility(rule: rule, bookingRule: nil, travelDate: travelDate, now: now) {
+            return false
+        }
+        return true
     }
 
     /// Hands `body` each active service day of `rule` from the agency-local

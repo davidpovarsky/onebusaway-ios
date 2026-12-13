@@ -857,7 +857,10 @@ public class Application: CoreApplication, PushServiceDelegate {
             // Shares the stash, region check, and onboarding guard every other
             // stop entry point uses, rather than navigating against whichever
             // region happens to be selected.
-            queueOrOpenStop(AppLinksRouter.StopDestination(stopID: stopData.stopID, regionID: stopData.regionID))
+            guard let regionID = stopData.regionID ?? currentRegion?.regionIdentifier else {
+                return false
+            }
+            queueOrOpenStop(AppLinksRouter.StopDestination(stopID: stopData.stopID, regionID: regionID))
             return true
         case .viewRentals(let coordinate):
             pendingRentalsCoordinate = coordinate

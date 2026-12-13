@@ -2530,3 +2530,21 @@
 "israel.catalog.retry" = "קריאת המאגר מחדש";
 "mot_alerts.unavailable" = "מידע על הודעות שירות אינו זמין.";
 "mot_alerts.partial" = "חלק מהמידע על הודעות השירות אינו זמין.";
+
+/* On-demand booking eligibility */
+"on_demand.eligibility.eligible" = "ניתן להזמין נסיעה";
+"on_demand.eligibility.eligible_until_fmt" = "ניתן להזמין נסיעה עד %@";
+"on_demand.eligibility.too_early_fmt" = "ההזמנות ייפתחו ב־%@";
+"on_demand.eligibility.too_late_fmt" = "המועד האחרון להזמנה עבר ב־%@";
+"on_demand.eligibility.outside_zone_origin" = "נקודת המוצא מחוץ לאזור השירות";
+"on_demand.eligibility.outside_zone_destination" = "היעד מחוץ לאזור השירות";
+"on_demand.eligibility.outside_zone_disconnected" = "השירות אינו מקשר בין האזורים האלה";
+"on_demand.eligibility.outside_zone_point" = "המיקום מחוץ לאזור השירות";
+"on_demand.eligibility.missing_endpoint_origin" = "יש לציין נקודת מוצא";
+"on_demand.eligibility.missing_endpoint_destination" = "יש לציין יעד";
+"on_demand.eligibility.missing_endpoint_both" = "יש לציין נקודת מוצא ויעד";
+"on_demand.eligibility.unavailable_timezone" = "לוח הזמנים אינו זמין";
+"on_demand.eligibility.unavailable_no_service_date" = "אין שירות בתאריך הזה";
+"on_demand.eligibility.unavailable_service_ended" = "השירות הסתיים";
+"on_demand.eligibility.unavailable_certification" = "נדרש אישור זכאות לנסיעה";
+"on_demand.eligibility.unavailable_general" = "לא ניתן להזמין נסיעה";

@@ -82,6 +82,24 @@ final class OnDemandServiceViewTests: OBATestCase {
         string?.replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
+    /// The `.short` time style and the `j` date template follow the device's
+    /// 12/24-hour preference even when the formatter's locale is pinned to
+    /// `en_US` (a simulator or phone set to "24-Hour Time", for one). So the
+    /// same instant renders as "4:40 PM" on one machine and "16:40" on another;
+    /// a test that hard-codes either only passes on the machine that matches.
+    /// Pass both renderings of the expected text.
+    private func matches(_ text: String?, twelveHour: String, twentyFourHour: String) -> Bool {
+        guard let text = normalizeSpaces(text) else { return false }
+        return text == twelveHour || text == twentyFourHour
+    }
+
+    /// Whether `text` mentions 5 PM — "5:00 PM" or "17:00" depending on the
+    /// device's 12/24-hour preference (see `matches`).
+    private func mentionsFivePM(_ text: String?) -> Bool {
+        guard let text = normalizeSpaces(text) else { return false }
+        return text.contains("5:00 PM") || text.contains("17:00")
+    }
+
     @Test func `MKPolygon carries interior rings`() throws {
         let json = """
         {"id":"x","name":null,"description":null,"bbox":[0,0,10,10],
@@ -110,7 +128,6 @@ final class OnDemandServiceViewTests: OBATestCase {
         let view = makeView(try charlevoixFerry(), timeZone: .some(nil))
         #expect(!view.showsMap)
         #expect(view.bookingLineText == nil, "no zone → unknown line → no deadline line")
-        #expect(view.hasContactDetails)
         #expect(view.summary.phoneNumber == "(231) 547-7244")
         #expect(view.infoURL == URL(string: "https://ccttransit.routematch.com/customer/"))
     }
@@ -149,7 +166,7 @@ final class OnDemandServiceViewTests: OBATestCase {
         #expect(summary.bookingLine == .unknown)
         #expect(summary.phoneNumber == "703-746-5222")
         #expect(summary.bookingURL?.host() == "spare-rider-alexandriadot-production.vercel.app")
-        #expect(controller.rootView.hasContactDetails)
+        #expect(controller.rootView.primaryContact == .call(phone: "703-746-5222", url: try #require(summary.phoneURL)))
     }
 
     // MARK: - Geometry from the probe (dock, bar, picker)
@@ -228,7 +245,7 @@ final class OnDemandServiceViewTests: OBATestCase {
     @Test func `Refreshing past the cutoff replaces the book-by line`() async throws {
         let clock = SendableBox(now)
         let controller = makeController(service: try alexandriaEndingWednesday(), clock: clock)
-        #expect(controller.rootView.bookingLineText?.contains("5:00") == true)
+        #expect(mentionsFivePM(controller.rootView.bookingLineText), "\(String(describing: controller.rootView.bookingLineText))")
 
         // 2026-03-10 17:30 in Los Angeles.
         clock.value = ISO8601DateFormatter().date(from: "2026-03-11T00:30:00Z")!
@@ -279,7 +296,7 @@ final class OnDemandServiceViewTests: OBATestCase {
         await controller.summaryBuildTask?.value
 
         #expect(staleBuild.isCancelled)
-        #expect(controller.rootView.bookingLineText?.contains("5:00") == true)
+        #expect(mentionsFivePM(controller.rootView.bookingLineText), "\(String(describing: controller.rootView.bookingLineText))")
     }
 
     /// The one-shot timer fires at the earliest instant the line can change.
@@ -308,7 +325,7 @@ final class OnDemandServiceViewTests: OBATestCase {
 
         let afterMidnight = try #require(controller.rootView.bookingLineText)
         #expect(afterMidnight != beforeMidnight, "the deadline moved from tomorrow to today")
-        #expect(afterMidnight.contains("5:00"), "\(afterMidnight)")
+        #expect(mentionsFivePM(afterMidnight), "\(afterMidnight)")
     }
 
     // MARK: - Header card (spec 3.6 item 1)
@@ -317,7 +334,10 @@ final class OnDemandServiceViewTests: OBATestCase {
     @Test func `Tier one shows the status line in the header and no promoted deadline`() throws {
         let view = makeView(try charlevoix("CC_CC1"), now: instant("2026-03-10T16:00:00Z"))
         #expect(view.tags == [.sameDayBooking])
-        #expect(normalizeSpaces(view.statusLineText) == "Open now · until 4:40 PM")
+        #expect(
+            matches(view.statusLineText, twelveHour: "Open now · until 4:40 PM", twentyFourHour: "Open now · until 16:40"),
+            "\(String(describing: view.statusLineText))"
+        )
         #expect(view.promotedDeadlineText == nil)
         guard case .call(let phone, _) = view.primaryContact else {
             Issue.record("expected a call pill, got \(String(describing: view.primaryContact))")
@@ -338,6 +358,39 @@ final class OnDemandServiceViewTests: OBATestCase {
         #expect(view.statusLineText == nil)
         #expect(view.promotedDeadlineText == view.bookingLineText)
         #expect(view.promotedDeadlineText?.contains("Mar 11") == true)
+    }
+
+    /// Alexandria as a 09:00–17:00 service with no pickup booking rule.
+    private func alexandriaNoNotice() throws -> OnDemandService {
+        let data = Fixtures.loadData(file: "ondemand_service_alexandria.json")
+        var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var body = try #require(json["data"] as? [String: Any])
+        var entry = try #require(body["entry"] as? [String: Any])
+        let rules = try #require(entry["rules"] as? [[String: Any]])
+        entry["rules"] = rules.map { rule in
+            var rule = rule
+            rule["pickupBookingRuleId"] = NSNull()
+            rule["startPickupTime"] = "09:00:00"
+            rule["endPickupTime"] = "17:00:00"
+            return rule
+        }
+        body["entry"] = entry
+        json["data"] = body
+        return try JSONDecoder.RESTDecoder().decode(RESTAPIResponse<OnDemandService>.self, from: JSONSerialization.data(withJSONObject: json)).entry
+    }
+
+    /// Tuesday 18:00 PDT, after the last pickup: tier 3 with no deadline, so
+    /// the header keeps tomorrow's opening instead of promoting "no notice".
+    @Test func `Tier three with no notice needed shows the next opening`() throws {
+        let view = makeView(try alexandriaNoNotice(), now: instant("2026-03-11T01:00:00Z"))
+        #expect(view.availability.usabilityTier == OnDemandAvailability.advanceTier)
+        #expect(view.availability.nextBookableServiceDate == ServiceDate("2026-03-11")!)
+        #expect(
+            matches(view.statusLineText, twelveHour: "Opens tomorrow at 9:00 AM", twentyFourHour: "Opens tomorrow at 09:00"),
+            "\(String(describing: view.statusLineText))"
+        )
+        #expect(view.promotedDeadlineText == nil)
+        #expect(view.bookingLineText == Strings.onDemandNoNoticeRequired)
     }
 
     @Test func `A closed service shows Closed and an unknown one shows nothing`() throws {
@@ -475,18 +528,20 @@ final class OnDemandServiceViewTests: OBATestCase {
         let check = OnDemandLocationCheck(source: .rider, isInside: true, locality: "Boyne City", coordinate: charlevoixPoint)
         let controller = OnDemandServiceViewController(application: application, service: try charlevoix("CC_CC1"), locationCheck: check, now: { self.instant("2026-03-10T16:00:00Z") })
         #expect(controller.rootView.locationRowText == Strings.onDemandDetailLocationInside)
-        #expect(normalizeSpaces(controller.rootView.statusLineText) == "Open now · until 4:40 PM")
+        #expect(
+            matches(controller.rootView.statusLineText, twelveHour: "Open now · until 4:40 PM", twentyFourHour: "Open now · until 16:40"),
+            "\(String(describing: controller.rootView.statusLineText))"
+        )
     }
 
     // MARK: - Dismissal (spec 2.3, ruling F15)
 
     /// Appearance callbacks only run in a window with a real scene.
     private func withSceneWindow(_ root: UIViewController, _ body: () async throws -> Void) async throws {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = try #require(scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first, "No UIWindowScene in the test host.")
-        let window = UIWindow(windowScene: scene)
+        let window = UIWindow(windowScene: try testWindowScene())
         window.rootViewController = root
-        window.isHidden = false
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
         defer {
             root.presentedViewController?.dismiss(animated: false)
             window.rootViewController = nil
@@ -529,11 +584,18 @@ final class OnDemandServiceViewTests: OBATestCase {
         let detail = try makeDetail(countingDismissalsIn: dismissals)
         let host = UIViewController()
         try await withSceneWindow(host) {
-            host.present(detail, animated: false)
-            await poll(until: { detail.viewIfLoaded?.window != nil && !detail.isBeingPresented }, "the detail is presented")
+            await withCheckedContinuation { continuation in
+                host.present(detail, animated: false) {
+                    continuation.resume()
+                }
+            }
             #expect(dismissals.value == 0)
 
-            detail.dismiss(animated: false)
+            await withCheckedContinuation { continuation in
+                detail.dismiss(animated: false) {
+                    continuation.resume()
+                }
+            }
             await poll(until: { dismissals.value > 0 }, "dismissing reports the dismissal")
             #expect(dismissals.value == 1)
         }
