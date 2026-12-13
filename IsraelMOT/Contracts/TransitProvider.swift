@@ -389,13 +389,14 @@ public final class TransitProviderSelectionStore: ObservableObject {
     private let selectionDefaults: UserDefaults
     private let widgetDefaults: UserDefaults?
     private let registry: TransitProviderRegistry
+    private let notificationCenter: NotificationCenter
     private var registrySubscription: AnyCancellable?
 
     @Published public private(set) var activeProviderID: TransitProviderID {
         didSet {
             selectionDefaults.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
             widgetDefaults?.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
-            NotificationCenter.default.post(name: .transitProviderDidChange, object: activeProviderID)
+            notificationCenter.post(name: .transitProviderDidChange, object: activeProviderID)
         }
     }
 
@@ -405,11 +406,13 @@ public final class TransitProviderSelectionStore: ObservableObject {
     init(
         userDefaults: UserDefaults = .standard,
         registry: TransitProviderRegistry = .shared,
-        widgetDefaults: UserDefaults? = nil
+        widgetDefaults: UserDefaults? = nil,
+        notificationCenter: NotificationCenter = .default
     ) {
         selectionDefaults = userDefaults
         self.widgetDefaults = widgetDefaults
         self.registry = registry
+        self.notificationCenter = notificationCenter
         let resolvedID = Self.currentProviderID(in: userDefaults, registry: registry)
         activeProviderID = resolvedID
         activeDescriptor = registry.provider(for: resolvedID)!

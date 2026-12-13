@@ -81,7 +81,7 @@ public actor MOTHTTPClient {
             let (data, _) = try await executeTransport(request: request)
             let value = try decode(data: data, as: T.self)
             try Task.checkCancellation()
-            recordEnvelope(data, for: observation)
+            recordEnvelope(data, for: observation, decodedPayload: true)
             return value
         } catch {
             recordFailure(error, for: observation)
@@ -89,14 +89,19 @@ public actor MOTHTTPClient {
         }
     }
 
-    private func recordEnvelope(_ data: Data, for observation: TransitServiceObservation?) {
+    private func recordEnvelope(_ data: Data, for observation: TransitServiceObservation?, decodedPayload: Bool) {
         guard let observation else { return }
         let result: TransitServiceResult
         if let envelope = try? JSONDecoder().decode(RuntimeEnvelope.self, from: data) {
             if !envelope.success {
                 result = .failure(.providerFailure)
+            } else if !envelope.hasData {
+                result = .failure(.invalidPayload)
             } else {
-                result = envelope.hasData ? .success : .failure(.invalidPayload)
+                // Raw transport has not checked the requested payload type. Only
+                // typed get/post may turn a well-formed envelope into availability.
+                guard decodedPayload else { return }
+                result = .success
             }
         } else {
             result = .failure(.invalidPayload)
@@ -124,14 +129,14 @@ public actor MOTHTTPClient {
     }
 
     /// Executes a raw URLRequest, preserving its transport contract. Known MOT
-    /// endpoints still require a valid success/data envelope to report availability.
+    /// endpoints report proven failures; availability requires typed get/post decoding.
     public func execute(request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         try Task.checkCancellation()
         let observation = observation(for: request)
         do {
             let result = try await executeTransport(request: request)
             try Task.checkCancellation()
-            recordEnvelope(result.0, for: observation)
+            recordEnvelope(result.0, for: observation, decodedPayload: false)
             return result
         } catch {
             recordFailure(error, for: observation)

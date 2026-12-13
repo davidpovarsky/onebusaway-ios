@@ -53,7 +53,7 @@ struct TransitProviderRegistryTests {
         let suite = "TransitProviderRegistryTests.disabled.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry)
+        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry, notificationCenter: NotificationCenter())
         let activated = store.selectProvider(.busNearby)
         #expect(activated == false)
         #expect(store.activeProviderID != .busNearby)
@@ -66,7 +66,7 @@ struct TransitProviderRegistryTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let registry = TransitProviderRegistry()
-        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry)
+        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry, notificationCenter: NotificationCenter())
 
         // Initial default is Israel MOT
         #expect(store.activeProviderID == .israelMOT)
@@ -102,7 +102,7 @@ struct TransitProviderRegistryTests {
 
         let expected: TransitProviderID = savedRaw == "onebusaway-native" ? .oneBusAwayNative : .israelMOT
         let registry = TransitProviderRegistry()
-        let store = TransitProviderSelectionStore(userDefaults: appDefaults, registry: registry)
+        let store = TransitProviderSelectionStore(userDefaults: appDefaults, registry: registry, notificationCenter: NotificationCenter())
         #expect(TransitProviderSelectionStore.currentProviderID(in: appDefaults, registry: registry) == expected)
         #expect(store.activeProviderID == expected)
         #expect(store.activeDescriptor.id == expected)
@@ -170,23 +170,29 @@ struct TransitProviderRegistryTests {
     }
 
     @MainActor
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func testHealthPublishesDescriptorWithoutDisablingSelectionOrChangingPreference() async throws {
         let suite = "TransitProviderRegistryTests.runtime.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(TransitProviderID.israelMOT.rawValue, forKey: TransitProviderSelectionStore.userDefaultsKey)
         let registry = TransitProviderRegistry()
-        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry)
+        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry, notificationCenter: NotificationCenter())
         let observation = registry.beginObservation(for: .planner)
         var subscription: AnyCancellable?
-        let published = await withCheckedContinuation { continuation in
+        let publications = AsyncStream<TransitProviderDescriptor>(bufferingPolicy: .bufferingNewest(1)) { continuation in
             subscription = store.$activeDescriptor.dropFirst().first().sink {
-                continuation.resume(returning: $0)
+                continuation.yield($0)
+                continuation.finish()
             }
             registry.record(.failure(.transport), for: observation)
         }
-        withExtendedLifetime(subscription) {}
+        defer { subscription?.cancel() }
+        // AsyncStream ends on task cancellation, so the Testing time limit can
+        // terminate this wait if descriptor publication regresses.
+        var iterator = publications.makeAsyncIterator()
+        let next = await iterator.next()
+        let published = try #require(next)
         #expect(published.runtimeHealth.planner == .unavailable(.transport))
         #expect(store.activeDescriptor == published)
         #expect(store.providers.first(where: { $0.id == .israelMOT }) == published)
@@ -198,26 +204,32 @@ struct TransitProviderRegistryTests {
     }
 
     @MainActor
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func testRegistryConfigurationChangePublishesWithoutSwitchingNativeSelection() async throws {
         let suite = "TransitProviderRegistryTests.native.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("onebusaway-native", forKey: TransitProviderSelectionStore.userDefaultsKey)
         let registry = TransitProviderRegistry()
-        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry)
+        let store = TransitProviderSelectionStore(userDefaults: defaults, registry: registry, notificationCenter: NotificationCenter())
         let motObservation = registry.beginObservation(for: .scheduler)
         registry.record(.failure(.httpResponse), for: motObservation)
         var native = try #require(registry.provider(for: .oneBusAwayNative))
         native.statusMessage = "fixture configuration update"
         var subscription: AnyCancellable?
-        let published = await withCheckedContinuation { continuation in
+        let publications = AsyncStream<TransitProviderDescriptor>(bufferingPolicy: .bufferingNewest(1)) { continuation in
             subscription = store.$activeDescriptor.dropFirst().first().sink {
-                continuation.resume(returning: $0)
+                continuation.yield($0)
+                continuation.finish()
             }
             registry.register(descriptor: native)
         }
-        withExtendedLifetime(subscription) {}
+        defer { subscription?.cancel() }
+        // AsyncStream ends on task cancellation, so the Testing time limit can
+        // terminate this wait if descriptor publication regresses.
+        var iterator = publications.makeAsyncIterator()
+        let next = await iterator.next()
+        let published = try #require(next)
         #expect(published.id == .oneBusAwayNative)
         #expect(published.statusMessage == "fixture configuration update")
         #expect(published.runtimeHealth == TransitProviderRuntimeHealth())

@@ -336,7 +336,27 @@ struct MOTHTTPClientTests {
         #expect(registry.provider(for: .israelMOT)?.runtimeHealth.scheduler == .unavailable(.invalidPayload))
     }
 
-    @Test
+    @Test(arguments: ["success-empty", "invalid-data"])
+    func testRawWellFormedUntypedPayloadDoesNotInventAvailability(path: String) async throws {
+        let registry = TransitProviderRegistry()
+        let client = fixtureClient(registry: registry)
+        let url = try fixtureURL("prod/mot-scheduler-prod/api/he/\(path)")
+        let expectedBody = path == "success-empty"
+            ? #"{"success":true,"data":[]}"#
+            : #"{"success":true,"data":"invalid"}"#
+        let (bytes, response) = try await client.execute(request: URLRequest(url: url))
+        #expect(response.statusCode == 200)
+        #expect(String(data: bytes, encoding: .utf8) == expectedBody)
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.scheduler == .unknown)
+
+        registry.record(.failure(.transport), for: registry.beginObservation(for: .scheduler))
+        let (repeatedBytes, repeatedResponse) = try await client.execute(request: URLRequest(url: url))
+        #expect(repeatedResponse.statusCode == 200)
+        #expect(repeatedBytes == bytes, "Raw callers must retain the exact transport response")
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.scheduler == .unavailable(.transport))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func testOlderResponseAcrossClientsCannotReplaceNewerFailure() async throws {
         let registry = TransitProviderRegistry()
         let config = URLSessionConfiguration.ephemeral
@@ -348,16 +368,17 @@ struct MOTHTTPClientTests {
         let id = UUID().uuidString
         let olderURL = try #require(URL(string: "https://mot-health.invalid/prod/route-planner-prod/api/he/older-\(id)"))
         let newerURL = try #require(URL(string: "https://mot-health.invalid/prod/route-planner-prod/api/he/newer-\(id)"))
-        let older = Task { try await olderClient.get(olderURL, decodeAs: MOTHTTPRuntimePayload.self) }
-        await MOTRuntimeGatedProtocol.gate.waitForRequest(olderURL)
-        let newer = Task { try await newerClient.get(newerURL, decodeAs: MOTHTTPRuntimePayload.self) }
-        defer { older.cancel(); newer.cancel() }
-        await MOTRuntimeGatedProtocol.gate.waitForRequest(newerURL)
+        async let older = olderClient.get(olderURL, decodeAs: MOTHTTPRuntimePayload.self)
+        try await MOTRuntimeGatedProtocol.gate.waitForRequest(olderURL)
+        async let newer = newerClient.get(newerURL, decodeAs: MOTHTTPRuntimePayload.self)
+        try await MOTRuntimeGatedProtocol.gate.waitForRequest(newerURL)
         MOTRuntimeGatedProtocol.gate.complete(newerURL, body: #"{"success":false,"data":[]}"#)
-        #expect(try await newer.value.success == false)
+        let newerPayload = try await newer
+        #expect(newerPayload.success == false)
         #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .unavailable(.providerFailure))
         MOTRuntimeGatedProtocol.gate.complete(olderURL, body: #"{"success":true,"data":[]}"#)
-        #expect(try await older.value.data == [])
+        let olderPayload = try await older
+        #expect(olderPayload.data == [])
         #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .unavailable(.providerFailure))
     }
 
@@ -477,7 +498,7 @@ private nonisolated final class MOTRuntimeGatedProtocol: URLProtocol, @unchecked
 private nonisolated final class MOTRuntimeRequestGate: @unchecked Sendable {
     private let lock = NSLock()
     private var requests: [URL: MOTRuntimeGatedProtocol] = [:]
-    private var waiters: [URL: CheckedContinuation<Void, Never>] = [:]
+    private var waiters: [URL: AsyncStream<Void>.Continuation] = [:]
 
     func accept(_ request: MOTRuntimeGatedProtocol) {
         guard let url = request.request.url else { return }
@@ -485,20 +506,33 @@ private nonisolated final class MOTRuntimeRequestGate: @unchecked Sendable {
         requests[url] = request
         let waiter = waiters.removeValue(forKey: url)
         lock.unlock()
-        waiter?.resume()
+        waiter?.yield(())
+        waiter?.finish()
     }
 
-    func waitForRequest(_ url: URL) async {
-        await withCheckedContinuation { continuation in
+    func waitForRequest(_ url: URL) async throws {
+        let arrivals = AsyncStream<Void>(bufferingPolicy: .bufferingNewest(1)) { continuation in
             lock.lock()
             if requests[url] != nil {
                 lock.unlock()
-                continuation.resume()
+                continuation.yield(())
+                continuation.finish()
             } else {
                 waiters[url] = continuation
                 lock.unlock()
             }
         }
+        defer { removeWaiter(url) }
+        var iterator = arrivals.makeAsyncIterator()
+        guard await iterator.next() != nil else { throw CancellationError() }
+        try Task.checkCancellation()
+    }
+
+    private func removeWaiter(_ url: URL) {
+        lock.lock()
+        let waiter = waiters.removeValue(forKey: url)
+        lock.unlock()
+        waiter?.finish()
     }
 
     func complete(_ url: URL, body: String) {
@@ -511,6 +545,8 @@ private nonisolated final class MOTRuntimeRequestGate: @unchecked Sendable {
     func remove(_ url: URL) {
         lock.lock()
         requests.removeValue(forKey: url)
+        let waiter = waiters.removeValue(forKey: url)
         lock.unlock()
+        waiter?.finish()
     }
 }
