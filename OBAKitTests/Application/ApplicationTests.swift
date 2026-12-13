@@ -454,6 +454,18 @@ final class ApplicationTests: OBATestCase {
             // `pendingStopID` (the same stash the alarm-push path uses) and drained
             // once the app becomes active and a root view controller exists.
             #expect(result)
+            #expect(app.pendingStopID == "12345")
+            #expect(app.pendingStopRegionID == 1)
+
+            // A regionless link must replace both parts of a stale cold-launch stash.
+            guard let link = URL(string: "\(scheme)://stop?stopID=972_42") else {
+                Issue.record("Invalid stop URL")
+                return
+            }
+            let accepted = app.application(UIApplication.shared, open: link, options: [:])
+            #expect(accepted)
+            #expect(app.pendingStopID == "972_42")
+            #expect(app.pendingStopRegionID == nil)
         }
     }
 

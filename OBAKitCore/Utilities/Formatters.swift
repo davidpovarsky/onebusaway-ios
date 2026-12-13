@@ -298,8 +298,12 @@ public class Formatters: NSObject {
     ///
     /// - Parameter arrivalDeparture: The ArrivalDeparture object representing the string
     /// - Returns: A localized string explaining the arrival/departure status.
-    public func explanation(from arrivalDeparture: ArrivalDeparture) -> String {
-        return explanationForArrivalDeparture(tempuraState: arrivalDeparture.temporalState, arrivalDepartureStatus: arrivalDeparture.arrivalDepartureStatus, arrivalDepartureMinutes: arrivalDeparture.arrivalDepartureMinutes)
+    public func explanation(from arrivalDeparture: ArrivalDeparture, now: Date = Date()) -> String {
+        return explanationForArrivalDeparture(
+            tempuraState: arrivalDeparture.temporalState(at: now),
+            arrivalDepartureStatus: arrivalDeparture.arrivalDepartureStatus,
+            arrivalDepartureMinutes: arrivalDeparture.arrivalDepartureMinutes(from: now)
+        )
     }
 
     /// Creates a string that explains when the `ArrivalDeparture` arrives or departs.
@@ -364,10 +368,10 @@ public class Formatters: NSObject {
     /// "on time" when no vehicle has reported at all. Mirrors the gate
     /// `TripActivityPresenter.deviationLabel(for:now:)` applies for Live
     /// Activity content states.
-    public func deviationLabel(for arrivalDeparture: ArrivalDeparture) -> String {
+    public func deviationLabel(for arrivalDeparture: ArrivalDeparture, now: Date = Date()) -> String {
         deviationLabel(
             scheduleStatus: arrivalDeparture.scheduleStatus,
-            temporalState: arrivalDeparture.temporalState,
+            temporalState: arrivalDeparture.temporalState(at: now),
             arrivalDepartureStatus: arrivalDeparture.arrivalDepartureStatus,
             scheduleDeviation: arrivalDeparture.deviationFromScheduleInMinutes)
     }
@@ -472,8 +476,11 @@ public class Formatters: NSObject {
     ///
     /// - Parameter arrivalDeparture: The event for which a formatted time distance is to be calculated.
     /// - Returns: The short formatted string representing the time until the `arrivalDeparture` event occurs.
-    public func shortFormattedTime(until arrivalDeparture: ArrivalDeparture) -> String {
-        return shortFormattedTime(untilMinutes: arrivalDeparture.arrivalDepartureMinutes, temporalState: arrivalDeparture.temporalState)
+    public func shortFormattedTime(until arrivalDeparture: ArrivalDeparture, now: Date = Date()) -> String {
+        return shortFormattedTime(
+            untilMinutes: arrivalDeparture.arrivalDepartureMinutes(from: now),
+            temporalState: arrivalDeparture.temporalState(at: now)
+        )
     }
 
     /// Creates a formatted string from the `ArrivalDeparture` object that shows the short formatted time until this event occurs.

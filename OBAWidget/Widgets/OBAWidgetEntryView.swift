@@ -46,7 +46,8 @@ struct OBAWidgetEntryView: View {
                             WidgetRowView(
                                 bookmark: bookmark,
                                 formatters: formatters,
-                                departures: loadArrivalDeparture(with: bookmark)
+                                departures: loadArrivalDeparture(with: bookmark),
+                                entryDate: entry.date
                             )
                         }
                     }

@@ -22,6 +22,7 @@ struct WidgetRowView: View {
     let bookmark: Bookmark?
     let formatters: Formatters
     let departures: [ArrivalDeparture]?
+    let entryDate: Date
 
     private var bookmarkTitle: String {
         bookmark?.name ?? " "
@@ -87,12 +88,12 @@ struct WidgetRowView: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                         Spacer()
-                        Text(formatters.shortFormattedTime(until: departure))
+                        Text(formatters.shortFormattedTime(until: departure, now: entryDate))
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(Color(formatters.colorForScheduleStatus(departure.scheduleStatus)))
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(departure.routeAndHeadsign), \(formatters.explanation(from: departure))")
+                    .accessibilityLabel("\(departure.routeAndHeadsign), \(formatters.explanation(from: departure, now: entryDate))")
                 }
             } else {
                 Text(fallbackLabel)
@@ -123,7 +124,7 @@ struct WidgetRowView: View {
             // time" with a concrete clock time reads as a real-time claim the
             // data can't back. Schedule-only trips say "Scheduled/not real-time".
             let display = DepartureTimeDisplay(arrivalDeparture: first, formatters: formatters)
-            let deviation = formatters.deviationLabel(for: first)
+            let deviation = formatters.deviationLabel(for: first, now: entryDate)
 
             (DepartureTimeText.text(for: display)
                 + Text(" · ").foregroundStyle(.tertiary)
@@ -166,7 +167,7 @@ struct Widget_Previews: PreviewProvider {
     static var previews: some View {
         WidgetRowView(bookmark: nil,
                       formatters: WidgetDataProvider.shared.formatters,
-                      departures: [])
+                      departures: [], entryDate: .now)
         .containerBackground(.ultraThinMaterial.quaternary, for: .widget)
         .previewContext(WidgetPreviewContext(family: .systemMedium))
     }
