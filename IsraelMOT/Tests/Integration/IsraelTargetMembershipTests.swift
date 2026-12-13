@@ -22,6 +22,7 @@ struct IsraelTargetMembershipTests {
                 .deletingLastPathComponent() // Integration
                 .deletingLastPathComponent() // Tests
                 .deletingLastPathComponent() // IsraelMOT
+                .deletingLastPathComponent() // repository root
                 .appendingPathComponent("OBAWidget")
                 .appendingPathComponent("project.yml"),
             URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
@@ -29,11 +30,15 @@ struct IsraelTargetMembershipTests {
                 .appendingPathComponent("project.yml")
         ]
 
-        guard let ymlURL = ymlCandidates.first(where: { FileManager.default.fileExists(atPath: $0.path) }),
-              let ymlContent = try? String(contentsOf: ymlURL, encoding: .utf8) else {
-            // If project.yml cannot be located at runtime, continue gracefully
-            return
-        }
+        let ymlURL = try #require(
+            ymlCandidates.first(where: { FileManager.default.fileExists(atPath: $0.path) }),
+            "OBAWidget/project.yml must be present to verify widget target exclusions."
+        )
+        let contents = try? String(contentsOf: ymlURL, encoding: .utf8)
+        let ymlContent = try #require(
+            contents,
+            "OBAWidget/project.yml must be readable as UTF-8 to verify widget target exclusions."
+        )
 
         #expect(ymlContent.contains("APPLICATION_EXTENSION_API_ONLY: true"))
         #expect(ymlContent.contains("- \"Map\""))

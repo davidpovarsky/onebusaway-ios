@@ -110,6 +110,9 @@ jobs:
             -only-testing:OBAKitTests/IsraelLocalLiveActivityCoordinatorTests \
             -only-testing:OBAKitTests/IsraelTripBackgroundTrackingCoordinatorTests \
             -only-testing:OBAKitTests/IsraelTargetMembershipTests \
+            -only-testing:OBAKitTests/BookmarkArrivalsLoaderTests \
+            -only-testing:OBAKitTests/WidgetTimelinePlannerTests \
+            -only-testing:OBAKitTests/ResolvedRegionStoreTests \
             -only-testing:OBAKitTests/ScreenAwakeCoordinatorTests \
             -only-testing:OBAKitTests/TripActivityPresenterTests \
             -only-testing:OBAKitTests/TripAttributesContentStateTests
