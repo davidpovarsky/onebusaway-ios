@@ -22,6 +22,7 @@ import OBAKitCore
 /// than two alerts, it shows the first two plus a "Show all N" row.
 struct ServiceAlertsSection: View {
     let alerts: [ServiceAlert]
+    var status: ServiceAlertDataStatus? = nil
     let onSelect: (ServiceAlert) -> Void
 
     /// Legacy persisted preference; read/written through the app-group suite that
@@ -38,6 +39,23 @@ struct ServiceAlertsSection: View {
     }
 
     var body: some View {
+        if let notice = ServiceAlertNotice(status: status) {
+            Section {
+                Text(notice.text)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .accessibilityIdentifier("serviceAlertsAvailabilityNotice")
+            }
+        }
+        if !alerts.isEmpty {
+            alertCard
+        }
+    }
+
+    private var alertCard: some View {
         StopPageTintedCard(tint: .orange) {
             headerRow
             if showsServiceAlerts {

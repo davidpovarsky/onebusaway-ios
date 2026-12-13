@@ -53,11 +53,21 @@ public class StopsForRoute: NSObject, Identifiable, Decodable, HasReferences {
 
     public let stopGroupings: [StopGrouping]
 
+    private let situationIDs: [String]
+    private let declaredServiceAlertsStatus: ServiceAlertDataStatus?
+    public private(set) var serviceAlerts: [ServiceAlert] = []
+
+    public var serviceAlertsStatus: ServiceAlertDataStatus? {
+        declaredServiceAlertsStatus?.resolving(expectedIDs: situationIDs, resolvedIDs: serviceAlerts.map(\.id))
+    }
+
     private enum CodingKeys: String, CodingKey {
         case routeID = "routeId"
         case rawPolylines = "polylines"
         case stopIDs = "stopIds"
         case stopGroupings
+        case situationIDs = "situationIds"
+        case serviceAlertsStatus
     }
 
     public required init(from decoder: Decoder) throws {
@@ -67,6 +77,8 @@ public class StopsForRoute: NSObject, Identifiable, Decodable, HasReferences {
         rawPolylines = try container.decode([PolylineEntity].self, forKey: .rawPolylines).compactMap { $0.points }
         stopIDs = try container.decode([String].self, forKey: .stopIDs)
         stopGroupings = try container.decode([StopGrouping].self, forKey: .stopGroupings)
+        situationIDs = try container.decodeIfPresent([String].self, forKey: .situationIDs) ?? []
+        declaredServiceAlertsStatus = try container.decodeIfPresent(ServiceAlertDataStatus.self, forKey: .serviceAlertsStatus)
     }
 
     // MARK: - HasReferences
@@ -75,6 +87,7 @@ public class StopsForRoute: NSObject, Identifiable, Decodable, HasReferences {
         route = references.routeWithID(routeID)
         stops = references.stopsWithIDs(stopIDs)
         stopGroupings.loadReferences(references, regionIdentifier: regionIdentifier)
+        serviceAlerts = references.serviceAlertsWithIDs(situationIDs)
         self.regionIdentifier = regionIdentifier
     }
 

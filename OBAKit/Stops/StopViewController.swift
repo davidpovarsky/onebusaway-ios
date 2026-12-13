@@ -547,6 +547,7 @@ public class StopViewController: UIViewController,
             sections.append(donationsSection)
         }
 
+        sections.append(serviceAlertsStatusSection)
         sections.append(serviceAlertsSection)
         sections.append(onDemandServicesSection)
         sections.append(contentsOf: stopArrivalsSection)
@@ -1054,6 +1055,12 @@ public class StopViewController: UIViewController,
     }
 
     // MARK: - Data/Service Alerts
+
+    // Keep availability outside the user's collapsible alert-message section.
+    private var serviceAlertsStatusSection: OBAListViewSection? {
+        guard let notice = ServiceAlertNotice(status: stopArrivals?.serviceAlertsStatus) else { return nil }
+        return OBAListViewSection(id: "service_alerts_status", contents: [FootnoteItem(text: notice.text)])
+    }
 
     private var serviceAlertsSection: OBAListViewSection? {
         guard let alerts = stopArrivals?.serviceAlerts, alerts.count > 0 else { return nil }

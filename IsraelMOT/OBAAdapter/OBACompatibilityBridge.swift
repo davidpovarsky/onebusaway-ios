@@ -162,8 +162,10 @@ nonisolated public enum OBACompatibilityBridge {
         arrivals: [TransitArrival],
         requestedStopID: String? = nil,
         nearbyStops: [TransitStop] = [],
-        currentTime: Date = Date()
+        currentTime: Date = Date(),
+        serviceAlerts: MOTServiceAlertSnapshot = .missing
     ) -> [String: Any] {
+        let alertPayload = MOTServiceAlertMapper.map(serviceAlerts)
         let stopDict = serializeStop(stop, overrideID: requestedStopID)
         var referencesAgencies: [String: [String: Any]] = [:]
         var referencesRoutes: [String: [String: Any]] = [:]
@@ -279,7 +281,7 @@ nonisolated public enum OBACompatibilityBridge {
                 "arrivalEnabled": true,
                 "departureEnabled": true,
                 "blockTripSequence": 1,
-                "situationIds": []
+                "situationIds": alertPayload.alerts.filter { $0.routeIDs.isEmpty || $0.routeIDs.contains(arr.routeID.rawValue) }.map(\.id)
             ]
 
             if let tripStatus = serializeTripStatus(
@@ -305,14 +307,19 @@ nonisolated public enum OBACompatibilityBridge {
             "routes": Array(referencesRoutes.values),
             "stops": Array(referencesStops.values),
             "trips": Array(referencesTrips.values),
-            "situations": []
+            "situations": serializeServiceAlerts(
+                alertPayload,
+                knownRouteIDs: Set(referencesRoutes.keys),
+                knownStops: [stopDict["id"] as! String: stop.code.rawValue]
+            )
         ]
 
         let entry: [String: Any] = [
             "stopId": stopDict["id"] as! String,
             "arrivalsAndDepartures": obaArrivals,
             "nearbyStopIds": nearbyStopIds,
-            "situationIds": []
+            "situationIds": alertPayload.alerts.map(\.id),
+            "serviceAlertsStatus": serviceAlertStatus(alertPayload)
         ]
 
         let data: [String: Any] = [
@@ -370,8 +377,10 @@ nonisolated public enum OBACompatibilityBridge {
 
     public static func stopsForRouteResponse(
         route: TransitRoute,
-        currentTime: Date = Date()
+        currentTime: Date = Date(),
+        serviceAlerts: MOTServiceAlertSnapshot = .missing
     ) -> [String: Any] {
+        let alertPayload = MOTServiceAlertMapper.map(serviceAlerts)
         let routeDict = serializeRoute(route)
         let agencyDict = serializeAgency(id: route.agencyID, name: route.agencyName)
 
@@ -412,7 +421,9 @@ nonisolated public enum OBACompatibilityBridge {
             "routeId": routeDict["id"] as! String,
             "polylines": polylineEntities,
             "stopIds": stopIds,
-            "stopGroupings": [stopGrouping]
+            "stopGroupings": [stopGrouping],
+            "situationIds": alertPayload.alerts.map(\.id),
+            "serviceAlertsStatus": serviceAlertStatus(alertPayload)
         ]
 
         let references: [String: Any] = [
@@ -420,7 +431,11 @@ nonisolated public enum OBACompatibilityBridge {
             "routes": [routeDict],
             "stops": Array(referencesStops.values),
             "trips": [],
-            "situations": []
+            "situations": serializeServiceAlerts(
+                alertPayload,
+                knownRouteIDs: [routeDict["id"] as! String],
+                knownStops: referencesStops.compactMapValues { ($0["code"] as? String).flatMap(Int.init) }
+            )
         ]
 
         return [
@@ -731,8 +746,14 @@ nonisolated public enum OBACompatibilityBridge {
         stop: TransitStop,
         arrival: TransitArrival,
         requestedStopID: String? = nil,
-        currentTime: Date = Date()
+        currentTime: Date = Date(),
+        serviceAlerts: MOTServiceAlertSnapshot = .missing
     ) -> [String: Any] {
+        let allAlerts = MOTServiceAlertMapper.map(serviceAlerts)
+        let alertPayload = MOTServiceAlertsPayload(
+            alerts: allAlerts.alerts.filter { $0.routeIDs.isEmpty || $0.routeIDs.contains(arrival.routeID.rawValue) },
+            isComplete: allAlerts.isComplete
+        )
         let stopDict = serializeStop(stop, overrideID: requestedStopID)
         let scopedRouteId = MOTIdentityFormatter.scopedRouteID(id: arrival.routeID)
 
@@ -805,7 +826,7 @@ nonisolated public enum OBACompatibilityBridge {
             "arrivalEnabled": true,
             "departureEnabled": true,
             "blockTripSequence": 1,
-            "situationIds": []
+            "situationIds": alertPayload.alerts.map(\.id)
         ]
 
         if let tripStatus = serializeTripStatus(
@@ -828,7 +849,11 @@ nonisolated public enum OBACompatibilityBridge {
             "routes": [routeDict],
             "stops": [stopDict],
             "trips": [tripDict],
-            "situations": []
+            "situations": serializeServiceAlerts(
+                alertPayload,
+                knownRouteIDs: [scopedRouteId],
+                knownStops: [stopDict["id"] as! String: stop.code.rawValue]
+            )
         ]
 
         return [
@@ -997,6 +1022,58 @@ nonisolated public enum OBACompatibilityBridge {
     }
 
     // MARK: - Serializers
+
+    private static func serializeServiceAlerts(
+        _ payload: MOTServiceAlertsPayload,
+        knownRouteIDs: Set<String>,
+        knownStops: [String: Int]
+    ) -> [[String: Any]] {
+        payload.alerts.map { alert in
+            func affectedEntity(routeID: String = "", stopID: String = "") -> [String: String] {
+                [
+                    "agencyId": "", "applicationId": "", "directionId": "",
+                    "routeId": routeID, "stopId": stopID, "tripId": ""
+                ]
+            }
+            var affected: [[String: String]] = alert.routeIDs.sorted().compactMap {
+                let routeID = MOTIdentityFormatter.scopedRouteID(id: MOTRouteID(rawValue: $0))
+                return knownRouteIDs.contains(routeID) ? affectedEntity(routeID: routeID) : nil
+            }
+            affected += knownStops.keys.sorted().compactMap { stopID in
+                guard let code = knownStops[stopID], alert.stopCodes.contains(code) else { return nil }
+                return affectedEntity(stopID: stopID)
+            }
+
+            var windows: [[String: Int64]] = []
+            if let from = alert.validFrom, let until = alert.validUntil {
+                windows = [[
+                    "from": Int64(from.timeIntervalSince1970 * 1000),
+                    "to": Int64(until.timeIntervalSince1970 * 1000)
+                ]]
+            }
+
+            var value: [String: Any] = [
+                "id": alert.id,
+                "activeWindows": windows,
+                "allAffects": affected,
+                "consequences": alert.effect.map { [["condition": $0]] } ?? []
+            ]
+            if let title = alert.title {
+                value["summary"] = ["lang": title.language, "value": title.value]
+            }
+            if let message = alert.message {
+                value["description"] = ["lang": message.language, "value": message.value]
+            }
+            if let reason = alert.reason { value["reason"] = reason }
+            // MOT's supplied event bounds are not evidence of publication time,
+            // severity, or publication windows. Those fields remain absent.
+            return value
+        }
+    }
+
+    private static func serviceAlertStatus(_ payload: MOTServiceAlertsPayload) -> [String: Any] {
+        ["state": payload.state.rawValue, "isComplete": payload.isComplete]
+    }
 
     private static func serializeStop(_ stop: TransitStop, overrideID: String? = nil) -> [String: Any] {
         let scopedId = overrideID ?? MOTIdentityFormatter.scopedStopID(code: stop.code, internalID: stop.internalID)

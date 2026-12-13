@@ -26,6 +26,7 @@ struct StopDeparturesSections: View {
     let survey: Survey?
     let stopID: StopID
     let serviceAlerts: [ServiceAlert]
+    var serviceAlertsStatus: ServiceAlertDataStatus? = nil
     let onDemandServices: [OnDemandService]
     let sortType: StopSort
     let walkMinutes: Int?
@@ -139,8 +140,8 @@ struct StopDeparturesSections: View {
             }
         }
 
-        if !serviceAlerts.isEmpty {
-            ServiceAlertsSection(alerts: serviceAlerts, onSelect: onSelectAlert)
+        if !serviceAlerts.isEmpty || ServiceAlertNotice(status: serviceAlertsStatus) != nil {
+            ServiceAlertsSection(alerts: serviceAlerts, status: serviceAlertsStatus, onSelect: onSelectAlert)
         }
 
         // After alerts, before the departures: a rider who can't take the bus

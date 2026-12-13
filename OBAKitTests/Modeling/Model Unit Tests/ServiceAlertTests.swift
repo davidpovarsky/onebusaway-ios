@@ -17,7 +17,7 @@ import Testing
 @Suite(.serialized)
 final class ServiceAlertTests: OBATestCase {
     
-    @Test func `Decode valid service alert`() {
+    @Test func `Decode valid service alert`() throws {
         let alertData: [String: Any] = [
             "id": "test_alert_123",
             "creationTime": 1234567890,
@@ -65,22 +65,26 @@ final class ServiceAlertTests: OBATestCase {
         ]
         
         let alert = try! Fixtures.dictionaryToModel(type: ServiceAlert.self, dictionary: alertData)
+        let createdAt = try #require(alert.createdAt)
+        let publicationWindows = try #require(alert.publicationWindows)
+        let reason = try #require(alert.reason)
+        let severity = try #require(alert.severity)
         
         #expect(alert.id == "test_alert_123")
-        #expect(alert.createdAt.timeIntervalSince1970 == 2212875090)
-        #expect(alert.reason == "CONSTRUCTION")
-        #expect(alert.severity == "SEVERE")
+        #expect(createdAt.timeIntervalSince1970 == 2212875090)
+        #expect(reason == "CONSTRUCTION")
+        #expect(severity == "SEVERE")
         #expect(alert.summary?.value == "Route 44 detour")
         #expect(alert.situationDescription?.value == "Route 44 is detoured due to construction on Pine Street")
         #expect(alert.urlString?.value == "https://example.com/alerts/123")
         #expect(alert.activeWindows.count == 1)
-        #expect(alert.publicationWindows.count == 1)
+        #expect(publicationWindows.count == 1)
         #expect(alert.affectedEntities.count == 1)
         #expect(alert.consequences.count == 1)
         #expect(alert.regionIdentifier == nil)
     }
     
-    @Test func `Decode minimal service alert`() {
+    @Test func `Decode minimal service alert`() throws {
         let minimalData: [String: Any] = [
             "id": "minimal_alert",
             "creationTime": 1000000000,
@@ -93,20 +97,45 @@ final class ServiceAlertTests: OBATestCase {
         ]
         
         let alert = try! Fixtures.dictionaryToModel(type: ServiceAlert.self, dictionary: minimalData)
+        let createdAt = try #require(alert.createdAt)
+        let publicationWindows = try #require(alert.publicationWindows)
+        let reason = try #require(alert.reason)
+        let severity = try #require(alert.severity)
         
         #expect(alert.id == "minimal_alert")
-        #expect(alert.createdAt.timeIntervalSince1970 == 1978307200)
-        #expect(alert.reason == "OTHER")
-        #expect(alert.severity == "INFO")
+        #expect(createdAt.timeIntervalSince1970 == 1978307200)
+        #expect(reason == "OTHER")
+        #expect(severity == "INFO")
         #expect(alert.summary == nil)
         #expect(alert.situationDescription == nil)
         #expect(alert.urlString == nil)
         #expect(alert.activeWindows.count == 0)
-        #expect(alert.publicationWindows.count == 0)
+        #expect(publicationWindows.count == 0)
         #expect(alert.affectedEntities.count == 0)
         #expect(alert.consequences.count == 0)
     }
     
+    @Test(arguments: [false, true])
+    func missingPublicationMetadataRemainsUnknown(useNull: Bool) throws {
+        var data: [String: Any] = [
+            "id": "mot:alert:unknown-publication",
+            "activeWindows": [], "allAffects": [], "consequences": [],
+            "summary": ["lang": "en", "value": "Provider notice"]
+        ]
+        if useNull {
+            for key in ["creationTime", "publicationWindows", "reason", "severity"] {
+                data[key] = NSNull()
+            }
+        }
+        let alert = try Fixtures.dictionaryToModel(type: ServiceAlert.self, dictionary: data)
+        #expect(alert.createdAt == nil)
+        #expect(alert.publicationWindows == nil)
+        #expect(alert.reason == nil)
+        #expect(alert.severity == nil)
+        #expect(alert.activeWindows.isEmpty)
+        #expect(alert.summary?.value == "Provider notice")
+    }
+
     @Test func `Time window decoding`() {
         let timeWindowData: [String: Any] = [
             "from": 1234567890,

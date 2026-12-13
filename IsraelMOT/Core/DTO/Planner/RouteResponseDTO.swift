@@ -21,6 +21,47 @@ nonisolated public struct RouteResponseDTO: Codable, Sendable {
     public let isRouteCanceled: Bool?
     public let routeCrowdedness: Int?
     public let travelSummary: TravelSummaryDTO?
+    public let specialMessages: MOTPlannerSpecialMessagesDTO?
+
+    public init(
+        routeId: String,
+        sections: [SectionDTO],
+        isFutureSearch: Bool? = nil,
+        isRouteCanceled: Bool? = nil,
+        routeCrowdedness: Int? = nil,
+        travelSummary: TravelSummaryDTO? = nil,
+        specialMessages: MOTPlannerSpecialMessagesDTO? = nil
+    ) {
+        self.routeId = routeId
+        self.sections = sections
+        self.isFutureSearch = isFutureSearch
+        self.isRouteCanceled = isRouteCanceled
+        self.routeCrowdedness = routeCrowdedness
+        self.travelSummary = travelSummary
+        self.specialMessages = specialMessages
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case routeId
+        case sections
+        case isFutureSearch
+        case isRouteCanceled
+        case routeCrowdedness
+        case travelSummary
+        case specialMessages
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        routeId = try container.decode(String.self, forKey: .routeId)
+        sections = try container.decode([SectionDTO].self, forKey: .sections)
+        isFutureSearch = try container.decodeIfPresent(Bool.self, forKey: .isFutureSearch)
+        isRouteCanceled = try container.decodeIfPresent(Bool.self, forKey: .isRouteCanceled)
+        routeCrowdedness = try container.decodeIfPresent(Int.self, forKey: .routeCrowdedness)
+        travelSummary = try container.decodeIfPresent(TravelSummaryDTO.self, forKey: .travelSummary)
+        // Invalid alert data is unknown; it must not discard valid transit data.
+        specialMessages = try? container.decode(MOTPlannerSpecialMessagesDTO.self, forKey: .specialMessages)
+    }
 }
 
 nonisolated public struct SectionDTO: Codable, Sendable {
@@ -34,6 +75,63 @@ nonisolated public struct SectionDTO: Codable, Sendable {
     public let intermediateStops: [IntermediateStopDTO]?
     public let actions: [MOTActionDTO]?
     public let arialDistance: Double?
+    public let specialMessages: MOTPlannerSpecialMessagesDTO?
+
+    public init(
+        type: String? = nil,
+        departure: StationDataDTO? = nil,
+        arrival: StationDataDTO? = nil,
+        polyline: String? = nil,
+        transport: TransportDTO? = nil,
+        agency: AgencyDTO? = nil,
+        travelSummary: TravelSummaryDTO? = nil,
+        intermediateStops: [IntermediateStopDTO]? = nil,
+        actions: [MOTActionDTO]? = nil,
+        arialDistance: Double? = nil,
+        specialMessages: MOTPlannerSpecialMessagesDTO? = nil
+    ) {
+        self.type = type
+        self.departure = departure
+        self.arrival = arrival
+        self.polyline = polyline
+        self.transport = transport
+        self.agency = agency
+        self.travelSummary = travelSummary
+        self.intermediateStops = intermediateStops
+        self.actions = actions
+        self.arialDistance = arialDistance
+        self.specialMessages = specialMessages
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case type
+        case departure
+        case arrival
+        case polyline
+        case transport
+        case agency
+        case travelSummary
+        case intermediateStops
+        case actions
+        case arialDistance
+        case specialMessages
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        type = try container.decodeIfPresent(String.self, forKey: .type)
+        departure = try container.decodeIfPresent(StationDataDTO.self, forKey: .departure)
+        arrival = try container.decodeIfPresent(StationDataDTO.self, forKey: .arrival)
+        polyline = try container.decodeIfPresent(String.self, forKey: .polyline)
+        transport = try container.decodeIfPresent(TransportDTO.self, forKey: .transport)
+        agency = try container.decodeIfPresent(AgencyDTO.self, forKey: .agency)
+        travelSummary = try container.decodeIfPresent(TravelSummaryDTO.self, forKey: .travelSummary)
+        intermediateStops = try container.decodeIfPresent([IntermediateStopDTO].self, forKey: .intermediateStops)
+        actions = try container.decodeIfPresent([MOTActionDTO].self, forKey: .actions)
+        arialDistance = try container.decodeIfPresent(Double.self, forKey: .arialDistance)
+        // Invalid alert data is unknown; it must not discard valid transit data.
+        specialMessages = try? container.decode(MOTPlannerSpecialMessagesDTO.self, forKey: .specialMessages)
+    }
 }
 
 nonisolated public struct MOTActionDTO: Codable, Sendable {
