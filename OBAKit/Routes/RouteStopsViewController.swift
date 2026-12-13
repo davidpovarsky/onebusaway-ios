@@ -51,6 +51,7 @@ class RouteStopsViewController: VisualEffectViewController,
         titleView.closeButton.addTarget(self, action: #selector(close), for: .touchUpInside)
 
         listView.obaDataSource = self
+        listView.accessibilityIdentifier = "oba.route_stops_list"
         listView.showsVerticalScrollIndicator = false
         listView.backgroundColor = nil
 
