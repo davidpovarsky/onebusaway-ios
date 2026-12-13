@@ -393,13 +393,12 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
     /// Refresh weather when the device gets a first fix or moves far enough.
     nonisolated func locationService(_ service: LocationService, locationChanged location: CLLocation) {
         Task { @MainActor in
-            guard Bundle.main.fixedRegionName == "Israel" else {
-                guard !self.didReceiveInitialLocation else { return }
+            // Recenter once, but keep Israel weather eligible for later fixes.
+            if !self.didReceiveInitialLocation {
                 self.didReceiveInitialLocation = true
-                return
             }
-            self.didReceiveInitialLocation = true
-            guard self.israelWeatherController.shouldRefresh(for: location) else { return }
+            guard self.usesIsraelWeather,
+                  self.israelWeatherController.shouldRefresh(for: location) else { return }
             await self.loadWeather()
         }
     }
