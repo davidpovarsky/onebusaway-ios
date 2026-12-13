@@ -182,6 +182,12 @@ private nonisolated final class MOTDetailAcceptanceProtocol: URLProtocol, @unche
             if suppliesAlerts { routeData["specialMessages"] = [alert] }
             if variant == "directStops" { routeData["stops"] = [stop] }
             if variant == "emptyStops" { routeData["stops"] = [] as [[String: Any]] }
+            if variant == "shape" {
+                routeData["polyline"] = GooglePolylineEncoder.encode([
+                    CLLocationCoordinate2D(latitude: 31.8, longitude: 35.2),
+                    CLLocationCoordinate2D(latitude: 31.81, longitude: 35.21)
+                ])
+            }
             data = routeData
         } else if isRouteStops {
             var routeData = route
@@ -262,7 +268,13 @@ struct MOTCompatibilityDataLoaderTests {
         if endpoint == "routes-for-location" {
             path = "routes-for-location.json?query=31"
         } else {
-            let id = ["route", "stops-for-route"].contains(endpoint) ? "mot:route:987654321" : "mot:stop:\(stopCode)"
+            let id: String
+            switch endpoint {
+            case "route", "stops-for-route", "schedule-for-route": id = "mot:route:987654321"
+            case "shape": id = "mot:shape:987654321"
+            case "trip-details": id = "mot:trip:987654321_12345"
+            default: id = "mot:stop:\(stopCode)"
+            }
             path = "\(endpoint)/\(id).json?tripId=mot:trip:33285_12345&stopSequence=1"
         }
         let url = try #require(URL(string: "https://fixture.invalid/api/where/" + path))
@@ -311,6 +323,87 @@ struct MOTCompatibilityDataLoaderTests {
     @Test(arguments: ["stop", "route", "stops-for-route"], ["missing", "false"])
     func testDetailsRejectMissingDataAndUnsuccessfulPayloads(_ endpoint: String, _ scenario: String) async throws {
         try await expectDetailFailure(endpoint: endpoint, scenario: scenario)
+    }
+
+    @Test(arguments: ["schedule-for-route", "shape", "trip-details"], ["missing", "false"])
+    func testScheduleShapeAndTripRejectFailedRoutePayloads(_ endpoint: String, _ scenario: String) async throws {
+        try await expectDetailFailure(endpoint: endpoint, scenario: scenario, throughRESTAPI: true)
+    }
+
+    @Test(arguments: ["schedule-for-route", "shape", "trip-details"])
+    func testScheduleShapeAndTripPreservePrimaryNotFound(_ endpoint: String) async throws {
+        let (bytes, response) = try await detailFixture(endpoint: endpoint, scenario: "notFound")
+        #expect((response as? HTTPURLResponse)?.statusCode == 404)
+        #expect(bytes.isEmpty)
+        do {
+            _ = try await detailFixture(endpoint: endpoint, scenario: "notFound", throughRESTAPI: true)
+            Issue.record("A true primary HTTP 404 must remain not found")
+        } catch APIError.requestNotFound(let notFoundResponse) {
+            #expect(notFoundResponse.statusCode == 404)
+        }
+    }
+
+    @Test(arguments: ["schedule-for-route", "trip-details"],
+          ["false", "missingStops", "timeout", "notFound", "cancelled"])
+    func testScheduleAndTripDoNotHideRequiredStopFailure(_ endpoint: String, _ variant: String) async throws {
+        // The primary route has no direct stops. Its secondary failure must
+        // reach the OBA consumer, rather than becoming a successful empty route.
+        try await expectDetailFailure(endpoint: endpoint, scenario: "routeStops-" + variant, throughRESTAPI: true)
+    }
+
+    @Test(arguments: ["schedule-for-route", "trip-details"],
+          ["directStops", "emptyStops", "routeStops-emptyStops"])
+    func testScheduleAndTripPreserveCompleteStops(_ endpoint: String, _ scenario: String) async throws {
+        let (bytes, response) = try await detailFixture(endpoint: endpoint, scenario: scenario, throughRESTAPI: true)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        let expectedStopIDs = scenario == "directStops" ? ["mot:stop:987654321_987654322"] : []
+        let decoder = JSONDecoder.RESTDecoder(regionIdentifier: 972)
+        if endpoint == "schedule-for-route" {
+            let decoded = try decoder.decode(RESTAPIResponse<ScheduleForRoute>.self, from: bytes)
+            #expect(decoded.entry.routeID == "mot:route:987654321")
+            #expect(decoded.entry.stopTripGroupings.count == 1)
+            let group = try #require(decoded.entry.stopTripGroupings.first)
+            #expect(group.stopIDs == expectedStopIDs)
+            #expect(group.stops.map(\.id) == expectedStopIDs)
+            // Optional timetable metadata is unavailable in this fixture.
+            // Valid stops still load without fabricating departure times.
+            #expect(group.tripIDs.isEmpty)
+            #expect(group.tripsWithStopTimes.isEmpty)
+        } else {
+            let decoded = try decoder.decode(RESTAPIResponse<TripDetails>.self, from: bytes)
+            #expect(decoded.entry.tripID == "mot:trip:987654321_12345")
+            #expect(decoded.entry.stopTimes.map(\.stopID) == expectedStopIDs)
+            #expect(decoded.references?.stops.map(\.id) == expectedStopIDs)
+            for stopTime in decoded.entry.stopTimes {
+                #expect(stopTime.arrivalDate == nil)
+                #expect(stopTime.departureDate == nil)
+            }
+        }
+    }
+
+    @Test
+    func testShapeRetainsValidGeometry() async throws {
+        let (bytes, response) = try await detailFixture(endpoint: "shape", scenario: "shape", throughRESTAPI: true)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<PolylineEntity>.self, from: bytes)
+        let coordinates = GooglePolylineEncoder.decode(decoded.entry.points)
+        #expect(coordinates.count == 2)
+        let first = try #require(coordinates.first)
+        let last = try #require(coordinates.last)
+        #expect(abs(first.latitude - 31.8) < 0.000001)
+        #expect(abs(first.longitude - 35.2) < 0.000001)
+        #expect(abs(last.latitude - 31.81) < 0.000001)
+        #expect(abs(last.longitude - 35.21) < 0.000001)
+    }
+
+    @Test
+    func testShapeWithoutGeometryRemainsNotFound() async throws {
+        // A successful, present route without geometry is distinct from a
+        // missing route payload or an unsuccessful provider response.
+        let (bytes, response) = try await detailFixture(endpoint: "shape", scenario: "")
+        #expect((response as? HTTPURLResponse)?.statusCode == 404)
+        #expect(bytes.isEmpty)
     }
 
     @Test(arguments: ["missing", "false", "malformed", "forbidden", "unavailable", "cancelled"])

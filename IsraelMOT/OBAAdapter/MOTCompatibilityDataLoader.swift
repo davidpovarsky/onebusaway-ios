@@ -740,12 +740,35 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         let stopsURL = endpoints.routeStopsURL(routeID: routeID)
 
         do {
-            let res: RouteFullDataResponseDTOServiceResponse = try await client.get(targetURL)
-            guard let routeDTO = res.data else {
+            let res: RouteFullDataResponseDTOServiceResponse
+            do {
+                res = try await client.get(targetURL)
+            } catch MOTHTTPError.httpError(statusCode: 404, responseBody: _) {
                 return try await notFoundResponse(for: url)
             }
-            let stopsRes: RouteStopsResponseDTOServiceResponse? = try? await client.get(stopsURL)
-            let domainRoute = MOTRouteMapper.map(routeDTO: routeDTO, stopsDTO: stopsRes?.data?.route)
+            guard res.success else {
+                throw MOTHTTPError.serviceError(message: res.message ?? "MOT route schedule request was unsuccessful")
+            }
+            guard let routeDTO = res.data else {
+                throw MOTHTTPError.invalidResponse(expected: "route data", actual: nil)
+            }
+
+            // An explicit stops array is complete, including a genuine empty one.
+            // Missing direct stops require a successful secondary response.
+            let stopsDTO: RouteWithStopsDTO?
+            if routeDTO.stops != nil {
+                stopsDTO = nil
+            } else {
+                let stopsRes: RouteStopsResponseDTOServiceResponse = try await client.get(stopsURL)
+                guard stopsRes.success else {
+                    throw MOTHTTPError.serviceError(message: stopsRes.message ?? "MOT route stops request was unsuccessful")
+                }
+                guard let route = stopsRes.data?.route, route.stops != nil else {
+                    throw MOTHTTPError.invalidResponse(expected: "route stops array", actual: nil)
+                }
+                stopsDTO = route
+            }
+            let domainRoute = MOTRouteMapper.map(routeDTO: routeDTO, stopsDTO: stopsDTO)
 
             let dateComponents = URLComponents(url: url, resolvingAgainstBaseURL: false)
             let queryDate = dateComponents?.queryItems?.first(where: { $0.name == "date" })?.value
@@ -825,11 +848,6 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
             let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
             return (data, response)
-        } catch let error as MOTHTTPError {
-            if case .httpError(statusCode: 404, responseBody: _) = error {
-                return try await notFoundResponse(for: url)
-            }
-            throw error
         } catch {
             throw error
         }
@@ -845,8 +863,13 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         let targetURL = endpoints.routeFullDataURL(routeID: routeID)
         do {
             let res: RouteFullDataResponseDTOServiceResponse = try await client.get(targetURL)
-            guard let routeDTO = res.data,
-                  let envelope = OBACompatibilityBridge.shapeResponse(routeID: routeID, polyline: routeDTO.polyline) else {
+            guard res.success else {
+                throw MOTHTTPError.serviceError(message: res.message ?? "MOT route shape request was unsuccessful")
+            }
+            guard let routeDTO = res.data else {
+                throw MOTHTTPError.invalidResponse(expected: "route data", actual: nil)
+            }
+            guard let envelope = OBACompatibilityBridge.shapeResponse(routeID: routeID, polyline: routeDTO.polyline) else {
                 return try await notFoundResponse(for: url)
             }
             let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
@@ -877,12 +900,35 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
         let stopsURL = endpoints.routeStopsURL(routeID: routeID)
 
         do {
-            let res: RouteFullDataResponseDTOServiceResponse = try await client.get(targetURL)
-            guard let routeDTO = res.data else {
+            let res: RouteFullDataResponseDTOServiceResponse
+            do {
+                res = try await client.get(targetURL)
+            } catch MOTHTTPError.httpError(statusCode: 404, responseBody: _) {
                 return try await notFoundResponse(for: url)
             }
-            let stopsRes: RouteStopsResponseDTOServiceResponse? = try? await client.get(stopsURL)
-            let domainRoute = MOTRouteMapper.map(routeDTO: routeDTO, stopsDTO: stopsRes?.data?.route)
+            guard res.success else {
+                throw MOTHTTPError.serviceError(message: res.message ?? "MOT trip details request was unsuccessful")
+            }
+            guard let routeDTO = res.data else {
+                throw MOTHTTPError.invalidResponse(expected: "route data", actual: nil)
+            }
+
+            // An explicit stops array is complete, including a genuine empty one.
+            // Missing direct stops require a successful secondary response.
+            let stopsDTO: RouteWithStopsDTO?
+            if routeDTO.stops != nil {
+                stopsDTO = nil
+            } else {
+                let stopsRes: RouteStopsResponseDTOServiceResponse = try await client.get(stopsURL)
+                guard stopsRes.success else {
+                    throw MOTHTTPError.serviceError(message: stopsRes.message ?? "MOT route stops request was unsuccessful")
+                }
+                guard let route = stopsRes.data?.route, route.stops != nil else {
+                    throw MOTHTTPError.invalidResponse(expected: "route stops array", actual: nil)
+                }
+                stopsDTO = route
+            }
+            let domainRoute = MOTRouteMapper.map(routeDTO: routeDTO, stopsDTO: stopsDTO)
 
             var calendar = Calendar(identifier: .gregorian)
             if let tz = TimeZone(identifier: "Asia/Jerusalem") {
@@ -1002,11 +1048,6 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
             let data = try JSONSerialization.data(withJSONObject: envelope, options: [])
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=utf-8"])!
             return (data, response)
-        } catch let error as MOTHTTPError {
-            if case .httpError(statusCode: 404, responseBody: _) = error {
-                return try await notFoundResponse(for: url)
-            }
-            throw error
         } catch {
             throw error
         }
