@@ -177,27 +177,23 @@ final class IsraelTransitRepairUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
 
-        // Positive assertion for Route 31 results
-        let routeButton = app.buttons.containing(.staticText, identifier: "31").firstMatch
-        let routeCell = app.cells.containing(.staticText, identifier: "31").firstMatch
-        let route31Row = app.staticTexts["31"].firstMatch
-
-        let targetElement: XCUIElement
-        if routeButton.waitForExistence(timeout: 10.0) {
-            targetElement = routeButton
-        } else if routeCell.waitForExistence(timeout: 5.0) {
-            targetElement = routeCell
-        } else {
-            XCTAssertTrue(route31Row.waitForExistence(timeout: 5.0), "Route 31 result must exist and appear in SwiftUI search results")
-            targetElement = route31Row
+        // A nationwide search also returns line 31 in other cities. SwiftUI
+        // can expose off-screen buttons before the visible Jerusalem row.
+        let inJerusalem = NSPredicate(format: "label CONTAINS %@", "ירושלים")
+        let route = app.buttons.containing(.staticText, identifier: "31")
+            .matching(inJerusalem).firstMatch
+        guard route.waitForExistence(timeout: 15), route.isHittable else {
+            XCTFail("Expected a tappable Jerusalem line 31 result")
+            return
         }
+        route.tap()
 
-        if targetElement.isHittable {
-            targetElement.tap()
-        } else {
-            targetElement.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        }
-        Thread.sleep(forTimeInterval: 1.0)
+        let stop = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "oba.israel.timeline.stop.")
+        ).firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 15), "A selected route must show its stop timeline")
+        let city = app.navigationBars.descendants(matching: .staticText).matching(inJerusalem).firstMatch
+        XCTAssertTrue(city.waitForExistence(timeout: 5), "Selected route heading must name Jerusalem")
 
         let routeSelectedScreenshot = XCTAttachment(screenshot: app.screenshot())
         routeSelectedScreenshot.name = "SwiftUI_Panel_Route_31_Selected"
