@@ -1489,7 +1489,7 @@
 "stop_controller.bad_bookmark_error_title" = "Broken סימנייה";
 
 /* A string listing the data providers (agencies) for this stop's data. It contains one or more providers separated by commas. e.g. Data provided by King County Metro, Sound Transit */
-"stop_controller.data_attribution_format" = "Data provided by %@";
+"stop_controller.data_attribution_format" = "הנתונים מסופקים על ידי %@";
 
 /* Message shown when an external survey link cannot be opened */
 "stop_controller.external_survey_error.message" = "This survey link couldn't be opened. Please try again later.";
@@ -1498,7 +1498,7 @@
 "stop_controller.external_survey_error.title" = "Can't Open Survey";
 
 /* Load More button */
-"stop_controller.load_more_button" = "Load More";
+"stop_controller.load_more_button" = "טען עוד";
 
 /* A header for the past arrivals and departures section of the stop controller. */
 "stop_controller.past_departures_header" = "Past יציאהs";
@@ -1525,244 +1525,244 @@
 "stop_header.chip.live_tracking" = "live tracking";
 
 /* VoiceOver announcement posted when the Departure Type filter changes which departures are visible. */
-"stop_page.a11y.filter_changed" = "יציאה filter changed";
+"stop_page.a11y.filter_changed" = "סינון היציאות השתנה";
 
 /* VoiceOver announcement when the Past disclosure is closed. */
-"stop_page.a11y.past_hidden" = "Past departures hidden";
+"stop_page.a11y.past_hidden" = "יציאות קודמות הוסתרו";
 
 /* VoiceOver announcement when the Past disclosure is opened. %d is the count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
-"stop_page.a11y.past_shown_fmt" = "Showing %d past departures";
+"stop_page.a11y.past_shown_fmt" = "מוצגות %d יציאות קודמות";
 
 /* VoiceOver announcement posted when a rider-initiated refresh finishes and the departure times have been updated. */
-"stop_page.a11y.refreshed" = "יציאהs updated";
+"stop_page.a11y.refreshed" = "זמני היציאה עודכנו";
 
 /* VoiceOver announcement posted when the route filter is turned off. */
-"stop_page.a11y.routes_all" = "Showing all routes";
+"stop_page.a11y.routes_all" = "מוצגים כל הקווים";
 
 /* VoiceOver announcement posted when the route filter is turned on. */
-"stop_page.a11y.routes_filtered" = "Showing filtered routes";
+"stop_page.a11y.routes_filtered" = "מוצגים הקווים שנבחרו";
 
 /* Error shown when a departure alarm can't be cancelled because the region's alarm service is unreachable. */
-"stop_page.alarm_cancel_unavailable" = "This alarm couldn't be cancelled because the alarm service isn't available right now. Please try again later.";
+"stop_page.alarm_cancel_unavailable" = "לא ניתן לבטל את ההתראה משום ששירות ההתראות אינו זמין כרגע. נסה שוב מאוחר יותר.";
 
 /* Body of the alert shown when the user tries to set a departure alarm but notifications are denied in Settings. %@ is the app name. */
-"stop_page.alarm_permission_denied.message" = "To get departure alarms, allow notifications for %@ in Settings.";
+"stop_page.alarm_permission_denied.message" = "כדי לקבל התראות על יציאות, אפשר התראות עבור %@ בהגדרות.";
 
 /* Button that opens the system Settings app so the user can enable notifications. */
-"stop_page.alarm_permission_denied.open_settings" = "Open Settings";
+"stop_page.alarm_permission_denied.open_settings" = "פתח הגדרות";
 
 /* Title of the alert shown when the user tries to set a departure alarm but notifications are denied in Settings. */
-"stop_page.alarm_permission_denied.title" = "Notifications Are Off";
+"stop_page.alarm_permission_denied.title" = "ההתראות כבויות";
 
 /* Bike chip on the header card. %d is the bike time in minutes. */
-"stop_page.bike_chip_minutes_fmt" = "%d min bike";
+"stop_page.bike_chip_minutes_fmt" = "%d דק׳ רכיבה";
 
 /* VoiceOver description of the bike divider. %d is bike minutes. */
-"stop_page.bike_divider_a11y_fmt" = "יציאהs above this point leave sooner than your %d minute bike ride to the stop";
+"stop_page.bike_divider_a11y_fmt" = "היציאות שמעל נקודה זו יוצאות לפני תום %d דקות הרכיבה שלך לתחנה";
 
 /* Divider between departures you'd miss on a bike and ones you can still catch. %d is the bike time in minutes. */
-"stop_page.bike_divider_fmt" = "%d MIN BIKE — CATCH BELOW";
+"stop_page.bike_divider_fmt" = "%d דק׳ רכיבה — אפשר להספיק ליציאות הבאות";
 
 /* Shown in place of the minutes countdown when the vehicle is departing now */
-"stop_page.countdown.now" = "NOW";
+"stop_page.countdown.now" = "עכשיו";
 
 /* VoiceOver-only heading that anchors the departures list in the Headings rotor, and the title of the rotor itself; not shown on screen. */
-"stop_page.departures_heading" = "יציאהs";
+"stop_page.departures_heading" = "יציאות";
 
 /* Empty state shown when every route at the stop is hidden by the user's filter. */
-"stop_page.empty.all_filtered" = "All routes at this stop are filtered";
+"stop_page.empty.all_filtered" = "כל הקווים בתחנה זו מוסתרים על ידי הסינון";
 
 /* Empty state shown when the Departure Type filter (real-time only / scheduled only) hides every departure at the stop. */
-"stop_page.empty.departure_filter" = "No departures match the current יציאה Type filter";
+"stop_page.empty.departure_filter" = "אין יציאות התואמות לסינון סוג היציאה הנוכחי";
 
 /* Empty state shown when the stop has no upcoming departures within the loaded time window. %d is the number of minutes. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
-"stop_page.empty.no_departures_fmt" = "No departures in the next %d minutes";
+"stop_page.empty.no_departures_fmt" = "אין יציאות ב־%d הדקות הקרובות";
 
 /* Button that retries loading departures after an error. */
-"stop_page.empty.retry" = "Retry";
+"stop_page.empty.retry" = "נסה שוב";
 
 /* Button that resets the Departure Type filter so every departure is shown. */
-"stop_page.empty.show_all_departure_types" = "Show all departure types";
+"stop_page.empty.show_all_departure_types" = "הצג את כל סוגי היציאות";
 
 /* Button that clears the route filter so all routes are shown. */
-"stop_page.empty.show_all_routes" = "Show all routes";
+"stop_page.empty.show_all_routes" = "הצג את כל הקווים";
 
 /* Empty state shown when the server has no stop at the requested ID and there is no bookmark to repair — the rider arrived from a deep link, a search result or a map pin. */
-"stop_page.empty.stop_not_found" = "This stop isn't in the transit agency's data anymore. It may have been moved or removed.";
+"stop_page.empty.stop_not_found" = "התחנה אינה מופיעה עוד בנתוני מפעיל התחבורה. ייתכן שהועברה או הוסרה.";
 
 /* VoiceOver value of the route-filter bar button when the filter is inactive. */
-"stop_page.filter.a11y_off" = "off";
+"stop_page.filter.a11y_off" = "כבוי";
 
 /* VoiceOver value of the route-filter bar button when the filter is active. */
-"stop_page.filter.a11y_on" = "on";
+"stop_page.filter.a11y_on" = "פעיל";
 
 /* VoiceOver for a grouped route card whose next vehicle is arriving at this stop. */
-"stop_page.grouped.a11y_arrives_fmt" = "קו %1$@ to %2$@, next arrival in %3$d minutes, %4$@. %5$d more departures loaded.";
+"stop_page.grouped.a11y_arrives_fmt" = "קו %1$@ לכיוון %2$@, ההגעה הבאה בעוד %3$d דקות, %4$@. נטענו עוד %5$d יציאות.";
 
 /* VoiceOver value of a collapsible header or grouped route card whose contents are hidden. */
-"stop_page.grouped.a11y_collapsed" = "collapsed";
+"stop_page.grouped.a11y_collapsed" = "מכווץ";
 
 /* VoiceOver value of a collapsible header or grouped route card whose contents are showing. */
-"stop_page.grouped.a11y_expanded" = "expanded";
+"stop_page.grouped.a11y_expanded" = "מורחב";
 
 /* VoiceOver for a grouped route card whose next vehicle is departing this stop (first stop or layover). */
-"stop_page.grouped.a11y_fmt" = "קו %1$@ to %2$@, next departure in %3$d minutes, %4$@. %5$d more departures loaded.";
+"stop_page.grouped.a11y_fmt" = "קו %1$@ לכיוון %2$@, היציאה הבאה בעוד %3$d דקות, %4$@. נטענו עוד %5$d יציאות.";
 
 /* VoiceOver custom action on a grouped route card's header that cancels the alarm already set for the next departure. */
-"stop_page.grouped.a11y_remove_alarm" = "Remove alarm";
+"stop_page.grouped.a11y_remove_alarm" = "הסר התראה";
 
 /* VoiceOver custom action on a grouped route card's header that creates an alarm for the next departure. */
-"stop_page.grouped.a11y_set_alarm" = "Set alarm";
+"stop_page.grouped.a11y_set_alarm" = "הגדר התראה";
 
 /* Caption above the upcoming-departure minute chips on a grouped route card at accessibility text sizes. */
-"stop_page.grouped.next_departures" = "Next departures";
+"stop_page.grouped.next_departures" = "היציאות הבאות";
 
 /* VoiceOver hint on the header card's walk-time button. */
-"stop_page.header.walk_a11y_hint" = "Opens walking directions to this stop.";
+"stop_page.header.walk_a11y_hint" = "פותח הוראות הליכה לתחנה זו.";
 
 /* Button in the trip panel to start a Live Activity for this departure on the Lock Screen and Dynamic Island */
 "stop_page.live_activity.track" = "מעקב במסך הנעילה";
 
 /* Extends the departure time window */
-"stop_page.load_more" = "Load more";
+"stop_page.load_more" = "טען עוד";
 
 /* Caption under the spinner shown while the stop page's departure list loads. */
-"stop_page.loading_departures" = "Loading departures…";
+"stop_page.loading_departures" = "טוען יציאות…";
 
 /* Stop page mode toggle: grouped by route */
 "stop_page.mode.route" = "קו";
 
 /* Stop page mode toggle: flat time-sorted list */
-"stop_page.mode.time" = "Time";
+"stop_page.mode.time" = "זמן";
 
 /* Button revealing recently departed trips. %d is the count. */
-"stop_page.past_toggle_fmt" = "Past · %d";
+"stop_page.past_toggle_fmt" = "קודמות · %d";
 
 /* Button hiding recently departed trips */
-"stop_page.past_toggle_hide" = "Hide past";
+"stop_page.past_toggle_hide" = "הסתר יציאות קודמות";
 
 /* VoiceOver label for the button hiding recently departed trips */
-"stop_page.past_toggle_hide_a11y" = "Hide past departures";
+"stop_page.past_toggle_hide_a11y" = "הסתר יציאות קודמות";
 
 /* VoiceOver label for the button revealing recently departed trips. %d is the count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
-"stop_page.past_toggle_show_a11y_fmt" = "Show %d past departures";
+"stop_page.past_toggle_show_a11y_fmt" = "הצג %d יציאות קודמות";
 
 /* Body of the alert shown when location is denied for the app. %@ is the app name. */
-"stop_page.proximity_alert.location_denied.message_fmt" = "To get nearby alerts, allow location for %@ in Settings.";
+"stop_page.proximity_alert.location_denied.message_fmt" = "כדי לקבל התראות בקרבת מקום, אפשר ל־%@ גישה למיקום בהגדרות.";
 
 /* Title of the alert shown when the rider tries to set a nearby alert but location is denied for the app. */
-"stop_page.proximity_alert.location_denied.title" = "Location Is Off";
+"stop_page.proximity_alert.location_denied.title" = "הגישה למיקום כבויה";
 
 /* Body of the alert shown when location access is restricted on the device. */
-"stop_page.proximity_alert.location_restricted.message" = "Nearby alerts need location access, which may be limited by a setting on this device.";
+"stop_page.proximity_alert.location_restricted.message" = "התראות בקרבת מקום דורשות גישה למיקום, שייתכן שהוגבלה בהגדרות המכשיר.";
 
 /* Title of the alert shown when location may be limited by a device restriction the rider does not control. */
-"stop_page.proximity_alert.location_restricted.title" = "Location Isn't Available";
+"stop_page.proximity_alert.location_restricted.title" = "המיקום אינו זמין";
 
 /* Body of the alert asking the rider to widen location access from While Using to Always. %@ is the app name. */
-"stop_page.proximity_alert.location_when_in_use.message_fmt" = "%@ has location access only while it's open. Nearby alerts need it in the background too, so they can work with your phone in your pocket.";
+"stop_page.proximity_alert.location_when_in_use.message_fmt" = "ל־%@ יש גישה למיקום רק בזמן השימוש. התראות בקרבת מקום דורשות גישה גם ברקע, כדי לפעול כשהטלפון בכיס.";
 
 /* Title of the alert shown when the rider has granted location only While Using, which nearby alerts cannot work with. */
-"stop_page.proximity_alert.location_when_in_use.title" = "Allow Location Always";
+"stop_page.proximity_alert.location_when_in_use.title" = "אפשר גישה למיקום תמיד";
 
 /* Stop Location menu action that takes down the approach notification already set on this stop. */
-"stop_page.proximity_alert.menu.cancel" = "ביטול Nearby Alert";
+"stop_page.proximity_alert.menu.cancel" = "בטל התראה בקרבת מקום";
 
 /* Stop Location menu action that sets a notification for when the rider approaches this stop. */
-"stop_page.proximity_alert.menu.set" = "Alert Me When Nearby";
+"stop_page.proximity_alert.menu.set" = "התרע כשאהיה בקרבת מקום";
 
 /* Body of the alert shown when notifications are denied. %@ is the app name. */
-"stop_page.proximity_alert.notifications_denied.message_fmt" = "Nearby alerts arrive as notifications. Allow them for %@ in Settings.";
+"stop_page.proximity_alert.notifications_denied.message_fmt" = "התראות בקרבת מקום מוצגות כהתראות במכשיר. אפשר אותן עבור %@ בהגדרות.";
 
 /* Title of the alert shown when the rider tries to set a nearby alert but notifications are denied in Settings. */
-"stop_page.proximity_alert.notifications_denied.title" = "Notifications Are Off";
+"stop_page.proximity_alert.notifications_denied.title" = "ההתראות כבויות";
 
 /* Button that opens the system Settings app so the rider can grant what a nearby alert needs. */
-"stop_page.proximity_alert.open_settings" = "Open Settings";
+"stop_page.proximity_alert.open_settings" = "פתח הגדרות";
 
 /* Body of the alert shown when the app is already monitoring every region iOS allows. %1$@ is the app name and %2$d is the number of regions. */
-"stop_page.proximity_alert.region_limit.message_fmt" = "iOS lets %1$@ watch for %2$d places at once. ביטול one to add another.";
+"stop_page.proximity_alert.region_limit.message_fmt" = "iOS מאפשרת ל־%1$@ לעקוב אחר %2$d מקומות בו־זמנית. בטל התראה אחת כדי להוסיף אחרת.";
 
 /* Title of the alert shown when iOS will not monitor another region because the app is already at its limit. */
-"stop_page.proximity_alert.region_limit.title" = "Too Many Alerts";
+"stop_page.proximity_alert.region_limit.title" = "יותר מדי התראות";
 
 /* Toast confirming the rider's nearby alert for this stop was taken down. */
-"stop_page.proximity_alert.toast.cancelled" = "Nearby alert cancelled";
+"stop_page.proximity_alert.toast.cancelled" = "ההתראה בקרבת מקום בוטלה";
 
 /* Toast confirming a nearby alert was set. %@ is the name of the stop. */
-"stop_page.proximity_alert.toast.set_fmt" = "We'll let you know when you're near %@";
+"stop_page.proximity_alert.toast.set_fmt" = "נודיע לך כשתהיה בקרבת %@";
 
 /* VoiceOver suffix indicating a departure alarm is active */
-"stop_page.row.a11y_alarm_set" = "alarm set";
+"stop_page.row.a11y_alarm_set" = "מוגדרת התראה";
 
 /* VoiceOver for a stop-page row whose vehicle is arriving at this stop. Route, headsign, minutes, adherence. */
-"stop_page.row.a11y_arrives_fmt" = "קו %1$@ to %2$@, arrives in %3$d minutes, %4$@";
+"stop_page.row.a11y_arrives_fmt" = "קו %1$@ לכיוון %2$@, מגיע בעוד %3$d דקות, %4$@";
 
 /* VoiceOver for a stop-page row whose vehicle is departing this stop (first stop or layover). Route, headsign, minutes, adherence. */
-"stop_page.row.a11y_fmt" = "קו %1$@ to %2$@, departs in %3$d minutes, %4$@";
+"stop_page.row.a11y_fmt" = "קו %1$@ לכיוון %2$@, יוצא בעוד %3$d דקות, %4$@";
 
 /* VoiceOver clause appended to a departure row that's upcoming but not reachable on foot before it leaves. */
-"stop_page.row.a11y_missed" = "likely missed — departs sooner than your walk to the stop";
+"stop_page.row.a11y_missed" = "כנראה לא ניתן להספיק — יוצא לפני תום ההליכה שלך לתחנה";
 
 /* VoiceOver label for a departure row that has already departed: route, headsign, minutes ago, status. */
-"stop_page.row.a11y_past_fmt" = "קו %1$@ to %2$@, departed %3$d minutes ago, %4$@";
+"stop_page.row.a11y_past_fmt" = "קו %1$@ לכיוון %2$@, יצא לפני %3$d דקות, %4$@";
 
 /* VoiceOver clause appended to a departure row that matches the rider's inbound transfer trip. */
-"stop_page.row.a11y_transfer_trip" = "your transfer trip";
+"stop_page.row.a11y_transfer_trip" = "נסיעת ההחלפה שלך";
 
 /* Swipe/context menu action that cancels an existing arrival alarm. */
-"stop_page.row.remove_alarm" = "Remove Alarm";
+"stop_page.row.remove_alarm" = "הסר התראה";
 
 /* Context menu action opening the full trip screen */
-"stop_page.row.show_trip" = "Show נסיעה Details";
+"stop_page.row.show_trip" = "הצג פרטי נסיעה";
 
 /* VoiceOver label for the button that returns the stop page's departure list to the top. */
-"stop_page.scroll_to_top" = "Scroll to top";
+"stop_page.scroll_to_top" = "גלול לראש הרשימה";
 
 /* Fallback title for a service alert that has no summary text. */
-"stop_page.service_alert_fallback" = "Service alert";
+"stop_page.service_alert_fallback" = "הודעת שירות";
 
 /* VoiceOver value of the service-alerts card header when the alert list is hidden. */
-"stop_page.service_alerts.a11y_collapsed" = "collapsed";
+"stop_page.service_alerts.a11y_collapsed" = "מכווץ";
 
 /* VoiceOver value of the service-alerts card header when the alert list is showing. */
-"stop_page.service_alerts.a11y_expanded" = "expanded";
+"stop_page.service_alerts.a11y_expanded" = "מורחב";
 
 /* Row that expands the service alerts section to show every alert. %d is the total number of alerts. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
-"stop_page.service_alerts.show_all_fmt" = "Show all %d alerts";
+"stop_page.service_alerts.show_all_fmt" = "הצג את כל %d ההודעות";
 
 /* Collapsed summary row for the service alerts section. %d is the number of alerts. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
-"stop_page.service_alerts.summary_fmt" = "%d service alerts";
+"stop_page.service_alerts.summary_fmt" = "%d הודעות שירות";
 
 /* VoiceOver status suffix for a live departure. %@ is the adherence label. */
-"stop_page.status.a11y_live_fmt" = "live tracking, %@";
+"stop_page.status.a11y_live_fmt" = "מעקב בזמן אמת, %@";
 
 /* VoiceOver status suffix for a schedule-only departure */
-"stop_page.status.a11y_scheduled" = "scheduled time only, no live data";
+"stop_page.status.a11y_scheduled" = "לפי לוח הזמנים בלבד, ללא נתוני זמן אמת";
 
 /* Adherence label for an early departure. %d is minutes early. */
-"stop_page.status.early_fmt" = "%d min early";
+"stop_page.status.early_fmt" = "מקדים ב־%d דקות";
 
 /* Adherence label for a late departure. %d is minutes late. */
-"stop_page.status.late_fmt" = "%d min late";
+"stop_page.status.late_fmt" = "מאחר ב־%d דקות";
 
 /* Adherence label for an on-time departure */
-"stop_page.status.on_time" = "on time";
+"stop_page.status.on_time" = "בזמן";
 
 /* Adherence label for a departure with no real-time signal; deliberately avoids claiming the bus is on time. */
-"stop_page.status.schedule_data" = "schedule data";
+"stop_page.status.schedule_data" = "לפי לוח הזמנים";
 
 /* Bottom-toolbar item on the Stop page that opens the Add Bookmark screen. */
 "stop_page.toolbar.bookmark" = "סימנייה";
 
 /* Walk chip on the header card. %d is the walk time in minutes. */
-"stop_page.walk_chip_minutes_fmt" = "%d min walk";
+"stop_page.walk_chip_minutes_fmt" = "%d דק׳ הליכה";
 
 /* VoiceOver description of the walk divider. %d is walk minutes. */
-"stop_page.walk_divider_a11y_fmt" = "יציאהs above this point leave sooner than your %d minute walk to the stop";
+"stop_page.walk_divider_a11y_fmt" = "היציאות שמעל נקודה זו יוצאות לפני תום %d דקות ההליכה שלך לתחנה";
 
 /* Divider between departures you'd miss on foot and ones you can still catch. %d is the walk time in minutes. */
-"stop_page.walk_divider_fmt" = "%d MIN WALK — CATCH BELOW";
+"stop_page.walk_divider_fmt" = "%d דק׳ הליכה — אפשר להספיק ליציאות הבאות";
 
 /* Title of the Sorting section */
 "stop_preferences_controller.sorting_section.header_title" = "Sort By";
@@ -1954,25 +1954,25 @@
 "trip_details_controller.starts_as_fmt" = "Starts as %@";
 
 /* Header above the trip's full stop list. %d is the number of stops. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
-"trip_page.all_stops_fmt" = "All %d stops";
+"trip_page.all_stops_fmt" = "כל %d התחנות";
 
 /* VoiceOver label for the trip page's header card: route, headsign, minutes until arrival, status. */
-"trip_page.card.a11y_fmt" = "קו %1$@ to %2$@, arrives in %3$d minutes, %4$@";
+"trip_page.card.a11y_fmt" = "קו %1$@ לכיוון %2$@, מגיע בעוד %3$d דקות, %4$@";
 
 /* VoiceOver label for the trip page's header card when the trip was reached without a stop, so there is no arrival time. */
-"trip_page.card.a11y_no_arrival_fmt" = "קו %1$@ to %2$@";
+"trip_page.card.a11y_no_arrival_fmt" = "קו %1$@ לכיוון %2$@";
 
 /* Trip card line shown in place of the vehicle's distance once its next stop is the rider's stop. */
-"trip_page.card.arriving_at_stop" = "Arriving at your stop";
+"trip_page.card.arriving_at_stop" = "מגיע לתחנה שלך";
 
 /* VoiceOver version of the trip card's distance line. %1$@ is a distance like '1.2 mi', %2$d the number of stops in between. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
-"trip_page.card.distance_stops_a11y_fmt" = "%1$@ away, %2$d stops away";
+"trip_page.card.distance_stops_a11y_fmt" = "במרחק %1$@, עוד %2$d תחנות";
 
 /* Trip card line: how far the vehicle is from the rider's stop. %1$@ is a distance like '1.2 mi', %2$d the number of stops in between. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
-"trip_page.card.distance_stops_fmt" = "%1$@ away · %2$d stops";
+"trip_page.card.distance_stops_fmt" = "במרחק %1$@ · %2$d תחנות";
 
 /* Error shown when a ghost bus report can't be submitted because the region's Obaco service is unreachable. */
-"trip_page.ghost_bus_report_unavailable" = "This report couldn't be submitted because the reporting service isn't available right now. Please try again later.";
+"trip_page.ghost_bus_report_unavailable" = "לא ניתן לשלוח את הדיווח משום ששירות הדיווח אינו זמין כרגע. נסה שוב מאוחר יותר.";
 
 /* Trip page button that starts a Live Activity for this trip. */
 "trip_page.live_activity_start" = "פעילות חיה — מעקב במסך הנעילה";
@@ -1981,43 +1981,43 @@
 "trip_page.live_activity_tracking" = "מעקב פעיל במסך הנעילה";
 
 /* How stale the vehicle's reported position is. %@ is a relative time like '12s ago'. */
-"trip_page.position_updated_fmt" = "position updated %@";
+"trip_page.position_updated_fmt" = "המיקום עודכן %@";
 
 /* Trip page button cancelling this trip's arrival alarm. */
-"trip_page.remove_alarm" = "Remove alarm";
+"trip_page.remove_alarm" = "הסר התראה";
 
 /* Trip page menu item for reporting a scheduled vehicle that never arrived. */
-"trip_page.report_ghost_bus" = "Report Ghost Bus";
+"trip_page.report_ghost_bus" = "דווח על אוטובוס שלא הגיע";
 
 /* Trip page button that lowers the sheet to reveal the trip's route on the map behind it. */
-"trip_page.show_on_map" = "Show on Map";
+"trip_page.show_on_map" = "הצג במפה";
 
 /* VoiceOver clause on a stop the vehicle has already served. */
-"trip_page.stop_list.a11y_passed" = "already passed";
+"trip_page.stop_list.a11y_passed" = "כבר עבר";
 
 /* VoiceOver clause on the final stop of the trip. */
-"trip_page.stop_list.a11y_terminal" = "last stop";
+"trip_page.stop_list.a11y_terminal" = "תחנה אחרונה";
 
 /* VoiceOver clause on the stop the vehicle is currently at. */
-"trip_page.stop_list.a11y_vehicle_here" = "vehicle is here";
+"trip_page.stop_list.a11y_vehicle_here" = "הרכב נמצא כאן";
 
 /* VoiceOver clause on the rider's own stop. */
-"trip_page.stop_list.a11y_your_stop" = "your stop";
+"trip_page.stop_list.a11y_your_stop" = "התחנה שלך";
 
 /* Header above the trip's stop list before the stops are known. */
-"trip_page.stops_header" = "תחנהs";
+"trip_page.stops_header" = "תחנות";
 
 /* Shown while the trip's stop list is being fetched. */
-"trip_page.stops_loading" = "Loading this trip's stops…";
+"trip_page.stops_loading" = "טוען את תחנות הנסיעה…";
 
 /* Shown when the trip's stop list could not be loaded. */
-"trip_page.stops_unavailable" = "This trip's stop list isn't available right now.";
+"trip_page.stops_unavailable" = "רשימת התחנות בנסיעה זו אינה זמינה כרגע.";
 
 /* Identifies a vehicle by its ID on the trip page, e.g. 'Vehicle 6821'. */
 "trip_page.vehicle_label_fmt" = "רכב %@";
 
 /* Trip page button opening the route's schedule. */
-"trip_page.view_schedule" = "View schedule";
+"trip_page.view_schedule" = "הצג לוח זמנים";
 
 /* Shown when the vehicle is arriving at the user's stop */
 "trip_progress.arriving_now" = "Arriving now";
@@ -2062,13 +2062,13 @@
 "user_activity_builder.show_me_my_bus" = "Show me my bus";
 
 /* Button in the live-vehicle map callout that opens the trip screen. */
-"vehicle_callout.follow_this_trip" = "Follow this trip";
+"vehicle_callout.follow_this_trip" = "עקוב אחר נסיעה זו";
 
 /* Freshness line in the live-vehicle map callout. %@ is a relative time, e.g. '12s ago'. */
-"vehicle_callout.position_updated_fmt" = "Position updated %@";
+"vehicle_callout.position_updated_fmt" = "המיקום עודכן %@";
 
 /* Qualifies the countdown in the live-vehicle map callout, as in '1m to this stop'. */
-"vehicle_callout.to_this_stop" = "to this stop";
+"vehicle_callout.to_this_stop" = "לתחנה זו";
 
 /* Label identifying a vehicle by its ID in the map's vehicle callout, e.g. 'Vehicle 1234'. */
 "vehicle_callout.vehicle_label_fmt" = "רכב %@";
