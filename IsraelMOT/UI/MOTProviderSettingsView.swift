@@ -10,6 +10,7 @@ import SwiftUI
 public struct MOTProviderSettingsView: View {
     @ObservedObject private var store = TransitProviderSelectionStore.shared
     @State private var catalogState: CatalogState = .loading
+    @State private var catalogRequestID = UUID()
 
     private enum CatalogState {
         case loading
@@ -22,7 +23,7 @@ public struct MOTProviderSettingsView: View {
     public var body: some View {
         List {
             Section(header: Text("ספקי תחבורה ונותני שירות")) {
-                ForEach(TransitProviderRegistry.shared.allProviders) { provider in
+                ForEach(store.providers) { provider in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(provider.displayName)
@@ -67,6 +68,24 @@ public struct MOTProviderSettingsView: View {
                 }
             }
 
+            if let mot = store.providers.first(where: { $0.id == .israelMOT }) {
+                Section {
+                    runtimeRow(
+                        title: OBALoc("israel.runtime.planner", value: "Journey planning and search", comment: "MOT planner service"),
+                        health: mot.runtimeHealth.planner)
+                    runtimeRow(
+                        title: OBALoc("israel.runtime.scheduler", value: "Stops, schedules and arrivals", comment: "MOT scheduler service"),
+                        health: mot.runtimeHealth.scheduler)
+                    runtimeRow(
+                        title: OBALoc("israel.catalog.title", value: "Local stop catalog", comment: "Local stop catalog section"),
+                        health: mot.runtimeHealth.catalog)
+                } header: {
+                    Text(OBALoc("israel.runtime.title", value: "Latest service results", comment: "Runtime service health section"))
+                } footer: {
+                    Text(OBALoc("israel.runtime.footer", value: "Results come from your latest app requests and local catalog read. A failed request does not change your selected provider; you can try again.", comment: "Runtime results do not disable provider selection"))
+                }
+            }
+
             Section(header: Text(OBALoc("israel.catalog.title", value: "Local stop catalog", comment: "Local stop catalog section"))) {
                 switch catalogState {
                 case .loading:
@@ -94,6 +113,9 @@ public struct MOTProviderSettingsView: View {
                           systemImage: "exclamationmark.triangle")
                         .foregroundColor(.secondary)
                         .accessibilityIdentifier("israel.catalog.unavailable")
+                    Button(OBALoc("israel.catalog.retry", value: "Read catalog again", comment: "Retry a failed local catalog read")) {
+                        Task { await loadCatalog() }
+                    }
                 }
             }
 
@@ -112,16 +134,61 @@ public struct MOTProviderSettingsView: View {
             }
         }
         .navigationTitle("ספקי תחבורה ונתונים")
-        .task {
-            let count = await Task.detached(priority: .utility) {
-                IsraelStopCatalogRepository.shared.totalStopCount()
-            }.value
-            guard !Task.isCancelled else { return }
-            if let count {
-                catalogState = .available(count)
-            } else {
-                catalogState = .unavailable
+        .task { await loadCatalog() }
+    }
+
+    private func loadCatalog() async {
+        let requestID = UUID()
+        catalogRequestID = requestID
+        catalogState = .loading
+        let readTask = Task.detached(priority: .utility) {
+            IsraelStopCatalogRepository.shared.totalStopCount()
+        }
+        let count = await withTaskCancellationHandler {
+            await readTask.value
+        } onCancel: {
+            readTask.cancel()
+        }
+        guard !Task.isCancelled, catalogRequestID == requestID else { return }
+        if let count {
+            catalogState = .available(count)
+        } else {
+            catalogState = .unavailable
+        }
+    }
+
+    @ViewBuilder
+    private func runtimeRow(title: String, health: TransitServiceHealth) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            switch health {
+            case .unknown:
+                Text(OBALoc("israel.runtime.unknown", value: "Not checked yet", comment: "No meaningful service result has been observed"))
+                    .foregroundStyle(.secondary)
+            case .available:
+                Label(OBALoc("israel.runtime.available", value: "Last action succeeded", comment: "The last meaningful service result succeeded"), systemImage: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+            case .unavailable(let reason):
+                Label(runtimeFailureText(reason), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
             }
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func runtimeFailureText(_ reason: TransitServiceFailure) -> String {
+        switch reason {
+        case .transport:
+            return OBALoc("israel.runtime.connection_failed", value: "The last connection failed.", comment: "A service connection failed")
+        case .httpResponse:
+            return OBALoc("israel.runtime.request_failed", value: "The last request failed.", comment: "A service returned an HTTP failure")
+        case .invalidPayload:
+            return OBALoc("israel.runtime.invalid_payload", value: "The response could not be read.", comment: "Service response was missing or invalid")
+        case .providerFailure:
+            return OBALoc("israel.runtime.provider_failed", value: "The service reported an error.", comment: "Service response explicitly reported failure")
+        case .catalogRead:
+            return OBALoc("israel.catalog.unavailable", value: "Local stop data is unavailable.", comment: "Local stop data could not be read")
         }
     }
 

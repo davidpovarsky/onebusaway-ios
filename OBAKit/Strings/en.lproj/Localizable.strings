@@ -2511,3 +2511,18 @@
 "mot_fare.product.single" = "Single ride";
 "mot_fare.product.daily" = "Daily pass";
 "mot_fare.product.monthly" = "Monthly pass";
+
+/* Observed provider runtime and service alert data availability. */
+"israel.runtime.planner" = "Journey planning and search";
+"israel.runtime.scheduler" = "Stops, schedules and arrivals";
+"israel.runtime.title" = "Latest service results";
+"israel.runtime.footer" = "Results come from your latest app requests and local catalog read. A failed request does not change your selected provider; you can try again.";
+"israel.runtime.unknown" = "Not checked yet";
+"israel.runtime.available" = "Last action succeeded";
+"israel.runtime.connection_failed" = "The last connection failed.";
+"israel.runtime.request_failed" = "The last request failed.";
+"israel.runtime.invalid_payload" = "The response could not be read.";
+"israel.runtime.provider_failed" = "The service reported an error.";
+"israel.catalog.retry" = "Read catalog again";
+"mot_alerts.unavailable" = "Service alert information is unavailable.";
+"mot_alerts.partial" = "Some service alert information is unavailable.";

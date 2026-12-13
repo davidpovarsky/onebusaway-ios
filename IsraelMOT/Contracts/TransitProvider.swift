@@ -27,7 +27,7 @@ nonisolated public struct TransitProviderID: RawRepresentable, Hashable, Codable
     public static let busNearby = TransitProviderID("bus-nearby")
 }
 
-/// Runtime status of a specific capability.
+/// Implemented feature support. This is separate from observed runtime health.
 nonisolated public enum CapabilityStatus: Hashable, Codable, Sendable {
     case supported
     case unsupported
@@ -108,7 +108,7 @@ nonisolated public struct TransitProviderCapabilities: Hashable, Codable, Sendab
         routePreferences: .supported,
         predictions: .supported,
         vehicleLocations: .degraded(reason: "Single-bus real-time route location when reported"),
-        serviceAlerts: .supported,
+        serviceAlerts: .unsupported,
         fares: .supported,
         accessibility: .supported
     )
@@ -150,16 +150,85 @@ nonisolated public struct TransitProviderCapabilities: Hashable, Codable, Sendab
     )
 }
 
+/// Independent services whose last meaningful observations describe runtime health.
+/// This value never changes whether a provider can be selected.
+nonisolated public enum TransitProviderService: CaseIterable, Hashable, Sendable {
+    case planner
+    case scheduler
+    case catalog
+}
+
+/// Bounded diagnostic categories. No request, coordinates, response text or support IDs are retained.
+nonisolated public enum TransitServiceFailure: Hashable, Sendable {
+    case transport
+    case httpResponse
+    case invalidPayload
+    case providerFailure
+    case catalogRead
+}
+
+nonisolated public enum TransitServiceHealth: Hashable, Sendable {
+    case unknown
+    case available
+    case unavailable(TransitServiceFailure)
+}
+
+nonisolated public enum TransitServiceResult: Sendable {
+    case success
+    case failure(TransitServiceFailure)
+
+    fileprivate var health: TransitServiceHealth {
+        switch self {
+        case .success: return .available
+        case .failure(let reason): return .unavailable(reason)
+        }
+    }
+}
+
+nonisolated public struct TransitProviderRuntimeHealth: Hashable, Sendable {
+    public var planner: TransitServiceHealth = .unknown
+    public var scheduler: TransitServiceHealth = .unknown
+    public var catalog: TransitServiceHealth = .unknown
+
+    public init() {}
+
+    public subscript(service: TransitProviderService) -> TransitServiceHealth {
+        get {
+            switch service {
+            case .planner: return planner
+            case .scheduler: return scheduler
+            case .catalog: return catalog
+            }
+        }
+        set {
+            switch service {
+            case .planner: planner = newValue
+            case .scheduler: scheduler = newValue
+            case .catalog: catalog = newValue
+            }
+        }
+    }
+}
+
+/// Issued at request start; only a completed meaningful result advances the applied sequence.
+nonisolated public struct TransitServiceObservation: Sendable {
+    fileprivate let providerID: TransitProviderID
+    fileprivate let service: TransitProviderService
+    fileprivate let sequence: UInt64
+}
+
 /// Metadata and descriptor for a transit provider.
 nonisolated public struct TransitProviderDescriptor: Identifiable, Hashable, Sendable {
     public var id: TransitProviderID
     public var displayName: String
     public var localizedDescription: String
     public var dataSourceAttribution: String
+    /// Configuration gate for selecting this provider, not a network health check.
     public var isAvailable: Bool
     public var isExperimental: Bool
     public var capabilities: TransitProviderCapabilities
     public var statusMessage: String?
+    public var runtimeHealth: TransitProviderRuntimeHealth
 
     public init(
         id: TransitProviderID,
@@ -169,7 +238,8 @@ nonisolated public struct TransitProviderDescriptor: Identifiable, Hashable, Sen
         isAvailable: Bool,
         isExperimental: Bool,
         capabilities: TransitProviderCapabilities,
-        statusMessage: String? = nil
+        statusMessage: String? = nil,
+        runtimeHealth: TransitProviderRuntimeHealth = TransitProviderRuntimeHealth()
     ) {
         self.id = id
         self.displayName = displayName
@@ -179,6 +249,7 @@ nonisolated public struct TransitProviderDescriptor: Identifiable, Hashable, Sen
         self.isExperimental = isExperimental
         self.capabilities = capabilities
         self.statusMessage = statusMessage
+        self.runtimeHealth = runtimeHealth
     }
 }
 
@@ -192,8 +263,16 @@ nonisolated public final class TransitProviderRegistry: @unchecked Sendable {
 
     private let lock = NSLock()
     private var providers: [TransitProviderID: TransitProviderDescriptor] = [:]
+    private var nextSequence: UInt64 = 0
+    private var appliedSequences: [TransitProviderID: [TransitProviderService: UInt64]] = [:]
+    private let updatesSubject = PassthroughSubject<Void, Never>()
 
-    private init() {
+    /// Emits invalidations, not stale descriptor snapshots. Consumers reread the current registry.
+    public var updates: AnyPublisher<Void, Never> {
+        updatesSubject.eraseToAnyPublisher()
+    }
+
+    public init() {
         registerDefaultProviders()
     }
 
@@ -207,7 +286,7 @@ nonisolated public final class TransitProviderRegistry: @unchecked Sendable {
             isAvailable: true,
             isExperimental: false,
             capabilities: .israelMOT,
-            statusMessage: "פעיל"
+            statusMessage: nil
         )
         providers[.israelMOT] = mot
 
@@ -252,21 +331,53 @@ nonisolated public final class TransitProviderRegistry: @unchecked Sendable {
 
     public func register(descriptor: TransitProviderDescriptor) {
         lock.lock()
-        defer { lock.unlock() }
         providers[descriptor.id] = descriptor
+        lock.unlock()
+        updatesSubject.send(())
+    }
+
+    public func beginObservation(
+        for service: TransitProviderService,
+        providerID: TransitProviderID = .israelMOT
+    ) -> TransitServiceObservation {
+        lock.lock()
+        defer { lock.unlock() }
+        nextSequence += 1
+        return TransitServiceObservation(providerID: providerID, service: service, sequence: nextSequence)
+    }
+
+    public func record(_ result: TransitServiceResult, for observation: TransitServiceObservation) {
+        lock.lock()
+        guard var descriptor = providers[observation.providerID],
+              observation.sequence > (appliedSequences[observation.providerID]?[observation.service] ?? 0) else {
+            lock.unlock()
+            return
+        }
+        // A newer cancelled request never reaches this method and therefore does
+        // not suppress an older useful result. A newer completed result always wins.
+        appliedSequences[observation.providerID, default: [:]][observation.service] = observation.sequence
+        descriptor.runtimeHealth[observation.service] = result.health
+        providers[observation.providerID] = descriptor
+        lock.unlock()
+        updatesSubject.send(())
     }
 }
 
 /// Observable store managing provider selection and persistence.
 @MainActor
 public final class TransitProviderSelectionStore: ObservableObject {
-    public static let shared = TransitProviderSelectionStore()
+    public static let shared = TransitProviderSelectionStore(
+        widgetDefaults: TransitProviderSelectionStore.configuredWidgetDefaults()
+    )
 
     nonisolated public static let userDefaultsKey = "org.onebusaway.israel.selected_provider"
 
-    nonisolated public static func currentProviderID(in defaults: UserDefaults = .standard) -> TransitProviderID {
+    nonisolated public static func currentProviderID(
+        in defaults: UserDefaults = .standard,
+        registry: TransitProviderRegistry = .shared
+    ) -> TransitProviderID {
         guard let savedRaw = defaults.string(forKey: userDefaultsKey),
-              let descriptor = TransitProviderRegistry.shared.provider(for: TransitProviderID(savedRaw)),
+              let descriptor = registry.provider(for: TransitProviderID(savedRaw)),
               descriptor.isAvailable else {
             // Old or unavailable preferences must resolve exactly as the settings
             // store does. Leave the stored value intact; this is a read policy.
@@ -276,26 +387,55 @@ public final class TransitProviderSelectionStore: ObservableObject {
     }
 
     private let selectionDefaults: UserDefaults
+    private let widgetDefaults: UserDefaults?
+    private let registry: TransitProviderRegistry
+    private var registrySubscription: AnyCancellable?
 
     @Published public private(set) var activeProviderID: TransitProviderID {
         didSet {
             selectionDefaults.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
-            if let config = Bundle.main.object(forInfoDictionaryKey: "OBAKitConfig") as? [String: Any],
-               let group = config["AppGroup"] as? String {
-                UserDefaults(suiteName: group)?.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
-            }
+            widgetDefaults?.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
             NotificationCenter.default.post(name: .transitProviderDidChange, object: activeProviderID)
         }
     }
 
     @Published public private(set) var activeDescriptor: TransitProviderDescriptor
+    @Published public private(set) var providers: [TransitProviderDescriptor]
 
-    init(userDefaults: UserDefaults = .standard) {
+    init(
+        userDefaults: UserDefaults = .standard,
+        registry: TransitProviderRegistry = .shared,
+        widgetDefaults: UserDefaults? = nil
+    ) {
         selectionDefaults = userDefaults
-        let registry = TransitProviderRegistry.shared
-        let resolvedID = Self.currentProviderID(in: userDefaults)
+        self.widgetDefaults = widgetDefaults
+        self.registry = registry
+        let resolvedID = Self.currentProviderID(in: userDefaults, registry: registry)
         activeProviderID = resolvedID
         activeDescriptor = registry.provider(for: resolvedID)!
+        providers = registry.allProviders
+        registrySubscription = registry.updates
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.refreshDescriptors()
+                }
+            }
+        // Close the small snapshot/subscription interval without changing selection.
+        refreshDescriptors()
+    }
+
+    private static func configuredWidgetDefaults() -> UserDefaults? {
+        guard let config = Bundle.main.object(forInfoDictionaryKey: "OBAKitConfig") as? [String: Any],
+              let group = config["AppGroup"] as? String else { return nil }
+        return UserDefaults(suiteName: group)
+    }
+
+    private func refreshDescriptors() {
+        providers = registry.allProviders
+        if let descriptor = registry.provider(for: activeProviderID) {
+            activeDescriptor = descriptor
+        }
     }
 
     /// Publish the effective, validated selection to the widget on app launch,
@@ -305,7 +445,7 @@ public final class TransitProviderSelectionStore: ObservableObject {
     }
 
     public func selectProvider(_ id: TransitProviderID) -> Bool {
-        guard let descriptor = TransitProviderRegistry.shared.provider(for: id) else {
+        guard let descriptor = registry.provider(for: id) else {
             return false
         }
         guard descriptor.isAvailable else {

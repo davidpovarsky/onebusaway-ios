@@ -128,11 +128,12 @@ struct MOTHTTPClientTests {
 
     // MARK: - Deterministic HTTP transport acceptance (no live MOT requests)
 
-    private func fixtureClient(retries: Int = 0) -> MOTHTTPClient {
+    private func fixtureClient(retries: Int = 0, registry: TransitProviderRegistry = TransitProviderRegistry()) -> MOTHTTPClient {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MOTHTTPAcceptanceURLProtocol.self]
         return MOTHTTPClient(session: URLSession(configuration: config),
-                             policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: retries))
+                             policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: retries),
+                             runtimeRegistry: registry)
     }
 
     private func fixtureURL(_ path: String) throws -> URL {
@@ -238,6 +239,128 @@ struct MOTHTTPClientTests {
         #expect(MOTHTTPClient.retryAfterSeconds(formatter.string(from: now.addingTimeInterval(-1)), now: now) == 0)
     }
 
+
+    @Test(arguments: ["route-planner-prod", "mot-scheduler-prod"])
+    func testHealthUsesDecodedEmptySuccessAndReportsFailureRecovery(servicePath: String) async throws {
+        let registry = TransitProviderRegistry()
+        let client = fixtureClient(registry: registry)
+        let service: TransitProviderService = servicePath == "route-planner-prod" ? .planner : .scheduler
+        let other: TransitProviderService = service == .planner ? .scheduler : .planner
+        func endpoint(_ name: String) throws -> URL {
+            try fixtureURL("prod/\(servicePath)/api/he/\(name)")
+        }
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth[service] == .unknown)
+        let empty: MOTHTTPRuntimePayload = try await client.get(endpoint("success-empty"))
+        #expect(empty.data == [])
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth[service] == .available)
+
+        let failure: MOTHTTPRuntimePayload = try await client.get(endpoint("service-false"))
+        #expect(!failure.success, "Runtime reporting must preserve the caller's original envelope")
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth[service] == .unavailable(.providerFailure))
+
+        let recovered: MOTHTTPRuntimePayload = try await client.post(
+            endpoint("success-empty"), body: ["fixture": true])
+        #expect(recovered.data == [])
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth[service] == .available)
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth[other] == .unknown)
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.catalog == .unknown)
+        #expect(registry.provider(for: .israelMOT)?.isAvailable == true)
+    }
+
+    @Test(arguments: ["invalid-json", "invalid-data", "success-missing", "success-null", "timeout", "status-503", "status-403"])
+    func testFailureDoesNotBecomeAnAvailableService(path: String) async throws {
+        let registry = TransitProviderRegistry()
+        let client = fixtureClient(registry: registry)
+        let url = try fixtureURL("prod/route-planner-prod/api/he/\(path)")
+        do {
+            let _: MOTHTTPRuntimePayload = try await client.get(url)
+            #expect(path == "success-missing" || path == "success-null",
+                    "Only optional data may preserve a decoded envelope for the caller's own guard")
+        } catch {
+            #expect(path != "success-missing" && path != "success-null")
+        }
+        let reason: TransitServiceFailure
+        switch path {
+        case "timeout": reason = .transport
+        case "status-503", "status-403": reason = .httpResponse
+        default: reason = .invalidPayload
+        }
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .unavailable(reason))
+    }
+
+    @Test
+    func testCancellationAndLocalEncodingOrURLFailureKeepPriorHealth() async throws {
+        let registry = TransitProviderRegistry()
+        let client = fixtureClient(registry: registry)
+        registry.record(.success, for: registry.beginObservation(for: .planner))
+        do {
+            let _: MOTHTTPRuntimePayload = try await client.get(
+                fixtureURL("prod/route-planner-prod/api/he/cancelled"))
+            Issue.record("Expected cancellation")
+        } catch is CancellationError {
+        }
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .available)
+        do {
+            let _: MOTHTTPRuntimePayload = try await client.post(
+                fixtureURL("prod/route-planner-prod/api/he/invalid-json"),
+                body: MOTUnencodableRuntimeBody())
+            Issue.record("Expected local body encoding failure")
+        } catch is EncodingError {
+        }
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .available)
+        do {
+            let _: MOTHTTPRuntimePayload = try await client.get(
+                fixtureURL("prod/route-planner-prod/api/he/bad-url"))
+            Issue.record("Expected local URL failure")
+        } catch let error as URLError {
+            #expect(error.code == .badURL)
+        }
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .available)
+    }
+
+    @Test
+    func testOtherEndpointsDoNotChangeMOTHealth() async throws {
+        let registry = TransitProviderRegistry()
+        let _: MOTHTTPRuntimePayload = try await fixtureClient(registry: registry).get(fixtureURL("success-empty"))
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth == TransitProviderRuntimeHealth())
+    }
+
+    @Test
+    func testRawTransportDoesNotTreatMalformedSuccessBodyAsHealthy() async throws {
+        let registry = TransitProviderRegistry()
+        let client = fixtureClient(registry: registry)
+        let url = try fixtureURL("prod/mot-scheduler-prod/api/he/invalid-json")
+        let (bytes, response) = try await client.execute(request: URLRequest(url: url))
+        #expect(response.statusCode == 200)
+        #expect(String(data: bytes, encoding: .utf8) == "not JSON")
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.scheduler == .unavailable(.invalidPayload))
+    }
+
+    @Test
+    func testOlderResponseAcrossClientsCannotReplaceNewerFailure() async throws {
+        let registry = TransitProviderRegistry()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MOTRuntimeGatedProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let olderClient = MOTHTTPClient(session: session, policy: MOTRequestPolicy(timeoutInterval: 5, maxRetryAttempts: 0), runtimeRegistry: registry)
+        let newerClient = MOTHTTPClient(session: session, policy: MOTRequestPolicy(timeoutInterval: 5, maxRetryAttempts: 0), runtimeRegistry: registry)
+        let id = UUID().uuidString
+        let olderURL = try #require(URL(string: "https://mot-health.invalid/prod/route-planner-prod/api/he/older-\(id)"))
+        let newerURL = try #require(URL(string: "https://mot-health.invalid/prod/route-planner-prod/api/he/newer-\(id)"))
+        let older = Task { try await olderClient.get(olderURL, decodeAs: MOTHTTPRuntimePayload.self) }
+        await MOTRuntimeGatedProtocol.gate.waitForRequest(olderURL)
+        let newer = Task { try await newerClient.get(newerURL, decodeAs: MOTHTTPRuntimePayload.self) }
+        defer { older.cancel(); newer.cancel() }
+        await MOTRuntimeGatedProtocol.gate.waitForRequest(newerURL)
+        MOTRuntimeGatedProtocol.gate.complete(newerURL, body: #"{"success":false,"data":[]}"#)
+        #expect(try await newer.value.success == false)
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .unavailable(.providerFailure))
+        MOTRuntimeGatedProtocol.gate.complete(olderURL, body: #"{"success":true,"data":[]}"#)
+        #expect(try await older.value.data == [])
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .unavailable(.providerFailure))
+    }
+
 }
 
 
@@ -256,25 +379,38 @@ private nonisolated final class MOTHTTPAcceptanceURLProtocol: URLProtocol, @unch
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
-        if url.path == "/timeout" || url.path == "/cancelled" {
-            client?.urlProtocol(self, didFailWithError: URLError(url.path == "/timeout" ? .timedOut : .cancelled))
+        if ["timeout", "cancelled", "bad-url"].contains(url.lastPathComponent) {
+            let code: URLError.Code = url.lastPathComponent == "timeout" ? .timedOut : (url.lastPathComponent == "cancelled" ? .cancelled : .badURL)
+            client?.urlProtocol(self, didFailWithError: URLError(code))
             return
         }
 
         let status: Int
         let body: String
         var headers = ["Content-Type": "application/json"]
-        switch url.path {
-        case "/success":
+        switch url.lastPathComponent {
+        case "success":
             status = 200
             body = #"{"success":true}"#
-        case "/service-false":
+        case "success-empty":
+            status = 200
+            body = #"{"success":true,"data":[]}"#
+        case "success-missing":
+            status = 200
+            body = #"{"success":true}"#
+        case "success-null":
+            status = 200
+            body = #"{"success":true,"data":null}"#
+        case "invalid-data":
+            status = 200
+            body = #"{"success":true,"data":"invalid"}"#
+        case "service-false":
             status = 200
             body = #"{"success":false,"message":"fixture service unavailable"}"#
-        case "/invalid-json":
+        case "invalid-json":
             status = 200
             body = "not JSON"
-        case "/rate-limit":
+        case "rate-limit":
             status = 429
             headers["retry-after"] = "60"
             body = #"{"success":false}"#
@@ -293,4 +429,88 @@ private nonisolated final class MOTHTTPAcceptanceURLProtocol: URLProtocol, @unch
     }
 
     override func stopLoading() {}
+}
+
+
+private nonisolated struct MOTHTTPRuntimePayload: Decodable, Sendable {
+    let success: Bool
+    let data: [Int]?
+}
+
+private nonisolated struct MOTUnencodableRuntimeBody: Encodable, Sendable {
+    func encode(to encoder: Encoder) throws {
+        throw EncodingError.invalidValue("fixture", .init(codingPath: [], debugDescription: "Local fixture cannot encode"))
+    }
+}
+
+/// A separate transport gate keeps ordering deterministic without sleeps, remote requests or shared registry state.
+private nonisolated final class MOTRuntimeGatedProtocol: URLProtocol, @unchecked Sendable {
+    static let gate = MOTRuntimeRequestGate()
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard request.url?.host == "mot-health.invalid" else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        Self.gate.accept(self)
+    }
+    override func stopLoading() {
+        if let url = request.url { Self.gate.remove(url) }
+    }
+
+    func complete(body: String) {
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                             headerFields: ["Content-Type": "application/json"]) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+private nonisolated final class MOTRuntimeRequestGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var requests: [URL: MOTRuntimeGatedProtocol] = [:]
+    private var waiters: [URL: CheckedContinuation<Void, Never>] = [:]
+
+    func accept(_ request: MOTRuntimeGatedProtocol) {
+        guard let url = request.request.url else { return }
+        lock.lock()
+        requests[url] = request
+        let waiter = waiters.removeValue(forKey: url)
+        lock.unlock()
+        waiter?.resume()
+    }
+
+    func waitForRequest(_ url: URL) async {
+        await withCheckedContinuation { continuation in
+            lock.lock()
+            if requests[url] != nil {
+                lock.unlock()
+                continuation.resume()
+            } else {
+                waiters[url] = continuation
+                lock.unlock()
+            }
+        }
+    }
+
+    func complete(_ url: URL, body: String) {
+        lock.lock()
+        let request = requests.removeValue(forKey: url)
+        lock.unlock()
+        request?.complete(body: body)
+    }
+
+    func remove(_ url: URL) {
+        lock.lock()
+        requests.removeValue(forKey: url)
+        lock.unlock()
+    }
 }

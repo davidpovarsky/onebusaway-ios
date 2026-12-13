@@ -13,14 +13,17 @@ public actor MOTHTTPClient {
     private let session: URLSession
     private let policy: MOTRequestPolicy
     private let backoff: MOTBackoff
+    private let runtimeRegistry: TransitProviderRegistry
 
     public init(
         session: URLSession = .shared,
-        policy: MOTRequestPolicy = .standard
+        policy: MOTRequestPolicy = .standard,
+        runtimeRegistry: TransitProviderRegistry = .shared
     ) {
         self.session = session
         self.policy = policy
         self.backoff = MOTBackoff()
+        self.runtimeRegistry = runtimeRegistry
     }
 
     private func profile(for url: URL) -> MOTHeaderProfile {
@@ -42,8 +45,7 @@ public actor MOTHTTPClient {
             timeoutInterval: policy.timeoutInterval
         )
 
-        let (data, _) = try await execute(request: request)
-        return try decode(data: data, as: T.self)
+        return try await decodedResponse(for: request, as: T.self)
     }
 
     /// Performs a POST request with an Encodable body and decodes the response.
@@ -57,12 +59,87 @@ public actor MOTHTTPClient {
             timeoutInterval: policy.timeoutInterval
         )
 
-        let (data, _) = try await execute(request: request)
-        return try decode(data: data, as: T.self)
+        return try await decodedResponse(for: request, as: T.self)
     }
 
-    /// Executes a raw URLRequest, checking status codes and WAF blocks.
+    private func observation(for request: URLRequest) -> TransitServiceObservation? {
+        guard let url = request.url,
+              ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+        let service: TransitProviderService
+        switch profile(for: url) {
+        case .planner: service = .planner
+        case .scheduler: service = .scheduler
+        case .default: return nil
+        }
+        return runtimeRegistry.beginObservation(for: service)
+    }
+
+    private func decodedResponse<T: Decodable>(for request: URLRequest, as type: T.Type) async throws -> T {
+        try Task.checkCancellation()
+        let observation = observation(for: request)
+        do {
+            let (data, _) = try await executeTransport(request: request)
+            let value = try decode(data: data, as: T.self)
+            try Task.checkCancellation()
+            recordEnvelope(data, for: observation)
+            return value
+        } catch {
+            recordFailure(error, for: observation)
+            throw error
+        }
+    }
+
+    private func recordEnvelope(_ data: Data, for observation: TransitServiceObservation?) {
+        guard let observation else { return }
+        let result: TransitServiceResult
+        if let envelope = try? JSONDecoder().decode(RuntimeEnvelope.self, from: data) {
+            if !envelope.success {
+                result = .failure(.providerFailure)
+            } else {
+                result = envelope.hasData ? .success : .failure(.invalidPayload)
+            }
+        } else {
+            result = .failure(.invalidPayload)
+        }
+        runtimeRegistry.record(result, for: observation)
+    }
+
+    private func recordFailure(_ error: Error, for observation: TransitServiceObservation?) {
+        guard let observation, !Task.isCancelled, !(error is CancellationError),
+              (error as? URLError)?.code != .cancelled else { return }
+        // Body encoding occurs before an observation is issued. URL construction
+        // errors are local input failures, not evidence of service health.
+        if let urlError = error as? URLError,
+           urlError.code == .badURL || urlError.code == .unsupportedURL {
+            return
+        }
+        let reason: TransitServiceFailure
+        switch error {
+        case MOTHTTPError.networkFailure: reason = .transport
+        case MOTHTTPError.decodingError, MOTHTTPError.invalidResponse: reason = .invalidPayload
+        case MOTHTTPError.serviceError: reason = .providerFailure
+        default: reason = .httpResponse
+        }
+        runtimeRegistry.record(.failure(reason), for: observation)
+    }
+
+    /// Executes a raw URLRequest, preserving its transport contract. Known MOT
+    /// endpoints still require a valid success/data envelope to report availability.
     public func execute(request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        try Task.checkCancellation()
+        let observation = observation(for: request)
+        do {
+            let result = try await executeTransport(request: request)
+            try Task.checkCancellation()
+            recordEnvelope(result.0, for: observation)
+            return result
+        } catch {
+            recordFailure(error, for: observation)
+            throw error
+        }
+    }
+
+    private func executeTransport(request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         var currentAttempt = 0
         while true {
             try Task.checkCancellation()
@@ -124,12 +201,34 @@ public actor MOTHTTPClient {
                 if Task.isCancelled || (error as? URLError)?.code == .cancelled {
                     throw CancellationError()
                 }
+                if let urlError = error as? URLError,
+                   urlError.code == .badURL || urlError.code == .unsupportedURL {
+                    throw urlError
+                }
                 if currentAttempt <= policy.maxRetryAttempts {
                     let delay = backoff.delay(forAttempt: currentAttempt)
                     try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                     continue
                 }
                 throw MOTHTTPError.networkFailure(message: error.localizedDescription)
+            }
+        }
+    }
+
+    private nonisolated struct RuntimeEnvelope: Decodable {
+        let success: Bool
+        let hasData: Bool
+
+        private enum CodingKeys: String, CodingKey { case success, data }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            success = try container.decode(Bool.self, forKey: .success)
+            if container.contains(.data) {
+                let isNull = try container.decodeNil(forKey: .data)
+                hasData = !isNull
+            } else {
+                hasData = false
             }
         }
     }

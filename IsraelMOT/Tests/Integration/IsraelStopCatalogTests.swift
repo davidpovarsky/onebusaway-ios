@@ -290,9 +290,15 @@ struct IsraelStopCatalogTests {
     func testExplicitMissingCatalogDoesNotFallBackToBundledData() {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("missing-catalog-\(UUID().uuidString).sqlite")
-        let repo = IsraelStopCatalogRepository(databaseURL: url)
+        let registry = TransitProviderRegistry()
+        let repo = IsraelStopCatalogRepository(databaseURL: url, runtimeRegistry: registry)
         #expect(!repo.isAvailable)
+        #expect(repo.countReadState == .unknown)
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.catalog == .unknown)
         #expect(repo.totalStopCount() == nil)
+        #expect(repo.countReadState == .unavailable)
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.catalog == .unavailable(.catalogRead))
+        #expect(registry.provider(for: .israelMOT)?.isAvailable == true)
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
@@ -317,6 +323,7 @@ struct IsraelStopCatalogTests {
 
     @Test(arguments: [0, 2])
     func testValidCatalogCountIsReadFromTheInstalledDatabase(count: Int) throws {
+        let registry = TransitProviderRegistry()
         let rows = (0..<count).map { index in
             "INSERT INTO stops (stop_id, stop_code, name_he, lat, lon) VALUES (\(index), \(index), 'fixture', 31.78, 35.21);"
         }.joined(separator: "\n")
@@ -329,14 +336,36 @@ struct IsraelStopCatalogTests {
             );
             CREATE VIRTUAL TABLE stops_rtree USING rtree(id, min_lat, max_lat, min_lon, max_lon);
             \(rows)
-            """) { repo in
+            """, runtimeRegistry: registry) { repo in
             #expect(repo.isAvailable)
+            #expect(repo.countReadState == .unknown)
+            #expect(registry.provider(for: .israelMOT)?.runtimeHealth.catalog == .unknown)
             #expect(repo.totalStopCount() == count)
+            #expect(repo.countReadState == .available(count))
+            #expect(registry.provider(for: .israelMOT)?.runtimeHealth.catalog == .available)
+            #expect(registry.provider(for: .israelMOT)?.runtimeHealth.planner == .unknown)
         }
+    }
+
+    @Test
+    func testCancelledCatalogReadDoesNotReportMissingDataAsFailureOrZero() async {
+        let registry = TransitProviderRegistry()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cancelled-catalog-\(UUID().uuidString).sqlite")
+        let repo = IsraelStopCatalogRepository(databaseURL: url, runtimeRegistry: registry)
+        let read = Task {
+            withUnsafeCurrentTask { task in
+                if let task { task.cancel() }
+            }
+            return repo.totalStopCount()
+        }
+        #expect(await read.value == nil)
+        #expect(repo.countReadState == .unknown)
+        #expect(registry.provider(for: .israelMOT)?.runtimeHealth.catalog == .unknown)
     }
 
     private func withCatalog(
         sql: String,
+        runtimeRegistry: TransitProviderRegistry? = nil,
         _ body: (IsraelStopCatalogRepository) throws -> Void
     ) throws {
         let url = FileManager.default.temporaryDirectory
@@ -349,7 +378,7 @@ struct IsraelStopCatalogTests {
             try #require(openResult == SQLITE_OK)
             try #require(sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK)
         }
-        try body(IsraelStopCatalogRepository(databaseURL: url))
+        try body(IsraelStopCatalogRepository(databaseURL: url, runtimeRegistry: runtimeRegistry))
     }
 
 }

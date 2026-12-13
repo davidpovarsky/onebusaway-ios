@@ -11,16 +11,27 @@ import SQLite3
 
 private final class MOTBundleToken: NSObject {}
 
+/// No count has been read, an actual count (including zero), or a failed read.
+nonisolated public enum IsraelStopCatalogReadState: Equatable, Sendable {
+    case unknown
+    case available(Int)
+    case unavailable
+}
+
 /// Repository managing the bundled nationwide SQLite station catalog with R-Tree spatial indexing.
 /// Provides sub-5ms viewport bounding-box queries, ensuring 0 network requests during map pan/zoom.
 nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable {
-    nonisolated public static let shared = IsraelStopCatalogRepository()
+    nonisolated public static let shared = IsraelStopCatalogRepository(runtimeRegistry: .shared)
 
     private let lock = NSLock()
     private var db: OpaquePointer?
     public let databaseURL: URL?
+    private let runtimeRegistry: TransitProviderRegistry?
+    private var lastCountRead: IsraelStopCatalogReadState = .unknown
 
-    public init(databaseURL: URL? = nil) {
+    /// Fixture/custom catalogs do not publish into the application registry unless explicitly injected.
+    public init(databaseURL: URL? = nil, runtimeRegistry: TransitProviderRegistry? = nil) {
+        self.runtimeRegistry = runtimeRegistry
         let resolvedURL: URL? = {
             // An explicit catalog URL is authoritative. A missing custom file
             // must not silently select the bundled catalog instead.
@@ -101,6 +112,12 @@ nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable 
         lock.lock()
         defer { lock.unlock() }
         return db != nil
+    }
+
+    public var countReadState: IsraelStopCatalogReadState {
+        lock.lock()
+        defer { lock.unlock() }
+        return lastCountRead
     }
 
     // MARK: - Spatial Viewport Queries
@@ -441,8 +458,20 @@ nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable 
 
     /// Nil means the catalog could not be read; zero is a successful empty count.
     public func totalStopCount() -> Int? {
+        guard !Task.isCancelled else { return nil }
+        let observation = runtimeRegistry?.beginObservation(for: .catalog)
+        var count: Int?
         lock.lock()
-        defer { lock.unlock() }
+        defer {
+            let cancelled = Task.isCancelled
+            if !cancelled {
+                lastCountRead = count.map(IsraelStopCatalogReadState.available) ?? .unavailable
+            }
+            lock.unlock()
+            if !cancelled, let observation {
+                runtimeRegistry?.record(count == nil ? .failure(.catalogRead) : .success, for: observation)
+            }
+        }
         guard let db = db else { return nil }
 
         let sql = "SELECT COUNT(*) FROM stops;"
@@ -453,7 +482,8 @@ nonisolated public final class IsraelStopCatalogRepository: @unchecked Sendable 
         defer { sqlite3_finalize(stmt) }
 
         guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
-        return Int(sqlite3_column_int64(stmt, 0))
+        count = Int(sqlite3_column_int64(stmt, 0))
+        return count
     }
 
     // MARK: - Internal Parsing

@@ -2515,3 +2515,18 @@
 "mot_fare.product.single" = "נסיעה בודדת";
 "mot_fare.product.daily" = "חופשי יומי";
 "mot_fare.product.monthly" = "חופשי חודשי";
+
+/* Observed provider runtime and service alert data availability. */
+"israel.runtime.planner" = "תכנון מסלולים וחיפוש";
+"israel.runtime.scheduler" = "תחנות, לוחות זמנים והגעות";
+"israel.runtime.title" = "תוצאות השירות האחרונות";
+"israel.runtime.footer" = "התוצאות מתקבלות מהבקשות האחרונות ביישום ומקריאת מאגר התחנות המקומי. בקשה שנכשלה אינה משנה את הספק שנבחר; אפשר לנסות שוב.";
+"israel.runtime.unknown" = "טרם נבדק";
+"israel.runtime.available" = "הפעולה האחרונה הצליחה";
+"israel.runtime.connection_failed" = "החיבור האחרון נכשל.";
+"israel.runtime.request_failed" = "הבקשה האחרונה נכשלה.";
+"israel.runtime.invalid_payload" = "לא ניתן לקרוא את התשובה.";
+"israel.runtime.provider_failed" = "השירות דיווח על שגיאה.";
+"israel.catalog.retry" = "קריאת המאגר מחדש";
+"mot_alerts.unavailable" = "מידע על הודעות שירות אינו זמין.";
+"mot_alerts.partial" = "חלק מהמידע על הודעות השירות אינו זמין.";
