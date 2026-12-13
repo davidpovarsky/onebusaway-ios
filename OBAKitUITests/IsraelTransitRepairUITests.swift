@@ -457,6 +457,14 @@ final class IsraelTransitRepairUITests: XCTestCase {
     // MARK: - Deterministic Route/Stop Acceptance Helpers
 
     private func activateFixtureSearch(_ search: XCUIElement) throws -> XCUIElement {
+        let isHittable = search.isHittable
+        if !isHittable {
+            let attachment = XCTAttachment(string: app.debugDescription)
+            attachment.name = "Fixture_Search_Entry_NotHittable_AX"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertTrue(isHittable, "The fixture search entry must be tappable before opening search")
         search.tap()
         return try XCTUnwrap([
             app.textFields["oba.search_field"], app.searchFields["oba.search_field"]
@@ -574,11 +582,24 @@ final class IsraelTransitRepairUITests: XCTestCase {
             stopTarget = stop
         } else {
             XCTAssertTrue(routeStops.waitForExistence(timeout: 10), "The fixture route stop list must load")
-            XCTAssertTrue(routeStops.isHittable, "The route stop list must be the active interaction surface")
+            // Scope the tap to the unique list, then verify the actionable cell below.
+            XCTAssertEqual(app.collectionViews.matching(identifier: "oba.route_stops_list").count, 1,
+                           "Exactly one fixture route stop list must be present")
             stopTarget = routeStops.cells.containing(.staticText, identifier: "מוצא בדיקה").firstMatch
         }
         XCTAssertTrue(stopTarget.waitForExistence(timeout: 10))
-        XCTAssertTrue(stopTarget.isHittable, "The exact fixture stop must be tappable in the active route surface")
+        if !useMapPanel {
+            XCTAssertEqual(routeStops.cells.containing(.staticText, identifier: "מוצא בדיקה").count, 1,
+                           "The fixture origin must identify exactly one cell in the route stop list")
+        }
+        let stopIsHittable = stopTarget.isHittable
+        if !stopIsHittable {
+            let attachment = XCTAttachment(string: app.debugDescription)
+            attachment.name = "Fixture_Stop_Target_NotHittable_AX"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertTrue(stopIsHittable, "The exact fixture stop must be tappable in the active route surface")
         stopTarget.tap()
 
         let navigationMore = app.navigationBars.buttons["עוד"].firstMatch
@@ -688,6 +709,9 @@ final class IsraelTransitRepairUITests: XCTestCase {
         app.launchEnvironment["ISRAEL_MAP_TEST_LON"] = "\(location.coordinate.longitude)"
         if useRouteFixture {
             app.launchEnvironment["ISRAEL_UI_ROUTE_FIXTURE"] = "1"
+            // These fixtures exercise transit flows, not TipKit onboarding.
+            // Pass Apple's documented override to the app as two argv tokens.
+            app.launchArguments += ["-com.apple.TipKit.HideAllTips", "1"]
         }
 
         addUIInterruptionMonitor(withDescription: "Location Permission") { alert in
