@@ -382,8 +382,9 @@ final class IsraelTransitRepairUITests: XCTestCase {
                       "The standard wheelchair summary must remain available")
 
         try openPlannerOptions()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "יציאה כעת"))
-            .firstMatch.waitForExistence(timeout: 5))
+        let leaveNow = timeOption("יציאה כעת")
+        XCTAssertTrue(leaveNow.waitForExistence(timeout: 5))
+        XCTAssertTrue(leaveNow.isHittable, "The standard departure option must remain reachable")
         XCTAssertTrue(app.descendants(matching: .any)["מסלולים נגישים לכיסאות גלגלים"].firstMatch.exists)
         XCTAssertFalse(app.staticTexts["אופטימיזציית מסלול"].exists)
         XCTAssertFalse(app.staticTexts["מרחק הליכה"].exists)
@@ -395,8 +396,9 @@ final class IsraelTransitRepairUITests: XCTestCase {
             _ = try revealOption(option("transport." + transport))
         }
 
-        let arriveBy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "הגעה עד")).firstMatch
+        let arriveBy = timeOption("הגעה עד")
         try revealOption(arriveBy, towardTop: true).tap()
+        XCTAssertTrue(arriveBy.isSelected, "Tapping the standard time row must select Arrive By")
         XCTAssertTrue(app.descendants(matching: .any)["בחר תאריך יציאה"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["בחר שעת יציאה"].firstMatch.exists)
         app.buttons["otp.advanced_options.save"].tap()
@@ -475,7 +477,17 @@ final class IsraelTransitRepairUITests: XCTestCase {
             app.buttons["oba.search_pill"], app.searchFields["oba.search_field"],
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
         ].first(where: { $0.waitForExistence(timeout: 3) }))
-        search.tap()
+        if useMapPanel {
+            // The failed run exposed this visible pill but XCTest computed a hit
+            // point of {-1, -1}. Tap its verified on-screen center, as a user would;
+            // the exact search-field assertion below still proves the transition.
+            XCTAssertTrue(search.isEnabled, "The fixture search entry must be enabled")
+            XCTAssertFalse(search.frame.isEmpty)
+            XCTAssertTrue(app.frame.contains(search.frame), "The search pill must be fully on screen")
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        } else {
+            search.tap()
+        }
         let field = try XCTUnwrap([
             app.textFields["oba.search_field"], app.searchFields["oba.search_field"],
             app.searchFields.firstMatch
@@ -516,6 +528,15 @@ final class IsraelTransitRepairUITests: XCTestCase {
             .waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["otp.advanced_options.save"].exists)
         XCTAssertTrue(app.buttons["otp.advanced_options.cancel"].exists)
+    }
+
+    private func timeOption(_ title: String) -> XCUIElement {
+        let sheet = app.descendants(matching: .any)["otp.advanced_options"].firstMatch
+        // OTPKit's existing OptionRowView is an accessible HStack with a tap
+        // gesture, reported as Other with "title: description", not as a Button.
+        return sheet.otherElements.matching(
+            NSPredicate(format: "label BEGINSWITH %@", title + ":")
+        ).firstMatch
     }
 
     private func option(_ suffix: String) -> XCUIElement {
