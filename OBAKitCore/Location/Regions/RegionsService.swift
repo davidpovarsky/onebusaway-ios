@@ -117,8 +117,14 @@ public class RegionsService: NSObject, LocationServiceDelegate {
             let match = self.regions.first(where: { $0.name == fixedName })
                 ?? self.regions.first(where: { fixedRegionOBABaseURL != nil && $0.OBABaseURL == fixedRegionOBABaseURL })
             if let match {
-                let isIsraelFork = fixedName == "Israel" && pinnedBundledRegionIdentifiers.contains(match.regionIdentifier)
-                let needsIsraelRepair = isIsraelFork && !userDefaults.bool(forKey: "OBAIsraelInitialRegionRepairV1")
+                let isIsraelFork = IsraelInitialRegionRepairPolicy.applies(
+                    fixedName: fixedName,
+                    matchedRegionIdentifier: match.regionIdentifier,
+                    pinnedBundledRegionIdentifiers: pinnedBundledRegionIdentifiers
+                )
+                let needsIsraelRepair = isIsraelFork && !userDefaults.bool(
+                    forKey: IsraelInitialRegionRepairPolicy.completionDefaultsKey
+                )
                 if currentRegion == nil || needsIsraelRepair {
                     currentRegion = match
                     if !isIsraelFork {
@@ -126,7 +132,7 @@ public class RegionsService: NSObject, LocationServiceDelegate {
                     }
                 }
                 if isIsraelFork {
-                    userDefaults.set(true, forKey: "OBAIsraelInitialRegionRepairV1")
+                    userDefaults.set(true, forKey: IsraelInitialRegionRepairPolicy.completionDefaultsKey)
                 }
             } else {
                 Logger.error("Fixed region '\(fixedName)' not found in bundled or stored regions")
