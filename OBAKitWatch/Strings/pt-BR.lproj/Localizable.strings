@@ -4,9 +4,6 @@
 /* Progress text */
 "arrivals.loading" = "Carregando partidas…";
 
-/* Arrivals cannot load without a region */
-"arrivals.no_service" = "Nenhuma região de transporte selecionada.";
-
 /* VoiceOver: route, headsign, time until departure */
 "arrivals.row.a11y_fmt" = "%1$@ para %2$@, %3$@";
 
@@ -22,16 +19,13 @@
 /* Progress text */
 "nearby.locating" = "Encontrando sua localização…";
 
-/* Shown when a location fix fails or times out */
-"nearby.location_failed" = "Não foi possível encontrar sua localização. Tente novamente.";
-
 /* Shown when location is denied or restricted */
 "nearby.location_denied" = "O acesso à localização está desativado. As paradas próximas precisam da sua localização.";
 
 /* The fix is outside every supported region */
 "nearby.no_region" = "Nenhuma região de transporte aqui.";
 
-/* Screen title before a transit region is known */
+/* Nearby screen title */
 "nearby.title" = "Por perto";
 
 /* Progress text while nearby stops' departures load */
@@ -48,3 +42,27 @@
 
 /* Button: show the same route heading the other way */
 "route.switch_direction" = "Trocar sentido";
+
+/* Section title for ungrouped bookmarks */
+"bookmarks.title" = "Favoritos";
+
+/* Bookmarks tab bar item title */
+"bookmarks.tab" = "Favoritos";
+
+/* Nearby tab bar item title */
+"nearby.tab" = "Por perto";
+
+/* Empty state message when no bookmarks have been saved */
+"bookmarks.empty" = "Nenhum favorito ainda. Adicione favoritos no seu iPhone para vê-los aqui.";
+
+/* Loading indicator text while bookmarks load */
+"bookmarks.loading" = "Carregando favoritos…";
+
+/* Warning shown when nearby departures could not be refreshed and may be out of date */
+"nearby.stale" = "Estes dados podem estar desatualizados.";
+
+/* %@ is the time the departure was saved, e.g. 8:42 AM */
+"bookmarks.offline_saved_fmt" = "Offline, salvo às %@";
+
+/* The saved departures have left; the time is from the saved timetable */
+"bookmarks.offline_timetable" = "Offline, horários programados";

@@ -25,6 +25,8 @@ protocol StopViewModelEnvironment: AnyObject {
     var pushService: PushService? { get }
     /// Needed to construct `SurveyOrchestrator` and `ExternalSurveyLauncher`.
     var surveyService: SurveyService { get }
+    /// Where bookmarked stops' departures are saved for offline use, or `nil` for none.
+    var savedArrivals: SavedArrivalsStore? { get }
 
     // MARK: - Alarm data (individual operations, not the full UserDataStore)
 
@@ -98,6 +100,8 @@ protocol StopViewModelEnvironment: AnyObject {
     var currentRegion: Region? { get }
     var currentRegionName: String? { get }
     var isCellularDataRestricted: Bool { get }
+    /// Where `AlarmRemover` says an alarm is gone, so the page drops its bell.
+    var notificationCenter: NotificationCenter { get }
 }
 
 // MARK: - Application conformance
@@ -157,6 +161,7 @@ final class PreviewStopViewModelEnvironment: StopViewModelEnvironment {
     let apiService: RESTAPIService? = nil
     let obacoService: ObacoAPIService? = nil
     let pushService: PushService? = nil
+    let savedArrivals: SavedArrivalsStore? = nil
 
     lazy var surveyService = SurveyService(
         apiService: nil,
@@ -210,5 +215,6 @@ final class PreviewStopViewModelEnvironment: StopViewModelEnvironment {
     var currentRegion: Region? { nil }
     var currentRegionName: String? { nil }
     var isCellularDataRestricted: Bool { false }
+    var notificationCenter: NotificationCenter { .default }
 }
 #endif

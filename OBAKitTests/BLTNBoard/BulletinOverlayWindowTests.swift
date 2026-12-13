@@ -9,6 +9,7 @@
 
 import Foundation
 import Testing
+import UIKit
 @testable import OBAKit
 
 /// Regression tests for the `BulletinOverlayWindow` handler-management fix from
@@ -41,9 +42,10 @@ final class BulletinOverlayWindowTests {
         overlay.restoreDismissalHandler()
     }
 
-    /// Item 2 from issue #1170: on a reused page item (like
-    /// `ReachabilityBulletin.connectivityPage`, re-shown on every connectivity
-    /// flap), each presentation must leave the item exactly as it found it.
+    /// Item 2 from issue #1170: on a reused page item (one a bulletin class
+    /// shows again and again), each presentation must leave the item exactly
+    /// as it found it. No production bulletin reuses an item today, so this
+    /// guards the contract rather than a live call site.
     ///
     /// Pre-fix, the post-dismissal assertion fails on the very first pass — the
     /// item is left holding wrapper 1 — and every later pass buries it one level
@@ -126,5 +128,22 @@ final class BulletinOverlayWindowTests {
         // Restored to the caller's handler, so a direct call reaches it.
         page.dismissalHandler?(page)
         #expect(callCount == 6)
+    }
+
+    /// A scene that disconnects with a bulletin up never fires the dismissal
+    /// handler. The overlay tears down anyway, so the next presentation finds
+    /// it free. A plain object stands in for the `UIWindowScene`.
+    @Test func `A disconnected scene tears the overlay down`() {
+        let page = BLTNPageItem(title: "Test")
+        let scene = NSObject()
+        overlay.swapDismissalHandler(on: page)
+        overlay.observeDisconnect(of: scene)
+
+        // Another scene disconnecting leaves this presentation alone.
+        NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: NSObject())
+        #expect(page.dismissalHandler != nil)
+
+        NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: scene)
+        #expect(page.dismissalHandler == nil)
     }
 }

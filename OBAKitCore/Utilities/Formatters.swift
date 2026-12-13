@@ -19,7 +19,7 @@ public extension Notification.Name {
 public class Formatters: NSObject {
     private let locale: Locale
     private let themeColors: ThemeColors
-    private let calendar: Calendar
+    private var calendar: Calendar
 
     /// Zone used for clock times (arrivals, trip times, transfer banners).
     ///
@@ -45,6 +45,50 @@ public class Formatters: NSObject {
         self.themeColors = themeColors
     }
 
+    // MARK: - Bidirectional Text Helpers
+
+    /// Returns `true` when `locale` uses a right-to-left character direction (such as Arabic or Hebrew).
+    public static func isRightToLeft(locale: Locale) -> Bool {
+        locale.language.characterDirection == .rightToLeft
+    }
+
+    /// Whether this formatter's `locale` uses a right-to-left character direction.
+    public var isRightToLeft: Bool {
+        Self.isRightToLeft(locale: locale)
+    }
+
+    /// Wraps an embedded token in Unicode First Strong Isolate markers (`FSI` ... `PDI`)
+    /// when `locale` is right-to-left so mixed LTR/RTL runs (timezone badges, route codes)
+    /// do not reorder surrounding punctuation under the Unicode Bidirectional Algorithm.
+    public static func isolateBidirectionalSegment(_ text: String, locale: Locale) -> String {
+        guard isRightToLeft(locale: locale), !text.isEmpty else { return text }
+        if text.hasPrefix("\u{2068}") && text.hasSuffix("\u{2069}") {
+            return text
+        }
+        return "\u{2068}\(text)\u{2069}"
+    }
+
+    /// Wraps a formatted string in Unicode Right-to-Left Isolate markers (`RLI` ... `PDI`)
+    /// when `locale` is right-to-left so leading signs, shaped digits, and units stay anchored.
+    public static func isolateRTLString(_ text: String, locale: Locale) -> String {
+        guard isRightToLeft(locale: locale), !text.isEmpty else { return text }
+        if text.hasPrefix("\u{2067}") && text.hasSuffix("\u{2069}") {
+            return text
+        }
+        return "\u{2067}\(text)\u{2069}"
+    }
+
+    /// Applies RTL isolation using this formatter's locale.
+    public func isolateRTLString(_ text: String) -> String {
+        Self.isolateRTLString(text, locale: locale)
+    }
+
+    /// Passes `locale` to `String(format:)` only for RTL locales so Arabic numerals shape
+    /// while LTR `%d` counts keep ungrouped digits (e.g. `Arrived 12345 min ago`).
+    private static func formattingLocale(for locale: Locale) -> Locale? {
+        isRightToLeft(locale: locale) ? locale : nil
+    }
+
     // MARK: - Distance Formatting
 
     /// Formats distances into human-readable strings that conform to the user's locale.
@@ -54,19 +98,36 @@ public class Formatters: NSObject {
         return formatter
     }()
 
+    /// Spells the unit out ("3.4 miles", never "3.4 mi") for VoiceOver, which
+    /// reads an abbreviation letter by letter, or not at all. The nearby list
+    /// and the rental sheets share it. `distanceFormatter` is for the screen.
+    @MainActor public static let spokenDistanceFormatter: MKDistanceFormatter = {
+        let formatter = MKDistanceFormatter()
+        formatter.unitStyle = .full
+        return formatter
+    }()
+
     // MARK: - Formatted Times
 
-    /// Returns a representation of `date` that varies depending on whether `date` happens to be from today or another day.
+    /// Returns a representation of `date` that varies depending on whether `date` happens to be from today or another day
+    /// in ``timeZone``.
     ///
     /// For instance, if `date` is from today, the `String` returned will simply be the time. If `date` is from any other day, then
     /// the `String` returned will look something like "Formatted short date, 9:41".
-    /// - Parameter date: The date from which the return value will be created.
-    public func contextualDateTimeString(_ date: Date) -> String {
-        if calendar.isDateInToday(date) {
-            return formattedClockTime(date)
+    /// - Parameters:
+    ///   - date: The date from which the return value will be created.
+    ///   - now: Reference date for the today check. Defaults to the current date.
+    ///   - deviceTimeZone: Time zone of the rider's device for schedule badge comparisons. Defaults to `.current`.
+    public func contextualDateTimeString(
+        _ date: Date,
+        now: Date = Date(),
+        deviceTimeZone: TimeZone = .current
+    ) -> String {
+        if calendar.isDate(date, inSameDayAs: now) {
+            return formattedClockTime(date, deviceTimeZone: deviceTimeZone)
         }
         else {
-            return appendingScheduleBadge(to: shortDateTimeFormatter.string(from: date), at: date)
+            return appendingScheduleBadge(to: shortDateTimeFormatter.string(from: date), at: date, deviceTimeZone: deviceTimeZone)
         }
     }
 
@@ -78,20 +139,25 @@ public class Formatters: NSObject {
 
     public func appendingScheduleBadge(to clock: String, at date: Date, deviceTimeZone: TimeZone = .current) -> String {
         guard let badge = timeZone.scheduleBadge(at: date, versus: deviceTimeZone) else {
-            return clock
+            return Self.isolateRTLString(clock, locale: locale)
         }
-        return String(
+        let isolatedClock = Self.isolateBidirectionalSegment(clock, locale: locale)
+        let isolatedBadge = Self.isolateBidirectionalSegment(badge, locale: locale)
+        let formatted = String(
             format: OBALoc(
                 "timezone.clock_with_badge_fmt",
                 value: "%1$@ (%2$@)",
                 comment: "Clock time with a timezone badge, e.g. 4:00 PM (PST). First argument is the clock. Second is the badge."
             ),
-            clock,
-            badge
+            locale: Self.formattingLocale(for: locale),
+            isolatedClock,
+            isolatedBadge
         )
+        return Self.isolateRTLString(formatted, locale: locale)
     }
 
     private func applyTimeZoneToFormatters() {
+        calendar.timeZone = timeZone
         timeFormatter.timeZone = timeZone
         shortDateTimeFormatter.timeZone = timeZone
         dateIntervalFormatter.timeZone = timeZone
@@ -116,9 +182,9 @@ public class Formatters: NSObject {
     /// because there a region-zone time is indistinguishable from a local one.
     ///
     /// Using this directly is right for a run of times that share one context and
-    /// establish the zone between them: the stop lists in `TripStopListItem`,
-    /// `TripStopListView` and `DestinationStopPickerController` are all times along
-    /// a single trip, where a badge on every row would be noise. Audited for #1438.
+    /// establish the zone between them: the stop lists in `TripStopListView` and
+    /// `DestinationStopPickerController` are all times along a single trip, where a
+    /// badge on every row would be noise. Audited for #1438.
     public lazy var timeFormatter: DateFormatter = {
         let timeFormatter = DateFormatter()
         timeFormatter.dateStyle = .none
@@ -133,6 +199,7 @@ public class Formatters: NSObject {
         let formatter = DateIntervalFormatter()
         formatter.dateStyle = .short
         formatter.timeStyle = .short
+        formatter.locale = locale
         formatter.timeZone = timeZone
         return formatter
     }()
@@ -144,26 +211,6 @@ public class Formatters: NSObject {
     public func formattedDateRange(from: Date, to: Date) -> String {
         return dateIntervalFormatter.string(from: from, to: to)
     }
-
-    /// Creates formatted strings for time intervals.
-    /// - Note: If you need strings for accessibility, use `accessibilityPositionalTimeFormatter`
-    /// instead as `"15m"` is misinterpreted by VoiceOver as `"15 meters"`.
-    public lazy var positionalTimeFormatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.calendar = locale.calendar
-        formatter.allowedUnits = [.hour, .minute]
-        formatter.unitsStyle = .abbreviated
-        return formatter
-    }()
-
-    /// Creates VoiceOver-friendly strings for time intervals.
-    public lazy var accessibilityPositionalTimeFormatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.calendar = locale.calendar
-        formatter.allowedUnits = [.hour, .minute]
-        formatter.unitsStyle = .full
-        return formatter
-    }()
 
     // MARK: - ArrivalDeparture
     // MARK: Full attributed explanation
@@ -241,7 +288,9 @@ public class Formatters: NSObject {
     public func accessibilityValueForArrivalDeparture(arrivalDepartureDate: Date, arrivalDepartureMinutes: Int, arrivalDepartureStatus: ArrivalDepartureStatus, temporalState: TemporalState, scheduleStatus: ScheduleStatus) -> String {
         let arrDepTime = formattedClockTime(arrivalDepartureDate)
 
-        let apply: (String) -> String = { String(format: $0, abs(arrivalDepartureMinutes), arrDepTime) }
+        let apply: (String) -> String = {
+            Self.isolateRTLString(String(format: $0, locale: Self.formattingLocale(for: self.locale), abs(arrivalDepartureMinutes), arrDepTime), locale: self.locale)
+        }
 
         let scheduleStatusString: String
         switch (arrivalDepartureStatus,
@@ -296,10 +345,16 @@ public class Formatters: NSObject {
     /// Creates a string that explains when the `ArrivalDeparture` arrives or departs.
     /// For example, it might generate a string that says "Arrived 3 min ago", "Departing now", or "Departs in 8 min".
     ///
-    /// - Parameter arrivalDeparture: The ArrivalDeparture object representing the string
+    /// - Parameters:
+    ///   - arrivalDeparture: The ArrivalDeparture object representing the string.
+    ///   - now: The reference date to compute minutes and temporal state against. Defaults to `Date()`.
     /// - Returns: A localized string explaining the arrival/departure status.
-    public func explanation(from arrivalDeparture: ArrivalDeparture) -> String {
-        return explanationForArrivalDeparture(tempuraState: arrivalDeparture.temporalState, arrivalDepartureStatus: arrivalDeparture.arrivalDepartureStatus, arrivalDepartureMinutes: arrivalDeparture.arrivalDepartureMinutes)
+    public func explanation(from arrivalDeparture: ArrivalDeparture, now: Date = Date()) -> String {
+        return explanationForArrivalDeparture(
+            tempuraState: arrivalDeparture.temporalState(at: now),
+            arrivalDepartureStatus: arrivalDeparture.arrivalDepartureStatus,
+            arrivalDepartureMinutes: arrivalDeparture.arrivalDepartureMinutes(from: now)
+        )
     }
 
     /// Creates a string that explains when the `ArrivalDeparture` arrives or departs.
@@ -307,7 +362,9 @@ public class Formatters: NSObject {
     ///
     /// - Returns: A localized string explaining the arrival/departure status.
     public func explanationForArrivalDeparture(tempuraState: TemporalState, arrivalDepartureStatus: ArrivalDepartureStatus, arrivalDepartureMinutes: Int) -> String {
-        let apply: (String) -> String = { String(format: $0, abs(arrivalDepartureMinutes)) }
+        let apply: (String) -> String = {
+            Self.isolateRTLString(String(format: $0, locale: Self.formattingLocale(for: self.locale), abs(arrivalDepartureMinutes)), locale: self.locale)
+        }
 
         switch (tempuraState, arrivalDepartureStatus) {
         case (.past, .arriving):
@@ -364,10 +421,10 @@ public class Formatters: NSObject {
     /// "on time" when no vehicle has reported at all. Mirrors the gate
     /// `TripActivityPresenter.deviationLabel(for:now:)` applies for Live
     /// Activity content states.
-    public func deviationLabel(for arrivalDeparture: ArrivalDeparture) -> String {
+    public func deviationLabel(for arrivalDeparture: ArrivalDeparture, now: Date = Date()) -> String {
         deviationLabel(
             scheduleStatus: arrivalDeparture.scheduleStatus,
-            temporalState: arrivalDeparture.temporalState,
+            temporalState: arrivalDeparture.temporalState(at: now),
             arrivalDepartureStatus: arrivalDeparture.arrivalDepartureStatus,
             scheduleDeviation: arrivalDeparture.deviationFromScheduleInMinutes)
     }
@@ -412,11 +469,11 @@ public class Formatters: NSObject {
     private func explanationOfDeviationForPastArrival(minutes: Int) -> String {
         if minutes > 0 {
             let str = OBALoc("formatters.deviation.arrival_past_late_fmt", value: "arrived %d min late", comment: "Format string for describing a late arrival schedule deviation. e.g. Arrived 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, minutes)
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), minutes), locale: locale)
         }
         else if minutes < 0 {
             let str = OBALoc("formatters.deviation.arrival_past_early_fmt", value: "arrived %d min early", comment: "Format string for describing an early arrival schedule deviation. e.g. Arrived 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, abs(minutes))
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), abs(minutes)), locale: locale)
         }
         else {
             return OBALoc("formatters.deviation.arrival_past_on_time", value: "arrived on time", comment: "Describes an on-time arrival. e.g. arrived on time.")
@@ -426,11 +483,11 @@ public class Formatters: NSObject {
     private func explanationOfDeviationForPastDeparture(minutes: Int) -> String {
         if minutes > 0 {
             let str = OBALoc("formatters.deviation.departure_past_late_fmt", value: "departed %d min late", comment: "Format string for describing a late departure schedule deviation. e.g. Departed 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, minutes)
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), minutes), locale: locale)
         }
         else if minutes < 0 {
             let str = OBALoc("formatters.deviation.departure_past_early_fmt", value: "departed %d min early", comment: "Format string for describing an early departure schedule deviation. e.g. Departed 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, abs(minutes))
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), abs(minutes)), locale: locale)
         }
         else {
             return OBALoc("formatters.deviation.departure_past_on_time", value: "departed on time", comment: "Describes an on-time departure. e.g. departed on time.")
@@ -440,11 +497,11 @@ public class Formatters: NSObject {
     private func explanationOfDeviationForFutureArrival(minutes: Int) -> String {
         if minutes > 0 {
             let str = OBALoc("formatters.deviation.arrival_future_late_fmt", value: "arrives %d min late", comment: "Format string for describing a late future arrival schedule deviation. e.g. arrives 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, minutes)
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), minutes), locale: locale)
         }
         else if minutes < 0 {
             let str = OBALoc("formatters.deviation.arrival_future_early_fmt", value: "arrives %d min early", comment: "Format string for describing an early future arrival schedule deviation. e.g. arrives 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, abs(minutes))
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), abs(minutes)), locale: locale)
         }
         else {
             return OBALoc("formatters.deviation.arrival_future_on_time", value: "arrives on time", comment: "Describes an on-time arrival. e.g. arrives on time.")
@@ -454,11 +511,11 @@ public class Formatters: NSObject {
     private func explanationOfDeviationForFutureDeparture(minutes: Int) -> String {
         if minutes > 0 {
             let str = OBALoc("formatters.deviation.departure_future_late_fmt", value: "departs %d min late", comment: "Format string for describing a late future departure schedule deviation. e.g. departs 3 min late. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, minutes)
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), minutes), locale: locale)
         }
         else if minutes < 0 {
             let str = OBALoc("formatters.deviation.departure_future_early_fmt", value: "departs %d min early", comment: "Format string for describing an early future departure schedule deviation. e.g. departs 3 min early. Note that the abbrevation for 'minutes' should make sense for both singular and plural forms.")
-            return String(format: str, abs(minutes))
+            return Self.isolateRTLString(String(format: str, locale: Self.formattingLocale(for: locale), abs(minutes)), locale: locale)
         }
         else {
             return OBALoc("formatters.deviation.departs_future_on_time", value: "departs on time", comment: "Describes an on-time departure. e.g. departs on time.")
@@ -470,10 +527,15 @@ public class Formatters: NSObject {
     /// For example, if the `ArrivalDeparture` happens 7 minutes in the future, this will return the string `"7m"`.
     /// 7 minutes in the past: `"-7m"`. If the `ArrivalDeparture` event occurs now, then this will return `"NOW"`.
     ///
-    /// - Parameter arrivalDeparture: The event for which a formatted time distance is to be calculated.
+    /// - Parameters:
+    ///   - arrivalDeparture: The event for which a formatted time distance is to be calculated.
+    ///   - now: The reference date to compute minutes and temporal state against. Defaults to `Date()`.
     /// - Returns: The short formatted string representing the time until the `arrivalDeparture` event occurs.
-    public func shortFormattedTime(until arrivalDeparture: ArrivalDeparture) -> String {
-        return shortFormattedTime(untilMinutes: arrivalDeparture.arrivalDepartureMinutes, temporalState: arrivalDeparture.temporalState)
+    public func shortFormattedTime(until arrivalDeparture: ArrivalDeparture, now: Date = Date()) -> String {
+        return shortFormattedTime(
+            untilMinutes: arrivalDeparture.arrivalDepartureMinutes(from: now),
+            temporalState: arrivalDeparture.temporalState(at: now)
+        )
     }
 
     /// Creates a formatted string from the `ArrivalDeparture` object that shows the short formatted time until this event occurs.
@@ -484,18 +546,19 @@ public class Formatters: NSObject {
     /// - Returns: The short formatted string representing the time until the `arrivalDeparture` event occurs.
     public func shortFormattedTime(untilMinutes: Int, temporalState: TemporalState) -> String {
         switch temporalState {
-        case .present: return OBALoc("formatters.now", value: "NOW", comment: "Short formatted time text for arrivals/departures occurring now.")
+        case .present:
+            return Self.isolateRTLString(OBALoc("formatters.now", value: "NOW", comment: "Short formatted time text for arrivals/departures occurring now."), locale: locale)
         default:
-            return Self.shortMinutesText(untilMinutes)
+            return Self.shortMinutesText(untilMinutes, locale: locale)
         }
     }
 
     /// The localized abbreviated minute count, e.g. "7m" — the suffix differs
     /// per locale, so never interpolate a literal `m`. Visual only: VoiceOver
     /// reads "7m" as meters, so spoken text uses `formattedTimeUntilArrivalDeparture`.
-    public static func shortMinutesText(_ minutes: Int) -> String {
+    public static func shortMinutesText(_ minutes: Int, locale: Locale = .autoupdatingCurrent) -> String {
         let formatString = OBALoc("formatters.short_time_fmt", value: "%dm", comment: "Short formatted time text for arrivals/departures. Example: 7m means that this event happens 7 minutes in the future. -7m means 7 minutes in the past.")
-        return String(format: formatString, minutes)
+        return isolateRTLString(String(format: formatString, locale: formattingLocale(for: locale), minutes), locale: locale)
     }
 
     private lazy var relativeDateTimeFormatter: RelativeDateTimeFormatter = {
@@ -518,6 +581,11 @@ public class Formatters: NSObject {
         }
 
         return relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date())
+    }
+
+    /// "Updated: 2 min. ago", for a page that shows when it last loaded.
+    public func updatedText(since date: Date) -> String {
+        String(format: Strings.updatedAtFormat, timeAgoInWords(date: date))
     }
 
     /// Creates a formatted string from the `ArrivalDeparture` object that shows the  formatted time until this event occurs.
@@ -553,7 +621,7 @@ public class Formatters: NSObject {
             return OBALoc("formatters.one_minute", value: "One minute", comment: "Formatted time text for arrivals/departures that occur in one minute.")
         default:
             let formatString = OBALoc("formatters.time_fmt", value: "%d minutes", comment: "Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past.")
-            return String(format: formatString, arrivalDepartureMinutes)
+            return Self.isolateRTLString(String(format: formatString, locale: Self.formattingLocale(for: locale), arrivalDepartureMinutes), locale: locale)
         }
     }
 
@@ -721,22 +789,37 @@ public class Formatters: NSObject {
     /// - Parameter limit: The number of route names shown before appending "…".
     /// - Returns: A comma-separated list of route short names, or `nil` when none are available.
     public class func formattedMapRoutes(_ routes: [Route], limit: Int = 3) -> String? {
-        let routeNames = sortedRouteDisplayNames(from: routes)
-        guard !routeNames.isEmpty else {
+        guard let label = mapRouteLabel(routes, limit: limit) else {
             return nil
         }
 
-        if routeNames.count > limit {
-            let fmt = OBALoc(
-                "formatters.map_routes_overflow_fmt",
-                value: "%@…",
-                comment: "Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…'"
-            )
-            return String(format: fmt, routeNames.prefix(limit).joined(separator: ", "))
+        let names = label.routeNames.joined(separator: ", ")
+        guard label.overflowCount > 0 else {
+            return names
         }
-        else {
-            return routeNames.joined(separator: ", ")
-        }
+        let fmt = OBALoc(
+            "formatters.map_routes_overflow_fmt",
+            value: "%@…",
+            comment: "Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…'"
+        )
+        return String(format: fmt, names)
+    }
+
+    /// The route pill for a stop pin on the panel map, e.g. `65 | 75 | 372 | +2`.
+    ///
+    /// The panel's counterpart to `formattedMapRoutes(_:limit:)`, which the
+    /// classic map still uses. The two overflow styles ("…" there, "+N" here)
+    /// are deliberate: each map keeps its own look.
+    ///
+    /// - Parameters:
+    ///   - routes: The stop's routes.
+    ///   - limit: How many route names to show before counting the rest.
+    /// - Returns: The label, or `nil` when the stop has no displayable route names.
+    public class func mapRouteLabel(_ routes: [Route], limit: Int = 3) -> MapRouteLabel? {
+        let names = sortedRouteDisplayNames(from: routes)
+        guard !names.isEmpty, limit > 0 else { return nil }
+        let shown = Array(names.prefix(limit))
+        return MapRouteLabel(routeNames: shown, overflowCount: names.count - shown.count)
     }
 
     /// Generates a formatted, human readable list of routes.
@@ -746,7 +829,7 @@ public class Formatters: NSObject {
     /// - Parameter routes: An array of `Route`s from which the string will be generated.
     /// - Parameter limit: The number of `Route`s that be displayed in the returned string. By default, this is `Int.max`.
     /// - Returns: A human-readable list of the passed-in `Route`s.
-    public class func formattedRoutes(_ routes: [Route], limit: Int = .max) -> String? {
+    public class func formattedRoutes(_ routes: [Route], limit: Int = .max, locale: Locale = .autoupdatingCurrent) -> String? {
         let routeNames = sortedRouteDisplayNames(from: routes)
         guard !routeNames.isEmpty else {
             return nil
@@ -754,13 +837,15 @@ public class Formatters: NSObject {
 
         if routeNames.count > limit {
             let fmt = OBALoc("formatters.routes_label_plus_more_fmt", value: "Routes: %@, + %d more", comment: "A format string used to denote the overflowing list of routes served by this stop. e.g. 'Routes: 10, 12, 49, + 3 more")
-            let shortList = routeNames.prefix(limit).joined(separator: ", ")
+            // Route short names are identifiers; keep their Latin digits while localizing the overflow count.
+            let shortList = isolateBidirectionalSegment(routeNames.prefix(limit).joined(separator: ", "), locale: locale)
             let overflowCount = routeNames.count - limit
-            return String(format: fmt, shortList, overflowCount)
+            return isolateRTLString(String(format: fmt, locale: formattingLocale(for: locale), shortList, overflowCount), locale: locale)
         }
         else {
             let fmt = OBALoc("formatters.routes_label_fmt", value: "Routes: %@", comment: "A format string used to denote the list of routes served by this stop. e.g. 'Routes: 10, 12, 49'")
-            return String(format: fmt, routeNames.joined(separator: ", "))
+            let list = isolateBidirectionalSegment(routeNames.joined(separator: ", "), locale: locale)
+            return isolateRTLString(String(format: fmt, locale: formattingLocale(for: locale), list), locale: locale)
         }
     }
 
@@ -797,7 +882,10 @@ public class Formatters: NSObject {
     /// - Returns: A human-readable list of the passed-in `Route`s.
     public class func formattedAgenciesForRoutes(_ routes: [Route]) -> String {
         return routes
-            .compactMap { $0.agency.name }
+            // `Route.agency` is an implicitly-unwrapped optional resolved by
+            // `HasReferences`; a route whose agency reference is missing simply
+            // contributes no agency name.
+            .compactMap { $0.agency?.name }
             .uniqued
             .sorted()
             .joined(separator: ", ")
@@ -819,37 +907,6 @@ public class Formatters: NSObject {
         case .nw: return OBALoc("formatters.cardinal_adjective.northwest", value: "NW bound", comment: "Headed in a northwestern direction")
         case .unknown: return nil
         }
-    }
-
-    // MARK: - Transfer-Relative Time
-
-    /// Formats minutes relative to a transfer arrival time for the short time badge.
-    /// Positive = future departure after arrival, zero = on arrival, negative = already departed.
-    public func shortFormattedTransferTime(minutes: Int) -> String {
-        if minutes == 0 {
-            return OBALoc(
-                "formatters.transfer.on_arrival",
-                value: "NOW",
-                comment: "Short text shown when a departure occurs at the same time as the rider's transfer arrival."
-            )
-        }
-        let fmt = OBALoc(
-            "formatters.short_time_fmt",
-            value: "%dm",
-            comment: "Short formatted time text for arrivals/departures. Example: 7m means that this event happens 7 minutes in the future. -7m means 7 minutes in the past."
-        )
-        return String(format: fmt, minutes)
-    }
-
-    /// Formats a transfer arrival banner string. e.g., "Arriving at 4:10 PM via 10 - Capitol Hill"
-    public func transferArrivalBannerText(arrivalTime: Date, routeDisplay: String) -> String {
-        let formattedTime = formattedClockTime(arrivalTime)
-        let fmt = OBALoc(
-            "formatters.transfer.arrival_banner_fmt",
-            value: "Arriving at %@ via %@",
-            comment: "Transfer arrival banner. First parameter is the arrival time, second is the route name and headsign. e.g. 'Arriving at 4:10 PM via 10 - Capitol Hill'"
-        )
-        return String(format: fmt, formattedTime, routeDisplay)
     }
 
     // MARK: - Search

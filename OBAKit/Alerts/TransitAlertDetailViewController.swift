@@ -15,10 +15,12 @@ import SafariServices
 /// This includes an optional "Learn More" button at the bottom of the page if the transit alert has a value for `url(forLocale:)`.
 class TransitAlertDetailViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
     private let locale: Locale
+    var onClose: (() -> Void)?
 
-    init(_ transitAlert: TransitAlertViewModel, locale: Locale = .current) {
+    init(_ transitAlert: TransitAlertViewModel, locale: Locale = .current, onClose: (() -> Void)? = nil) {
         self.transitAlert = transitAlert
         self.locale = locale
+        self.onClose = onClose
         super.init(nibName: nil, bundle: nil)
 
         self.title = Strings.serviceAlert
@@ -27,7 +29,9 @@ class TransitAlertDetailViewController: UIViewController, WKScriptMessageHandler
     }
 
     override func viewDidLoad() {
-        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: closeButton)
+        if navigationItem.rightBarButtonItem == nil {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(customView: closeButton)
+        }
 
         view.addSubview(webView)
 
@@ -52,7 +56,7 @@ class TransitAlertDetailViewController: UIViewController, WKScriptMessageHandler
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         guard isModalInPresentation else { return }
-        self.navigationItem.leftBarButtonItem = UIBarButtonItem(title: Strings.close, style: .done, target: self, action: #selector(close))
+        self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
     }
 
     // MARK: - Transit Alert
@@ -72,21 +76,17 @@ class TransitAlertDetailViewController: UIViewController, WKScriptMessageHandler
     /// Returns `true` when `url` has an `http` or `https` scheme (case-insensitive).
     /// Exposed as `internal` so tests can assert on scheme-gating directly.
     static func isValidAlertURL(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased() else { return false }
-        return scheme == "https" || scheme == "http"
+        url.isHTTPOrHTTPS
     }
 
     // MARK: - Web View
 
-    #if DEBUG
-    /// Exposes `webView` for unit tests that need to drive the navigation delegate directly.
     var testWebView: DocumentWebView { webView }
-    #endif
 
     private lazy var webView: DocumentWebView = {
         let configuration = WKWebViewConfiguration()
         let userContentController = WKUserContentController()
-        userContentController.add(self, name: DocumentWebView.actionButtonHandlerName)
+        userContentController.add(WeakScriptMessageHandler(self), name: DocumentWebView.actionButtonHandlerName)
         configuration.userContentController = userContentController
 
         let view = DocumentWebView(frame: view.bounds, configuration: configuration)
@@ -133,6 +133,22 @@ class TransitAlertDetailViewController: UIViewController, WKScriptMessageHandler
         decisionHandler(.cancel)
     }
 
+    // MARK: - Script message handler
+
+    /// `WKUserContentController` retains its `WKScriptMessageHandler` strongly;
+    /// forward through a weak target so it never retains this controller.
+    private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
+        weak var target: WKScriptMessageHandler?
+
+        init(_ target: WKScriptMessageHandler) {
+            self.target = target
+        }
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            target?.userContentController(userContentController, didReceive: message)
+        }
+    }
+
     // MARK: - Close
 
     private lazy var closeButton: UIButton = {
@@ -143,7 +159,12 @@ class TransitAlertDetailViewController: UIViewController, WKScriptMessageHandler
     }()
 
     @objc func close() {
-        if let navController = self.navigationController, navController.topViewController != self {
+        if let onClose {
+            onClose()
+        } else if let navController = self.navigationController,
+                  navController.topViewController == self,
+                  navController.viewControllers.count > 1 {
+            // Pushed onto an existing navigation stack: pop, don't dismiss.
             navController.popViewController(animated: true)
         } else {
             self.dismiss(animated: true, completion: nil)

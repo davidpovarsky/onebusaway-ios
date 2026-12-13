@@ -42,11 +42,11 @@ struct VehicleDetailSheet: View {
                         .padding()
                 }
             }
-            .navigationTitle(tripDetails?.trip.routeHeadsign ?? "Vehicle Details")
+            .navigationTitle(String.nilifyBlankValue(tripDetails?.trip?.routeHeadsign) ?? "Vehicle Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    SheetDismissButton(.done) { dismiss() }
                 }
             }
         }
@@ -91,7 +91,7 @@ struct VehicleDetailSheet: View {
                     ProgressView()
                         .padding(.trailing, 4)
                 }
-                Text(tripDetails?.trip.routeHeadsign ?? vehicle.routeID ?? "Route")
+                Text(String.nilifyBlankValue(tripDetails?.trip?.routeHeadsign) ?? vehicle.routeID ?? "Route")
                 Image(systemName: "chevron.forward")
             }
             .frame(maxWidth: .infinity)

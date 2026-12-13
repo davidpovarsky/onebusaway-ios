@@ -36,6 +36,15 @@
 /* An error message that tells the user that surveys are not available. */
 "api_error.survey_service_not_configured" = "Dịch vụ khảo sát không khả dụng ở khu vực này.";
 
+/* Arrivals cannot load without a region */
+"arrivals.no_service" = "Chưa chọn khu vực giao thông.";
+
+/* Shown when a location fix fails or times out */
+"nearby.location_failed" = "Không tìm thấy vị trí của bạn. Hãy thử lại.";
+
+/* Shown when offline */
+"nearby.offline" = "Bạn đang ngoại tuyến. Không thể tìm thấy các tuyến gần đây.";
+
 /* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
 "common.add_alarm" = "Thêm lời nhắc";
 
@@ -119,9 +128,6 @@
 
 /* This is button text that tells the user they can tap on it to learn more about the topic at hand. */
 "common.learn_more" = "Tìm hiểu thêm";
-
-/* Fallback title for the stop arrivals screen when the stop name is not yet available. */
-"common.live_arrivals" = "Chuyến đến trực tiếp";
 
 /* Used to indicate that content is loading. */
 "common.loading" = "Đang tải…";
@@ -343,6 +349,9 @@
 /* Describes an on-time departure. e.g. departed on time. */
 "formatters.deviation.departure_past_on_time" = "đã khởi hành đúng giờ";
 
+/* Last segment of a stop's route label on the map, counting the routes that didn't fit. The argument is the number of hidden routes. e.g. '+2' after '65 | 75 | 372' */
+"formatters.map_route_pill_overflow_fmt" = "+%d";
+
 /* Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…' */
 "formatters.map_routes_overflow_fmt" = "%@…";
 
@@ -382,23 +391,11 @@
 /* Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past. */
 "formatters.time_fmt" = "%d phút";
 
-/* Transfer arrival banner. First parameter is the arrival time, second is the route name and headsign. e.g. 'Arriving at 4:10 PM via 10 - Capitol Hill' */
-"formatters.transfer.arrival_banner_fmt" = "Đến lúc %1$@ bằng %2$@";
-
-/* Short text shown when a departure occurs at the same time as the rider's transfer arrival. */
-"formatters.transfer.on_arrival" = "NGAY";
-
 /* The body of the tip pointing at the map toolbar's basemap button, which opens the Map sheet where the rental layers are turned on and off */
 "map_layers_tip.message" = "Nhấn vào đây để hiển thị xe đạp và xe scooter trên bản đồ.";
 
 /* Title for the tip pointing at the map toolbar's basemap button when a region gains bike and scooter rental map layers */
 "map_layers_tip.title" = "Mới: Xe đạp và xe scooter";
-
-/* Error when a route has no real-time vehicle tracking data. */
-"nearby_trip_matcher.error.no_realtime" = "Không có dữ liệu theo dõi thời gian thực cho tuyến này.";
-
-/* Error when no transit stops are found near the user's location. */
-"nearby_trip_matcher.error.no_stops" = "Không tìm thấy điểm dừng nào ở gần.";
 
 /* Bus. Used for short- and long-distance bus routes. */
 "route_type.bus" = "Xe buýt";
@@ -435,6 +432,12 @@
 
 /* Shown on a Live Activity when ActivityKit marks it stale (no recent update). */
 "live_activity.stale_warning" = "Dữ liệu này có thể đã lỗi thời.";
+
+/* Shown under the arrivals on a rider's first Live Activity on the Lock Screen, explaining how to remove it. The direction is the Lock Screen's swipe; in right-to-left languages it is mirrored. */
+"live_activity.dismiss_hint" = "Vuốt sang trái để đóng";
+
+/* Shown on a Live Activity Dynamic Island when all tracked departures have passed and no upcoming departure is available yet. */
+"live_activity.no_upcoming_departures" = "Không có chuyến sắp tới";
 
 /* Error shown when a location request is made without authorization */
 "location_service.error.not_authorized" = "Quyền truy cập vị trí chưa được cấp.";
@@ -510,7 +513,6 @@
 
 /* Accessibility label  that toggles the selection state of a survey option. */
 "surveys.accessibility_tap_toggle_selection" = "Nhấn để chuyển đổi lựa chọn";
-
 
 /* Clock time with a timezone badge, e.g. 4:00 PM (PST). First argument is the clock. Second is the badge. */
 "timezone.clock_with_badge_fmt" = "%1$@ (%2$@)";
@@ -599,6 +601,9 @@
 /* Weather condition label for windy conditions. */
 "weather.condition.wind" = "Nhiều gió";
 
+/* Label of the bookmark control in Control Center before a bookmark is picked for it, or after its bookmark was deleted. */
+"widget.control.choose_bookmark" = "Chọn dấu trang";
+
 /* Widget empty state. Quotes the bookmark editor's switch title (edit_bookmark_controller.show_in_today_view_switch_title); keep the two identical. */
 "widget.empty_state" = "Bật “Hiển thị trong tiện ích Chế độ xem Hôm nay” cho một dấu trang để xem dấu trang đó tại đây.";
 
@@ -614,5 +619,182 @@
 /* Widget row subtitle when a bookmark has no departures soon. %d is a number of minutes (currently always 60); the abbreviation avoids plural agreement. */
 "widget.no_departures_in_next_minutes_fmt" = "Không có chuyến nào khởi hành trong %d phút tới";
 
+/* Home screen widget header when the device is offline and the departures shown are the last ones the widget saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"widget.offline_saved_fmt" = "Ngoại tuyến, đã lưu lúc %@";
+
+/* VoiceOver accessibility label for the button that shows the next page of bookmarks in the home screen widget. */
+"widget.pagination.next_page" = "Trang tiếp theo";
+
+/* VoiceOver accessibility label for the current bookmark page in the home screen widget, e.g. 'Page 1 of 3'. */
+"widget.pagination.page_indicator_fmt" = "Trang %d / %d";
+
+/* VoiceOver accessibility label for the button that shows the previous page of bookmarks in the home screen widget. */
+"widget.pagination.previous_page" = "Trang trước";
+
 /* Widget row subtitle when departures for a bookmark are not loaded yet. Tapping opens the stop in the app. */
 "widget.tap_for_more_information" = "Chạm để biết thêm thông tin";
+
+/* An error shown when the server answers HTTP 429 Too Many Requests. The substituted value is the app name. */
+"api_error.rate_limited_fmt" = "%@ đang nhận nhiều yêu cầu hơn mức có thể xử lý. Vui lòng thử lại sau một phút.";
+
+/* Explanation of an error where a Wi-Fi network requires signing in on a login page. */
+"error_report.explanation.captive_portal" = "Mạng Wi-Fi bạn đang dùng yêu cầu đăng nhập trước khi kết nối Internet. Hãy đăng nhập hoặc chuyển sang dữ liệu di động.";
+
+/* Explanation of an error where cellular data is turned off for the app. The substituted value is the app name. */
+"error_report.explanation.cellular_data_restricted_fmt" = "%@ không được phép dùng dữ liệu di động. Vào Cài đặt > Di động để bật, hoặc kết nối Wi-Fi.";
+
+/* Explanation of an error the app doesn't recognize. 'These details' are the support details shown below it. */
+"error_report.explanation.fallback" = "Đã xảy ra sự cố ngoài dự kiến. Có thể đây chỉ là lỗi tạm thời. Hãy thử lại, và nếu lỗi vẫn tiếp diễn, hãy gửi các thông tin chi tiết này cho bộ phận hỗ trợ để chúng tôi khắc phục.";
+
+/* Explanation of an error where the server's response couldn't be read. */
+"error_report.explanation.invalid_response_data" = "Máy chủ đã phản hồi, nhưng dữ liệu không đầy đủ hoặc ở định dạng chúng tôi không đọc được. Đây thường là vấn đề với nguồn dữ liệu của cơ quan vận tải, không phải với điện thoại của bạn.";
+
+/* Explanation of an error where no transit region is selected. The substituted value is the app name. */
+"error_report.explanation.no_region_selected_fmt" = "%@ cần biết bạn đang ở khu vực vận tải nào.";
+
+/* Explanation of a 404 Not Found error for something other than a stop or trip. */
+"error_report.explanation.not_found" = "Máy chủ không có nội dung được yêu cầu. Có thể nội dung đã bị xóa hoặc đổi tên.";
+
+/* Explanation of an error where the device has no internet connection. */
+"error_report.explanation.offline" = "Điện thoại của bạn chưa kết nối Internet. Thông tin sẽ được cập nhật lại khi có kết nối.";
+
+/* Explanation of an error caused by the server being overloaded with requests (HTTP 429). The substituted value is the app name. */
+"error_report.explanation.rate_limited_fmt" = "%@ đang nhận nhiều yêu cầu hơn mức có thể xử lý. Tình trạng này thường tự hết trong vòng một phút.";
+
+/* Explanation of an internal server error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_error_fmt" = "Máy chủ %@ gặp sự cố khi xử lý yêu cầu này. Máy chủ vẫn đang hoạt động, nên thử lại thường sẽ được.";
+
+/* Explanation of an error where the regional server can't be reached. Mentions VPNs because riders often hit this on a filtered network. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_unavailable_fmt" = "Máy chủ %@ không phản hồi. Máy chủ có thể đang ngừng hoạt động, hoặc VPN, tường lửa hay trình chặn nội dung đang chặn kết nối.";
+
+/* Explanation of an error where the server no longer has the requested stop. */
+"error_report.explanation.stop_not_found" = "Cơ quan vận tải không còn liệt kê điểm dừng này. Điểm dừng có thể đã được di dời hoặc đóng cửa.";
+
+/* Explanation of an error where the server no longer has the requested trip. */
+"error_report.explanation.trip_not_found" = "Chuyến này đã kết thúc hoặc đã bị hủy khỏi lịch chạy hôm nay, nên không có vị trí trực tiếp để hiển thị.";
+
+/* One-line toast text under a title saying the Wi-Fi network needs the rider to sign in. */
+"error_report.summary.captive_portal" = "Mở trang đăng nhập của mạng để tiếp tục.";
+
+/* One-line toast text under a title saying cellular data is off for the app. */
+"error_report.summary.cellular_data_restricted" = "Bật trong Cài đặt, hoặc dùng Wi-Fi.";
+
+/* One-line toast text for an error the app doesn't recognize. */
+"error_report.summary.fallback" = "Đã xảy ra sự cố.";
+
+/* One-line toast text: the server answered with data the app can't read. */
+"error_report.summary.invalid_response_data" = "Máy chủ gửi dữ liệu mà chúng tôi không đọc được.";
+
+/* One-line toast text: no transit region has been selected. */
+"error_report.summary.no_region_selected" = "Chọn khu vực để xem thông tin vận tải.";
+
+/* One-line toast text: the server has no record of the thing that was requested. */
+"error_report.summary.not_found" = "Máy chủ không có nội dung này.";
+
+/* One-line toast text: the device has no internet connection. */
+"error_report.summary.offline" = "Kiểm tra kết nối và thử lại.";
+
+/* One-line toast text: the server is getting too many requests. The substituted value is the app name. */
+"error_report.summary.rate_limited_fmt" = "%@ đang quá tải.";
+
+/* One-line toast text: the regional server returned an internal error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_error_fmt" = "Máy chủ %@ gặp sự cố.";
+
+/* One-line toast text: the regional server is down or unreachable. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_unavailable_fmt" = "Không thể kết nối với máy chủ %@.";
+
+/* One-line toast text: the agency no longer lists this stop. */
+"error_report.summary.stop_not_found" = "Điểm dừng này không còn hoạt động.";
+
+/* One-line toast text: the trip has finished or was removed from today's service. */
+"error_report.summary.trip_not_found" = "Chuyến này đã kết thúc.";
+/* One-line toast text: server TLS certificate is untrusted. */
+"error_report.summary.tls_untrusted_cert" = "Chứng chỉ bảo mật không đáng tin cậy.";
+
+/* One-line toast text: server TLS certificate is expired or device clock is wrong. */
+"error_report.summary.tls_expired_cert" = "Kiểm tra ngày và giờ trên thiết bị của bạn.";
+
+/* One-line toast text: TLS handshake failed. */
+"error_report.summary.tls_handshake_failed" = "Không thể thiết lập kết nối an toàn.";
+
+
+/* Title of an error about a failed request for a stop's arrival times. */
+"error_report.title.arrival_times" = "Không thể tải giờ đến";
+
+/* Title of an error about a failed request for bike and scooter share data. */
+"error_report.title.bike_share" = "Không thể tải xe đạp dùng chung";
+
+/* Title of an error shown when the Wi-Fi network requires the rider to sign in on a login page before it connects to the internet. */
+"error_report.title.captive_portal" = "Wi-Fi này yêu cầu đăng nhập";
+
+/* Title of an error shown when cellular data is turned off for this app in Settings. The substituted value is the app name. */
+"error_report.title.cellular_data_restricted_fmt" = "Dữ liệu di động đang tắt cho %@";
+
+/* Title of an error about a ghost bus report (a scheduled bus that never came) that failed to send. */
+"error_report.title.ghost_bus_report" = "Không gửi được báo cáo của bạn";
+
+/* Title of an error about a failed request for a vehicle's live position. */
+"error_report.title.live_position" = "Không thể tải vị trí trực tiếp";
+
+/* Title of an error about a failed request for the stops near the rider. */
+"error_report.title.nearby_stops" = "Không thể tải điểm dừng lân cận";
+
+/* Title of an error shown when no transit region has been selected. */
+"error_report.title.no_region_selected" = "Chọn khu vực của bạn";
+
+/* Title of an error shown when the device has no internet connection. */
+"error_report.title.offline" = "Bạn đang ngoại tuyến";
+
+/* Title of an error about a failed request for a route's line on the map. */
+"error_report.title.route_map" = "Không thể tải bản đồ tuyến";
+
+/* Title of an error about a failed request for a schedule. */
+"error_report.title.schedule" = "Không thể tải lịch trình";
+
+/* Title of an error about a failed search. */
+"error_report.title.search_results" = "Không thể tải kết quả tìm kiếm";
+
+/* Title of an error about a failed request for transit service alerts. */
+"error_report.title.service_alerts" = "Không thể tải cảnh báo dịch vụ";
+
+/* Title of an error about a failed request when the app can't tell what the request was for. */
+"error_report.title.unknown" = "Không thể tải thông tin này";
+
+/* Explanation of an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.explanation.authentication" = "Máy chủ không chấp nhận yêu cầu của ứng dụng này. Vui lòng liên hệ bộ phận hỗ trợ nếu sự cố vẫn tiếp diễn.";
+
+/* One-line toast text for an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.summary.authentication" = "Máy chủ không chấp nhận yêu cầu của ứng dụng này.";
+
+/* Error message when feed payload contains zero bytes. */
+"gtfs_realtime.error.empty_data" = "GTFS-Realtime feed payload is empty.";
+
+/* Error message when feed timestamp exceeds allowable future clock skew. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.future_feed_fmt" = "GTFS-Realtime feed timestamp is too far in the future (timestamp: %1$@, ahead by: %2$@).";
+
+/* Error message when feed payload cannot be decoded as protobuf. %@ is the error description. */
+"gtfs_realtime.error.malformed_data_fmt" = "Failed to parse GTFS-Realtime Protobuf message: %@";
+
+/* Error message when feed timestamp is older than allowed staleness threshold. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.stale_feed_fmt" = "GTFS-Realtime feed is stale (timestamp: %1$@, age: %2$@).";
+
+/* Error message when feed uses unsupported incrementality like differential. %@ is the mode name. */
+"gtfs_realtime.error.unsupported_incrementality_fmt" = "Unsupported GTFS-Realtime incrementality mode: %@.";
+
+/* An error shown when an SSL/TLS connection fails due to an untrusted certificate. */
+"api_error.tls_untrusted_cert" = "Không thể thiết lập kết nối an toàn vì chứng chỉ bảo mật của máy chủ không đáng tin cậy. Nếu bạn đang kết nối với mạng Wi-Fi công cộng, hãy thử đăng nhập hoặc chuyển sang dữ liệu di động.";
+
+/* An error shown when an SSL/TLS connection fails due to an expired or invalid-date certificate. */
+"api_error.tls_expired_cert" = "Không thể thiết lập kết nối an toàn vì chứng chỉ bảo mật của máy chủ đã hết hạn hoặc chưa có hiệu lực. Vui lòng kiểm tra ngày và giờ trên thiết bị trong Cài đặt, hoặc thử lại sau.";
+
+/* An error shown when an SSL/TLS handshake or secure connection fails. */
+"api_error.tls_handshake_failed" = "Không thể thiết lập kết nối an toàn với máy chủ. Vui lòng kiểm tra kết nối mạng, tắt mọi VPN hoặc proxy đang hoạt động và thử lại.";
+
+/* Button on a Live Activity Lock Screen card that stops tracking and dismisses the Live Activity. */
+"live_activity.end" = "Kết thúc";
+
+/* VoiceOver accessibility label for the Refresh button on a Live Activity card. */
+"live_activity.a11y_refresh" = "Làm mới giờ đến";
+
+/* VoiceOver accessibility label for the End button on a Live Activity card. */
+"live_activity.a11y_end" = "Kết thúc Hoạt động trực tiếp";

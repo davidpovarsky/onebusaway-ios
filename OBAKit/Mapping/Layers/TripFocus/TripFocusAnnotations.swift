@@ -26,21 +26,26 @@ final class TripShapeOverlay: MKPolyline {
     /// Behind the vehicle. Drawn gray, so the rider can see at a glance how much
     /// of the trip is already gone.
     var isSpent: Bool = false
-    /// The white line drawn underneath the colored one, which is what keeps a
-    /// route-colored shape legible over the basemap.
-    var isCasing: Bool = false
+    /// The casing under the colored line keeps a route-colored shape legible over
+    /// the basemap; see `RouteLinePart`.
+    var part: RouteLinePart = .core
 
-    static func make(coordinates: [CLLocationCoordinate2D], isSpent: Bool, isCasing: Bool) -> TripShapeOverlay {
+    var isCasing: Bool { part == .casing }
+
+    static func make(coordinates: [CLLocationCoordinate2D], isSpent: Bool, part: RouteLinePart) -> TripShapeOverlay {
         var coordinates = coordinates
         let overlay = TripShapeOverlay(coordinates: &coordinates, count: coordinates.count)
         overlay.isSpent = isSpent
-        overlay.isCasing = isCasing
+        overlay.part = part
         return overlay
     }
 }
 
 /// A stop on the focused trip.
 final class TripStopAnnotation: NSObject, MKAnnotation {
+    /// The list row this dot was drawn from, so a tap on the dot can open the
+    /// stop the way a tap on the row does. See `TripMapHostViewController`.
+    let row: TripStopListModel.Row
     let coordinate: CLLocationCoordinate2D
     let title: String?
     let isPassed: Bool
@@ -49,6 +54,7 @@ final class TripStopAnnotation: NSObject, MKAnnotation {
     let routeColor: UIColor
 
     init(row: TripStopListModel.Row, coordinate: CLLocationCoordinate2D, routeColor: UIColor) {
+        self.row = row
         self.coordinate = coordinate
         self.title = row.name
         self.isPassed = row.isPassed && !row.isVehicleHere

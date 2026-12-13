@@ -40,7 +40,6 @@ public protocol MapRegionDelegate {
 protocol MapRegionMapViewDelegate: NSObjectProtocol {
     func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView)
     func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView)
-    func mapView(_ mapView: MKMapView, annotationView view: MKAnnotationView, calloutAccessoryControlTapped control: UIControl)
     func mapRegionManager(_ manager: MapRegionManager, customize stopAnnotationView: StopAnnotationView)
 }
 
@@ -70,6 +69,20 @@ public class MapRegionManager: NSObject,
 
     public static let DefaultLoadDataRegionFudgeFactor: Double = 1.1
 
+    /// Stops load wider under VoiceOver, which reads the map's pins one by one.
+    static let VoiceOverLoadDataRegionFudgeFactor: Double = 1.5
+
+    /// How much wider the map panel looks when the visible area has no stops.
+    ///
+    /// The panel opens on the rider at street zoom (`zoomLevelForCurrentLocation`),
+    /// about 300 m across with the sheet covering half of it. Standing farther
+    /// than ~150 m from a stop, the 1.1× load found nothing, so a new rider's
+    /// first map after onboarding or a region change had no pins and no Nearby
+    /// section, and recentring couldn't help because the camera was already
+    /// there. The classic map's Nearby list offers "Expand search" for this,
+    /// at the same 3×.
+    static let expandedSearchFudgeFactor: Double = 3.0
+
     /// The 'fudge factor' around the current size of the map's
     /// visible region when loading map data. This will mean that we load some
     /// stops that are just outside of the visible bounds of the screen, which mean
@@ -92,6 +105,9 @@ public class MapRegionManager: NSObject,
 
     /// Debounced request task for SwiftUI hosts driving `scheduleStopsRequest(in:)`.
     private var pendingStopsRequestTask: Task<Void, Never>?
+
+    /// In-flight stops-for-route fetch started by `loadSearchResponse(_:route:)`.
+    private var routeSearchTask: Task<Void, Never>?
 
     private var userLocationAnnotationView: PulsingAnnotationView? {
         didSet {
@@ -121,47 +137,40 @@ public class MapRegionManager: NSObject,
     /// `true` by default.
     public var mapViewShowsTraffic: Bool {
         get {
-            // Disable traffic in the Simulator to work around a bug in Xcode 11 and 12
-            // where the console spews hundreds of error messages that read:
-            // "Compiler error: Invalid library file"
-            //
-            // https://stackoverflow.com/a/63176707
-            #if targetEnvironment(simulator)
-            return false
-            #else
-            return application.userDefaults.bool(forKey: mapViewShowsTrafficKey)
-            #endif
+            MapDisplaySettings.effectiveShowsTraffic(displaySettings.showsTraffic)
         }
         set {
-            application.userDefaults.set(newValue, forKey: mapViewShowsTrafficKey)
+            displaySettings.showsTraffic = newValue
             mapView.showsTraffic = newValue
         }
     }
-    private let mapViewShowsTrafficKey = "mapRegionManager.mapViewShowsTraffic"
+
+    /// Show Scale, Show Traffic and Show Heading, shared with the map panel.
+    private var displaySettings: MapDisplaySettings {
+        MapDisplaySettings(userDefaults: application.userDefaults)
+    }
 
     /// Whether the map view displays a scale indicator while zooming.
     ///
     /// `true` by default.
     public var mapViewShowsScale: Bool {
-        get { application.userDefaults.bool(forKey: mapViewShowsScaleKey) }
+        get { displaySettings.showsScale }
         set {
-            application.userDefaults.set(newValue, forKey: mapViewShowsScaleKey)
+            displaySettings.showsScale = newValue
             mapView.showsScale = newValue
         }
     }
-    private let mapViewShowsScaleKey = "mapRegionManager.mapViewShowsScale"
 
     /// Whether the map view shows the direction the user is currently facing in.
     ///
     /// Defaults to `true`.
     public var mapViewShowsHeading: Bool {
-        get { application.userDefaults.bool(forKey: mapViewShowsHeadingKey) }
+        get { displaySettings.showsHeading }
         set {
-            application.userDefaults.set(newValue, forKey: mapViewShowsHeadingKey)
+            displaySettings.showsHeading = newValue
             userLocationAnnotationView?.headingImageView.isHidden = !newValue
         }
     }
-    private let mapViewShowsHeadingKey = "mapRegionManager.mapViewShowsHeadingKey"
 
     /// Whether Apple MapKit Points of Interest (restaurants, shops, etc.) appear
     /// on the browse map. Riders complained about clutter; this is the Map sheet
@@ -173,6 +182,7 @@ public class MapRegionManager: NSObject,
         set {
             guard mapViewShowsPointsOfInterest != newValue else { return }
             application.userDefaults.set(newValue, forKey: Self.mapViewShowsPointsOfInterestKey)
+            visibilityState.showsPointsOfInterest = newValue
             applyPointsOfInterestVisibility()
             NotificationCenter.default.post(name: .mapPointsOfInterestVisibilityDidChange, object: nil)
         }
@@ -201,21 +211,31 @@ public class MapRegionManager: NSObject,
     /// such as the current region's service rect.
     public var lastVisibleMapRect: MKMapRect? {
         get {
-            var lastRect = application.regionsService.currentRegion?.serviceRect
+            let regionFallback = LaunchMapCamera.validServiceRect(for: application.regionsService.currentRegion)
 
             guard let rawValue = application.userDefaults.value(forKey: lastVisibleMapRectKey) as? Data else {
-                return lastRect
+                return regionFallback
             }
 
             do {
-                lastRect = try PropertyListDecoder().decode(MKMapRect.self, from: rawValue)
+                let decoded = try PropertyListDecoder().decode(MKMapRect.self, from: rawValue)
+                if let validRect = LaunchMapCamera.validMapRect(decoded) {
+                    return validRect
+                }
             } catch let error {
                 Logger.error("Unable to decode last visible map rect: \(error)")
             }
 
-            return lastRect
+            return regionFallback
         }
         set {
+            guard let newValue else {
+                application.userDefaults.removeObject(forKey: lastVisibleMapRectKey)
+                return
+            }
+            guard LaunchMapCamera.isValidMapRect(newValue) else {
+                return
+            }
             do {
                 let encodedValue = try PropertyListEncoder().encode(newValue)
                 application.userDefaults.set(encodedValue, forKey: lastVisibleMapRectKey)
@@ -245,9 +265,6 @@ public class MapRegionManager: NSObject,
         self.application = application
 
         application.userDefaults.register(defaults: [
-            mapViewShowsTrafficKey: true,
-            mapViewShowsScaleKey: true,
-            mapViewShowsHeadingKey: true,
             mapViewMapTypeKey: MKMapType.mutedStandard.rawValue,
             MapRegionManager.mapViewShowsStopAnnotationLabelsDefaultsKey: true,
             MapRegionManager.mapViewShowsPointsOfInterestKey: true,
@@ -257,6 +274,7 @@ public class MapRegionManager: NSObject,
 
         application.locationService.addDelegate(self)
         application.regionsService.addDelegate(self)
+        application.alertsStore.addDelegate(self)
 
         mapView.showsUserLocation = application.locationService.isLocationUseAuthorized
         mapView.showsScale = mapViewShowsScale
@@ -264,6 +282,18 @@ public class MapRegionManager: NSObject,
         mapView.mapType = userSelectedMapType
         currentVisibleMapRect = mapView.visibleMapRect
         applyPointsOfInterestVisibility()
+
+        visibilityState = MapLayerVisibilityState(
+            showsPointsOfInterest: mapViewShowsPointsOfInterest,
+            rentalRangeFilter: rentalRangeFilter
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(mapLayerAvailabilityDidChangeNotification(_:)),
+            name: .mapLayerAvailabilityDidChange,
+            object: nil
+        )
 
         registerAnnotationViews(mapView: mapView)
 
@@ -280,8 +310,10 @@ public class MapRegionManager: NSObject,
         delegates.removeAllObjects()
         application.locationService.removeDelegate(self)
         application.regionsService.removeDelegate(self)
+        application.alertsStore.removeDelegate(self)
         regionChangeRequestTimer?.invalidate()
         pendingStopsRequestTask?.cancel()
+        routeSearchTask?.cancel()
 
         // Cancel all ongoing geocoding operations
         for geocoder in activeGeocoders.values {
@@ -297,7 +329,6 @@ public class MapRegionManager: NSObject,
     // MARK: - Global Map Helpers
 
     public func registerAnnotationViews(mapView: MKMapView) {
-        mapView.registerAnnotationView(MinimalStopAnnotationView.self)
         mapView.registerAnnotationView(MKMarkerAnnotationView.self)
         mapView.registerAnnotationView(StopAnnotationView.self)
         mapView.registerAnnotationView(StopClusterAnnotationView.self)
@@ -395,6 +426,24 @@ public class MapRegionManager: NSObject,
     /// republished to the layers. `MapLayerViewportForwardingTests` pins that.
     public private(set) var currentVisibleMapRect: MKMapRect = .world
 
+    /// Pure visibility and selection state for map layers.
+    private(set) var visibilityState = MapLayerVisibilityState()
+
+    /// Synchronizes live availability from registered map layers into `visibilityState`.
+    public func synchronizeLayerAvailability(for layerID: String? = nil) {
+        if let layerID = layerID, let layer = mapLayer(id: layerID) {
+            visibilityState.updateAvailability(layer.availability, id: layerID)
+        } else {
+            for layer in mapLayers {
+                visibilityState.updateAvailability(layer.availability, id: layer.id)
+            }
+        }
+    }
+
+    @objc private func mapLayerAvailabilityDidChangeNotification(_ note: Notification) {
+        synchronizeLayerAvailability(for: note.object as? String)
+    }
+
     /// Registered toggleable data layers, in Map sheet order.
     public private(set) var mapLayers: [MapLayer] = []
 
@@ -414,6 +463,9 @@ public class MapRegionManager: NSObject,
         ])
         mapLayers.append(layer)
 
+        let persisted = application.userDefaults.bool(forKey: Self.mapLayerDefaultsKey(id: layer.id))
+        visibilityState.register(layer: MapLayerDescriptor(layer: layer), persistedEnabled: persisted)
+
         if isMapLayerEnabled(id: layer.id) {
             layer.activate()
             forwardViewport(to: layer)
@@ -428,6 +480,21 @@ public class MapRegionManager: NSObject,
         if isMapLayerEnabled(id: id) {
             layer.deactivate()
         }
+        visibilityState.remove(id: id)
+    }
+
+    /// Deactivates and removes a specific layer instance.
+    /// Ensures the old instance is deactivated even if a replacement with the same ID is registered.
+    public func removeMapLayer(_ layer: MapLayer) {
+        if let index = mapLayers.firstIndex(where: { $0 === layer }) {
+            let removed = mapLayers.remove(at: index)
+            if isMapLayerEnabled(id: removed.id) {
+                removed.deactivate()
+            }
+            visibilityState.remove(id: removed.id)
+        } else {
+            layer.deactivate()
+        }
     }
 
     public func mapLayer(id: String) -> MapLayer? {
@@ -435,14 +502,25 @@ public class MapRegionManager: NSObject,
     }
 
     public func isMapLayerEnabled(id: String) -> Bool {
-        application.userDefaults.bool(forKey: Self.mapLayerDefaultsKey(id: id))
+        visibilityState.isEnabled(id: id)
     }
 
+    /// Turns a registered layer on or off and saves the choice. A layer that is
+    /// unsupported, or already in the requested state, is left as it is.
+    ///
+    /// Only layers passed to `registerMapLayer(_:)` can change. For any other ID
+    /// this does nothing and saves nothing, and `isMapLayerEnabled(id:)` returns
+    /// `false` for it, so a preference set before its layer registers is dropped.
     public func setMapLayerEnabled(_ enabled: Bool, id: String) {
-        guard isMapLayerEnabled(id: id) != enabled else { return }
+        synchronizeLayerAvailability(for: id)
+        guard visibilityState.setEnabled(enabled, id: id) else { return }
+        applyMapLayerEnabled(enabled, id: id, layer: mapLayer(id: id))
+    }
+
+    private func applyMapLayerEnabled(_ enabled: Bool, id: String, layer: MapLayer?) {
         application.userDefaults.set(enabled, forKey: Self.mapLayerDefaultsKey(id: id))
 
-        if let layer = mapLayer(id: id) {
+        if let layer = layer {
             if enabled {
                 layer.activate()
                 forwardViewport(to: layer)
@@ -457,6 +535,13 @@ public class MapRegionManager: NSObject,
             label: AnalyticsLabels.mapLayerToggled,
             value: "\(id):\(enabled ? "on" : "off")"
         )
+    }
+
+    /// Whether a layer tile or toggle can be tapped by the rider.
+    /// Unavailable layers cannot be turned on, but an already-enabled layer can always be turned off.
+    func canToggleMapLayer(id: String) -> Bool {
+        synchronizeLayerAvailability(for: id)
+        return visibilityState.canToggle(id: id)
     }
 
     /// The UserDefaults key persisting the shared rental minimum-range threshold.
@@ -478,6 +563,7 @@ public class MapRegionManager: NSObject,
         set {
             guard rentalRangeFilter != newValue else { return }
             application.userDefaults.set(newValue.minimumRangeMeters, forKey: Self.rentalMinimumRangeDefaultsKey)
+            visibilityState.rentalRangeFilter = newValue
 
             NotificationCenter.default.post(name: .rentalRangeFilterDidChange, object: nil)
             application.analytics?.reportEvent(
@@ -490,7 +576,8 @@ public class MapRegionManager: NSObject,
 
     /// The number of enabled, non-hidden layers — the basemap button's badge.
     public var enabledMapLayerCount: Int {
-        mapLayers.filter { $0.availability != .unsupported && isMapLayerEnabled(id: $0.id) }.count
+        synchronizeLayerAvailability()
+        return visibilityState.enabledLayerCount
     }
 
     /// True when any layer's on/off state differs from its default, the rental
@@ -500,26 +587,33 @@ public class MapRegionManager: NSObject,
     /// non-zero filter left over from another region must not offer a Reset that
     /// changes nothing on screen.
     public var mapLayersDifferFromDefaults: Bool {
-        if !mapViewShowsPointsOfInterest { return true }
-        if rentalRangeFilter != .any, mapLayers.contains(where: { $0.group == .otherModes }) { return true }
-        return mapLayers.contains { isMapLayerEnabled(id: $0.id) != $0.isEnabledByDefault }
+        visibilityState.showsPointsOfInterest = mapViewShowsPointsOfInterest
+        visibilityState.rentalRangeFilter = rentalRangeFilter
+        synchronizeLayerAvailability()
+        return visibilityState.differsFromDefaults
     }
 
     /// Restores every registered layer to its default on/off state, clears the
     /// rental range filter, and shows Points of Interest again.
     public func resetMapLayersToDefaults() {
-        for layer in mapLayers {
-            setMapLayerEnabled(layer.isEnabledByDefault, id: layer.id)
-        }
+        let previousSelections = mapLayers.map { ($0, isMapLayerEnabled(id: $0.id)) }
         rentalRangeFilter = .any
         mapViewShowsPointsOfInterest = true
+
+        for (layer, wasEnabled) in previousSelections {
+            guard let current = mapLayer(id: layer.id), current === layer else { continue }
+            let targetEnabled = layer.isEnabledByDefault
+            guard wasEnabled != targetEnabled else { continue }
+
+            visibilityState.resetSelection(id: layer.id)
+            applyMapLayerEnabled(targetEnabled, id: layer.id, layer: layer)
+        }
     }
 
     /// Whether stop annotations should render. True when no stops layer is
     /// registered — the layer row is additive; its absence must not hide stops.
     var isStopsLayerEnabled: Bool {
-        guard mapLayer(id: StopsMapLayer.layerID) != nil else { return true }
-        return isMapLayerEnabled(id: StopsMapLayer.layerID)
+        visibilityState.isStopsLayerEnabled
     }
 
     /// Called by `StopsMapLayer` when its toggle flips; re-renders stop annotations.
@@ -551,6 +645,7 @@ public class MapRegionManager: NSObject,
     private func removeStopAnnotationsPreservingSelection() {
         let stopsToRemove = mapView.annotations.compactMap { $0 as? Stop }.filter { !selectedStopIDs.contains($0.id) }
         mapView.removeAnnotations(stopsToRemove)
+        notifyMapLayersStopMarkersChanged()
     }
 
     /// Feeds the current viewport to a layer, applying its zoom window: outside
@@ -688,13 +783,6 @@ public class MapRegionManager: NSObject,
             guard let bookmark = annotation as? Bookmark else { return nil }
             return StopAnnotationSync.BookmarkRef(id: bookmark.id, stopID: bookmark.stopID)
         }
-        let selectedStopIDs = Set(existingAnnotations.compactMap { annotation -> StopID? in
-            guard mapView.selectedAnnotations.contains(where: { $0 === annotation }) else { return nil }
-            if let stop = annotation as? Stop { return stop.id }
-            if let bookmark = annotation as? Bookmark { return bookmark.stopID }
-            return nil
-        })
-
         let changes = StopAnnotationSync.changes(
             existingStopIDs: existingStopIDs,
             existingBookmarks: existingBookmarks,
@@ -723,13 +811,12 @@ public class MapRegionManager: NSObject,
         // A bookmark↔stop identity change still needs the surviving view rebound.
         // Only the identity-diff stop IDs — not viewport removals (those annotations
         // are already gone, so scanning for them is wasted main-thread work on every
-        // pan). Skip selected bookmarks: rebinding dismisses an open callout (#1266).
-        var affectedStopIDs = Set(bookmarksToRemove.map(\.stopID))
-        let selectedBookmarkStopIDs = Set(mapView.selectedAnnotations.compactMap { ($0 as? Bookmark)?.stopID })
-        affectedStopIDs.subtract(selectedBookmarkStopIDs)
-
+        // pan). No selected bookmark is among them: one that left was deselected above,
+        // and each stop has one bookmark, so none that stayed shares its stop (#1266).
+        let affectedStopIDs = Set(bookmarksToRemove.map(\.stopID))
         refreshAnnotationViews(for: Array(affectedStopIDs))
         notifyDelegatesStopsChanged()
+        notifyMapLayersStopMarkersChanged()
     }
 
     private func refreshAnnotationViews(for affectedStopIDs: [StopID]) {
@@ -794,12 +881,17 @@ public class MapRegionManager: NSObject,
     // MARK: - Search
 
     public func cancelSearch() {
+        routeSearchTask?.cancel()
+        routeSearchTask = nil
         searchResponse = nil
         mapView.removeAllAnnotations()
         mapView.removeOverlays(mapView.overlays)
         reloadStopAnnotations()
         notifyMapLayersAnnotationsCleared()
         notifyMapLayersOverlaysCleared()
+        // The wholesale removal took stop markers with it; layers that keep clear
+        // of them must stop avoiding markers that are gone.
+        notifyMapLayersStopMarkersChanged()
     }
 
     /// `removeAllAnnotations` strips layer annotations behind the layers' backs;
@@ -807,6 +899,15 @@ public class MapRegionManager: NSObject,
     private func notifyMapLayersAnnotationsCleared() {
         for layer in mapLayers where isMapLayerEnabled(id: layer.id) {
             layer.mapAnnotationsWereCleared()
+        }
+    }
+
+    /// Stops arrive with a fetch, well after the region change that asked for them,
+    /// so a layer that has to keep clear of their markers can't learn where they
+    /// are from `viewportDidChange`.
+    private func notifyMapLayersStopMarkersChanged() {
+        for layer in mapLayers where isMapLayerEnabled(id: layer.id) {
+            layer.stopMarkersDidChange()
         }
     }
 
@@ -830,6 +931,9 @@ public class MapRegionManager: NSObject,
 
     public var searchResponse: SearchResponse? {
         didSet {
+            routeSearchTask?.cancel()
+            routeSearchTask = nil
+
             guard let searchResponse = searchResponse else {
                 return
             }
@@ -886,14 +990,23 @@ public class MapRegionManager: NSObject,
         notifyMapLayersAnnotationsCleared()
 
         mapView.addOverlays(stopsForRoute.polylines)
-        mapView.addAnnotations(stopsForRoute.stops)
+        // `StopsForRoute.stops` is filled in by `HasReferences`; an unresolved
+        // payload has no stops to add, and force-unwrapping it here would trap.
+        mapView.addAnnotations(stopsForRoute.stops ?? [])
+        notifyMapLayersStopMarkersChanged()
+
+        // An unresolved route has no polylines, so its bounding rect is null.
+        // Fitting that rect would move the camera to nowhere.
+        let mapRect = stopsForRoute.mapRect
+        guard !mapRect.isNull else { return }
 
         let inset: CGFloat = 40.0
-        mapView.visibleMapRect = self.mapView.mapRectThatFits(stopsForRoute.mapRect, edgePadding: UIEdgeInsets(top: inset, left: inset, bottom: 200, right: inset))
+        mapView.visibleMapRect = self.mapView.mapRectThatFits(mapRect, edgePadding: mapView.edgePadding(top: inset, horizontal: inset, bottom: 200))
     }
 
     private func displaySearchResult(stop: Stop) {
         mapView.addAnnotation(stop)
+        notifyMapLayersStopMarkersChanged()
         mapView.setCenterCoordinate(centerCoordinate: stop.coordinate, zoomLevel: 18, animated: true)
         mapView.selectAnnotation(stop, animated: false)
 
@@ -913,21 +1026,57 @@ public class MapRegionManager: NSObject,
 
         do {
             let response = try await apiService.getStopsForRoute(routeID: route.id)
-            await MainActor.run {
-                self.searchResponse = SearchResponse(response: searchResponse, substituteResult: response.entry)
+            guard !Task.isCancelled, self.searchResponse === searchResponse else {
+                return
             }
+            routeSearchTask = nil
+            self.searchResponse = SearchResponse(response: searchResponse, substituteResult: response.entry)
         } catch {
+            guard !Task.isCancelled, !error.isCancellation, self.searchResponse === searchResponse else {
+                return
+            }
+            routeSearchTask = nil
             await self.application.displayError(error)
         }
     }
 
     func loadSearchResponse(_ searchResponse: SearchResponse, route: Route) {
-        Task {
+        routeSearchTask?.cancel()
+        routeSearchTask = Task {
             await _loadSearchResponse(searchResponse, route: route)
         }
     }
 
     // MARK: - Stop Annotation Delegate
+
+    private struct RecentHighSeverityAlertsCache {
+        let revision: UInt64
+        let alerts: [AgencyAlert]
+    }
+
+    private var recentHighSeverityAlertsCache: RecentHighSeverityAlertsCache?
+
+    private func currentRecentHighSeverityAlerts() -> [AgencyAlert] {
+        // Read `alertsRevision` before `recentHighSeverityAlerts` so a concurrent
+        // store update can never tag stale alerts with a newer revision.
+        let revision = application.alertsStore.alertsRevision
+        if let cached = recentHighSeverityAlertsCache, cached.revision == revision {
+            return cached.alerts
+        }
+
+        let wasEmpty = recentHighSeverityAlertsCache == nil
+        let alerts = application.alertsStore.recentHighSeverityAlerts
+        recentHighSeverityAlertsCache = RecentHighSeverityAlertsCache(revision: revision, alerts: alerts)
+        if wasEmpty {
+            // Drop the snapshot once the current main-runloop pass finishes so
+            // pins rendered in the same burst share one evaluation while later
+            // passes re-check time-based active periods and the 8-hour window.
+            DispatchQueue.main.async { [weak self] in
+                self?.recentHighSeverityAlertsCache = nil
+            }
+        }
+        return alerts
+    }
 
     func isStopBookmarked(_ stop: Stop) -> Bool {
         application.userDataStore.findBookmark(stopID: stop.id) != nil
@@ -937,24 +1086,12 @@ public class MapRegionManager: NSObject,
         application.stopIconFactory
     }
 
-    /// The redesigned Stop page opens as a sheet directly over the map, so the callout's
-    /// preview-then-chevron detour costs a tap and buys nothing. The legacy Stop page pushes onto
-    /// the navigation stack, replacing the map wholesale, and keeps the callout as its preview.
-    var showsStopAnnotationCallouts: Bool {
-        !FeatureFlags.isNewStopPageEnabled(userDefaults: application.userDefaults)
+    var clustersStops: Bool {
+        application.userDefaults.bool(forKey: FeatureFlags.clustersStopsKey)
     }
 
-    /// Re-asks every stop annotation currently on the map whether it should show a callout.
-    ///
-    /// `canShowCallout` is computed once, when `viewFor` attaches the delegate, but
-    /// `showsStopAnnotationCallouts` reads a feature flag the user can flip from Settings without
-    /// relaunching. Everything else that opens a stop reads that flag live, so without this the
-    /// annotations already on screen keep answering with the rule from launch: the legacy Stop
-    /// page opens on the first tap with no callout in between.
-    public func refreshStopAnnotationCallouts() {
-        for annotation in mapView.annotations {
-            (mapView.view(for: annotation) as? StopAnnotationView)?.updateCalloutVisibility()
-        }
+    func hasAlert(for stop: Stop) -> Bool {
+        return currentRecentHighSeverityAlerts().contains { $0.applies(to: stop) }
     }
 
     /// Above this visible-map-rect height (map points), stop pins are too
@@ -1029,6 +1166,7 @@ public class MapRegionManager: NSObject,
         // region-scale bounding box is exactly what the 40,000-height gate prevents.
         guard mapView.visibleMapRect.height <= MapRegionManager.requiredHeightToShowStops else {
             mapView.removeAnnotations(type: Stop.self)
+            notifyMapLayersStopMarkersChanged()
             return
         }
 
@@ -1092,16 +1230,7 @@ public class MapRegionManager: NSObject,
         let request = MKMapItemRequest(mapFeatureAnnotation: feature)
 
         do {
-            // MKMapItemRequest and MKMapItem aren't Sendable, and Swift 6.2
-            // (CI's toolchain) won't let them cross the main-actor boundary
-            // around the nonisolated async `mapItem` accessor. Run the fetch in
-            // a detached task, handing each value across in a box: the request
-            // is one-shot and the fetched item has no other owner until the
-            // transfer completes.
-            let requestBox = UncheckedSendableBox(value: request)
-            let mapItem = try await Task.detached {
-                UncheckedSendableBox(value: try await requestBox.value.mapItem)
-            }.value.value
+            let mapItem = try await request.mapItem
 
             let searchRequest = SearchRequest(
                 query: mapItem.name ?? UserDroppedPin.defaultTitle,
@@ -1147,10 +1276,6 @@ public class MapRegionManager: NSObject,
 
     public func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView) {
         mapViewDelegate?.mapView(mapView, didDeselect: view)
-    }
-
-    public func mapView(_ mapView: MKMapView, annotationView view: MKAnnotationView, calloutAccessoryControlTapped control: UIControl) {
-        mapViewDelegate?.mapView(mapView, annotationView: view, calloutAccessoryControlTapped: control)
     }
 
     public func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
@@ -1268,7 +1393,8 @@ public class MapRegionManager: NSObject,
     }
 
     public func regionsService(_ service: RegionsService, updatedRegion region: Region) {
-        mapView.setVisibleMapRect(region.serviceRect, animated: true)
+        guard let rect = LaunchMapCamera.validServiceRect(for: region) else { return }
+        mapView.setVisibleMapRect(rect, animated: true)
     }
 
     @MainActor
@@ -1307,9 +1433,11 @@ public class MapRegionManager: NSObject,
         // Limit stored pins to prevent unbounded growth
         limitStoredPins(maxPins: 10)
     }
+}
 
-    // MARK: - User-dropped pin management
+// MARK: - User-dropped pin management
 
+extension MapRegionManager {
     /// Removes a specific user-dropped pin from the map and cleans up associated data
     public func removeUserAnnotation(_ annotation: UserDroppedPin) {
         // Notify delegates first (so UI can dismiss while data is still vaguely valid, though irrelevant)
@@ -1420,13 +1548,17 @@ public class MapRegionManager: NSObject,
                 return
             }
             Logger.error("Geocoding error: \(error.localizedDescription)")
-            annotation.title = "Unknown Location"
-            annotation.subtitle = "Could not retrieve location details"
+            annotation.title = UserDroppedPin.defaultTitle
+            annotation.subtitle = OBALoc(
+                "map_controller.dropped_pin_no_details",
+                value: "Could not retrieve location details",
+                comment: "Subtitle of a pin the user dropped on the map when looking up its address failed."
+            )
             return
         }
 
         guard let placemark = placemarks?.first else {
-            annotation.title = "Unknown Location"
+            annotation.title = UserDroppedPin.defaultTitle
             return
         }
 
@@ -1484,7 +1616,7 @@ public class MapRegionManager: NSObject,
         }
 
         // Set the annotation text
-        annotation.title = titleComponents.isEmpty ? "Unknown Location" : titleComponents.joined(separator: ", ")
+        annotation.title = titleComponents.isEmpty ? UserDroppedPin.defaultTitle : titleComponents.joined(separator: ", ")
         annotation.subtitle = subtitleComponents.joined(separator: ", ")
     }
 }
@@ -1519,7 +1651,7 @@ extension MapRegionManager {
             }
 
             // Published before caching, so the pins aren't waiting on a SQLite write.
-            saveStopsToCache(stops)
+            await saveStopsToCache(stops)
         } catch {
             // A cancelled request isn't a failure. It arrives in more than one
             // shape — Swift's `CancellationError`, or a URLSession
@@ -1532,7 +1664,8 @@ extension MapRegionManager {
             Logger.error("API stop request failed, attempting cache fallback: \(error)")
 
             // On API failure, try serving from cache before showing error.
-            let cachedStops = cachedStops(in: mapRegion)
+            let cachedStops = await cachedStops(in: mapRegion)
+            if Task.isCancelled { return }
             if !cachedStops.isEmpty {
                 await MainActor.run {
                     self.setStops(cachedStops)
@@ -1543,12 +1676,21 @@ extension MapRegionManager {
         }
     }
 
+    /// The most stops one cached read returns, nearest the centre first. With a
+    /// whole region synced (#1555) the box can hold hundreds; the panel keeps
+    /// only the 400 nearest anyway (`MapStopsObserver`'s render cap).
+    static let cachedStopReadLimit = 400
+
     /// Reads cached stops for `mapRegion` (already fudge-factor expanded) from
-    /// `StopCacheRepository`, using a bounding-box query. Returns `[]` when the
-    /// repository or current region is unavailable, or nothing is cached.
+    /// `StopCacheRepository`, using a bounding-box query capped at
+    /// `cachedStopReadLimit`. Returns `[]` when the repository or current region
+    /// is unavailable, or nothing is cached.
+    ///
+    /// The read and decode run off the main actor: with a full cache they take
+    /// milliseconds that panning shouldn't pay.
     ///
     /// See: https://github.com/OneBusAway/onebusaway-ios/issues/62
-    private func cachedStops(in mapRegion: MKCoordinateRegion) -> [Stop] {
+    private func cachedStops(in mapRegion: MKCoordinateRegion) async -> [Stop] {
         guard
             let regionId = application.currentRegion?.regionIdentifier,
             let repository = application.stopCacheRepository
@@ -1560,21 +1702,30 @@ extension MapRegionManager {
         let maxLat = mapRegion.center.latitude + mapRegion.span.latitudeDelta / 2.0
         let minLon = mapRegion.center.longitude - mapRegion.span.longitudeDelta / 2.0
         let maxLon = mapRegion.center.longitude + mapRegion.span.longitudeDelta / 2.0
+        let limit = Self.cachedStopReadLimit
 
-        return repository.stopsInRegion(
-            minLat: minLat, maxLat: maxLat,
-            minLon: minLon, maxLon: maxLon,
-            regionId: regionId
-        )
+        return await Task.detached(priority: .userInitiated) {
+            repository.stopsInRegion(
+                minLat: minLat, maxLat: maxLat,
+                minLon: minLon, maxLon: maxLon,
+                regionId: regionId,
+                limit: limit
+            )
+        }.value
     }
 
     /// Persists `stops` to `StopCacheRepository` for offline use.
+    /// The write runs in a detached task, off the main actor: a long hold on
+    /// the shared database queue (e.g. behind a `VACUUM`) must not stall the
+    /// map. Callers await it, so `refreshStopCache` still writes before its
+    /// caller re-serves from the cache.
     /// See: https://github.com/OneBusAway/onebusaway-ios/issues/62
-    private func saveStopsToCache(_ stops: [Stop]) {
-        if let regionId = application.currentRegion?.regionIdentifier,
-           let repository = application.stopCacheRepository {
+    private func saveStopsToCache(_ stops: [Stop]) async {
+        guard let regionId = application.currentRegion?.regionIdentifier,
+              let repository = application.stopCacheRepository else { return }
+        await Task.detached(priority: .userInitiated) {
             repository.saveStops(stops, regionId: regionId)
-        }
+        }.value
     }
 
     /// Fetches stops, caches them, and returns the set so callers can publish it
@@ -1582,7 +1733,7 @@ extension MapRegionManager {
     /// `nil` when no API service is configured; rethrows network errors.
     private func refreshStopCache(in region: MKCoordinateRegion) async throws -> [Stop]? {
         guard let stops = try await fetchStops(in: region) else { return nil }
-        saveStopsToCache(stops)
+        await saveStopsToCache(stops)
         return stops
     }
 
@@ -1597,7 +1748,7 @@ extension MapRegionManager {
     /// Returns `nil` when no API service is configured — callers must be able to
     /// tell "nothing was attempted" from "the fetch succeeded and this region
     /// genuinely has no stops", because only the latter should be published.
-    private func fetchStops(in region: MKCoordinateRegion) async throws -> [Stop]? {
+    private func fetchStops(in region: MKCoordinateRegion, fudgeFactor: Double? = nil) async throws -> [Stop]? {
         guard let apiService = application.apiService else { return nil }
 
         await MainActor.run {
@@ -1609,7 +1760,7 @@ extension MapRegionManager {
             }
         }
 
-        let mapRegion = fudgedRegion(for: region, factor: preferredLoadDataRegionFudgeFactor)
+        let mapRegion = fudgedRegion(for: region, factor: fudgeFactor ?? preferredLoadDataRegionFudgeFactor)
         return try await apiService.getStops(region: mapRegion).list
     }
 
@@ -1632,7 +1783,7 @@ extension MapRegionManager {
         // cancelled — a settle superseded by a newer one shouldn't pay for a
         // GRDB read whose result would be thrown away.
         guard !Task.isCancelled else { return false }
-        let cachedStops = cachedStops(in: fudgedRegion(for: region, factor: preferredLoadDataRegionFudgeFactor))
+        let cachedStops = await cachedStops(in: fudgedRegion(for: region, factor: preferredLoadDataRegionFudgeFactor))
         guard !cachedStops.isEmpty, !Task.isCancelled else { return false }
 
         await MainActor.run {
@@ -1692,8 +1843,12 @@ extension MapRegionManager {
                 // already has pins. An *empty* result is different: the fetch
                 // succeeded and this region really has no stops, so it must be
                 // published so `stops` stops describing the region we left.
-                guard let fetched = try await self.refreshStopCache(in: region) else { return }
-                guard !Task.isCancelled else { return }
+                guard let fetched = try await self.refreshStopCache(in: region), !Task.isCancelled else { return }
+
+                // Nothing in view: look wider once before showing an empty map.
+                if await self.publishWidenedStopsIfEmpty(fetched, in: region) {
+                    return
+                }
 
                 if self.application.stopCacheRepository == nil {
                     // No cache to round-trip through, so publish directly —
@@ -1730,6 +1885,33 @@ extension MapRegionManager {
                 }
             }
         }
+    }
+
+    /// When `fetched` is empty, fetches stops `expandedSearchFudgeFactor` times
+    /// wider than `region` and publishes them.
+    ///
+    /// Returns `true` when the caller has nothing left to do: the wider stops
+    /// were published, or the request was superseded while fetching them.
+    /// Returns `false` when `fetched` had stops, or the wider search found
+    /// none or failed, so the caller publishes `fetched` as usual. The wider
+    /// search is best effort, so its failure is never surfaced.
+    ///
+    /// Published as fetched: the cache band read only covers the default
+    /// fudge factor, so re-serving from the cache would drop the wider stops.
+    private func publishWidenedStopsIfEmpty(_ fetched: [Stop], in region: MKCoordinateRegion) async -> Bool {
+        guard fetched.isEmpty else { return false }
+        let widened: [Stop]
+        do {
+            widened = try await fetchStops(in: region, fudgeFactor: Self.expandedSearchFudgeFactor) ?? []
+        } catch {
+            return Task.isCancelled || error.isCancellation
+        }
+        guard !Task.isCancelled else { return true }
+        guard !widened.isEmpty else { return false }
+        await saveStopsToCache(widened)
+        guard !Task.isCancelled else { return true }
+        await MainActor.run { publishStopsToDelegates(widened) }
+        return true
     }
 
     /// Cancels any stops request scheduled via `scheduleStopsRequest(in:)` that
@@ -1769,6 +1951,25 @@ extension MapRegionManager: LocationServiceDelegate {
 
         annotationView.showUserHeading(heading)
     }
+}
+
+// MARK: - Agency Alerts Delegate
+
+extension MapRegionManager: AgencyAlertsDelegate {
+    /// Pins on screen worked out their alert when they were shown; bring them up
+    /// to date, so VoiceOver reads an alert that loaded since.
+    public func agencyAlertsUpdated() {
+        for annotation in mapView.annotations {
+            (mapView.view(for: annotation) as? StopAnnotationView)?.refreshAlert()
+        }
+        NotificationCenter.default.post(name: .mapStopAlertsDidChange, object: self)
+    }
+}
+
+extension Notification.Name {
+    /// Posted (object: the `MapRegionManager`) when agency alerts load, so the
+    /// SwiftUI map, which has no annotation views to refresh, draws its pins again.
+    static let mapStopAlertsDidChange = Notification.Name("OBAMapStopAlertsDidChange")
 }
 
 // swiftlint:enable file_length

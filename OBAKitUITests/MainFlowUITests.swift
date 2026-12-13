@@ -11,22 +11,21 @@ import XCTest
 
 /// Smoke tests for the main app UI with a region already selected.
 ///
-/// The current region is injected through the UserDefaults argument domain
-/// (`-OBACurrentRegionIdentifierUserDefaultsKey <integer>1</integer>` = Puget Sound,
-/// which is bundled in regions.json), so onboarding is skipped without any
-/// stored state on the simulator.
-final class MainFlowUITests: XCTestCase {
+/// The region and the onboarding seen-step store are both injected through the
+/// UserDefaults argument domain, so the app reaches the main UI without relying
+/// on anything left on the simulator. See `OnboardingBypass` for why the region
+/// alone is not enough.
+// nonisolated: the target defaults to the main actor, and XCTestCase\'s
+// initializers and setUp are nonisolated.
+nonisolated final class MainFlowUITests: XCTestCase {
 
-    private var app: XCUIApplication!
+    @MainActor private var app: XCUIApplication!
 
-    override func setUpWithError() throws {
+    @MainActor override func setUp() async throws {
         continueAfterFailure = false
 
         app = XCUIApplication()
-        app.launchArguments += [
-            "-AppleLanguages", "(en)",
-            "-OBACurrentRegionIdentifierUserDefaultsKey", "<integer>1</integer>"
-        ]
+        app.launchArguments += OnboardingBypass.launchArguments
 
         // These tests run against the live network: a real high-severity alert in
         // the region would otherwise pop a modal bulletin over the UI mid-test.
@@ -49,7 +48,7 @@ final class MainFlowUITests: XCTestCase {
         app.launch()
     }
 
-    func test_appLaunches_withTabBar_andOnboardingIsSkipped() throws {
+    @MainActor func test_appLaunches_withTabBar_andOnboardingIsSkipped() throws {
         XCTAssertTrue(
             app.tabBars.firstMatch.waitForExistence(timeout: 30),
             "Tab bar should appear on launch when a region is already selected")
@@ -58,11 +57,11 @@ final class MainFlowUITests: XCTestCase {
             "Onboarding must not appear when a region is already selected")
     }
 
-    func test_allTabs_openWithoutCrashing() throws {
+    @MainActor func test_allTabs_openWithoutCrashing() throws {
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 30))
 
-        for tabName in ["Recent", "Bookmarks", "More", "Map"] {
+        for tabName in ["tab_recent", "tab_bookmarks", "tab_more", "tab_map"] {
             let tab = tabBar.buttons[tabName]
             XCTAssertTrue(tab.waitForExistence(timeout: 10), "Tab '\(tabName)' should exist")
             tab.tap()
@@ -78,7 +77,7 @@ final class MainFlowUITests: XCTestCase {
     /// bulletin above all other content. Region-wide alerts (empty GTFS-RT `agency_id`,
     /// as served by sidecar.onebusaway.org) used to be silently dropped during parsing,
     /// so the bulletin never appeared.
-    func test_regionWideAlertBulletin_appears_andIsDismissible() throws {
+    @MainActor func test_regionWideAlertBulletin_appears_andIsDismissible() throws {
         // Relaunch with the bulletin suppression removed and a synthetic
         // region-wide alert injected (DEBUG-only hook), so this test does not
         // depend on a real alert being live in the region.
@@ -111,7 +110,7 @@ final class MainFlowUITests: XCTestCase {
     /// SpringBoard proxy rather than `app` — and directly, rather than via an
     /// interruption monitor, since a withheld scene never delivers the interaction
     /// an interruption monitor depends on.
-    private func dismissSystemPermissionDialogs() {
+    @MainActor private func dismissSystemPermissionDialogs() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let buttonLabels = ["Allow", "Allow Once", "Allow While Using App", "Allow While Using the App", "OK", "Don't Allow"]
 
@@ -127,7 +126,7 @@ final class MainFlowUITests: XCTestCase {
         }
     }
 
-    func test_tripPlannerTip_rendersContent() throws {
+    @MainActor func test_tripPlannerTip_rendersContent() throws {
         // Relaunch with all tips forced visible (DEBUG-only hook) so the test
         // doesn't depend on TipKit's display-frequency or invalidation state.
         app.launchEnvironment["TEST_SHOW_ALL_TIPS"] = "1"
@@ -147,11 +146,11 @@ final class MainFlowUITests: XCTestCase {
             "Trip planner tip popover should display its message")
     }
 
-    func test_moreTab_showsSettingsContent() throws {
+    @MainActor func test_moreTab_showsSettingsContent() throws {
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 30))
 
-        let moreTab = tabBar.buttons["More"]
+        let moreTab = tabBar.buttons["tab_more"]
         moreTab.tap()
         // Re-tap to trigger the interruption monitor without touching screen content.
         moreTab.tap()

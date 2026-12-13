@@ -22,6 +22,9 @@ public extension Notification.Name {
 
     /// Posted whenever proximity alerts are added or deleted in the UserDataStore.
     static let proximityAlertsDidChange = Notification.Name("UserDataStore.proximityAlertsDidChange")
+
+    /// Posted whenever bookmark groups are added, updated, reordered, or deleted in the UserDataStore.
+    static let bookmarkGroupsDidChange = Notification.Name("UserDataStore.bookmarkGroupsDidChange")
 }
 
 /// `UserDataStore` is a repository for the user's data, such as bookmarks, and recent stops.
@@ -45,10 +48,10 @@ public protocol UserDataStore: NSObjectProtocol {
     /// off by default (#1278). Surfaced in Settings > Accessibility.
     var stopTripCompactMode: Bool { get set }
 
-    /// Whether opening a stop from a trip applies transfer-relative times
-    /// and the "Arriving at XX:XX via ###" banner. Default `true` so existing
-    /// riders keep current behavior; Settings > Arrival & Departure Display can turn it off.
-    var showTransferArrivalBanner: Bool { get set }
+    /// Whether opening a stop from a trip highlights that trip's departure on
+    /// the stop page. Default `true` so existing riders keep current behavior;
+    /// Settings > Arrival & Departure Display can turn it off.
+    var highlightTransferTrip: Bool { get set }
 
     /// Whether arrival/departure clock times use the transit region's time
     /// zone (with a short offset badge when the phone differs). Default
@@ -234,14 +237,20 @@ public protocol UserDataStore: NSObjectProtocol {
 
     /// Store a new proximity alert.
     /// - Parameter proximityAlert: The proximity alert to store.
-    func add(proximityAlert: ProximityAlert)
+    /// - Returns: `false` when the change couldn't be saved; nothing changed.
+    @discardableResult
+    func add(proximityAlert: ProximityAlert) -> Bool
 
     /// Delete a proximity alert.
     /// - Parameter proximityAlert: The proximity alert to delete.
-    func delete(proximityAlert: ProximityAlert)
+    /// - Returns: `false` when the change couldn't be saved; nothing changed.
+    @discardableResult
+    func delete(proximityAlert: ProximityAlert) -> Bool
 
     /// Delete all proximity alerts.
-    func deleteAllProximityAlerts()
+    /// - Returns: `false` when the change couldn't be saved; nothing changed.
+    @discardableResult
+    func deleteAllProximityAlerts() -> Bool
 
     /// Deletes all proximity alerts that have expired (older than 24 hours).
     func deleteExpiredProximityAlerts()
@@ -349,7 +358,7 @@ public protocol UserDataStore: NSObjectProtocol {
     /// The user's preferred walking speed in meters per second.
     var walkingSpeedMetersPerSecond: Double { get set }
 
-    /// The source of the walking speed value (manual preset or HealthKit).
+    /// The source of the walking speed value (manual preset or synced).
     var walkingSpeedSource: WalkingSpeedSource { get set }
 
     // MARK: - Bike Mode
@@ -358,11 +367,11 @@ public protocol UserDataStore: NSObjectProtocol {
     /// app-wide should use `bikeSpeedMetersPerSecond` instead of `walkingSpeedMetersPerSecond`.
     var bikeModeEnabled: Bool { get set }
 
-    /// The user's effective cycling speed in meters per second (HealthKit-synced value,
+    /// The user's effective cycling speed in meters per second (synced value,
     /// or `BikeSpeed.defaultMetersPerSecond` when no sync has ever succeeded).
     var bikeSpeedMetersPerSecond: Double { get set }
 
-    /// The source of the bike speed value (fixed fallback constant or HealthKit).
+    /// The source of the bike speed value (fixed fallback constant or synced).
     var bikeSpeedSource: BikeSpeedSource { get set }
 
     // MARK: - Alarm Lead Time
@@ -374,12 +383,12 @@ public protocol UserDataStore: NSObjectProtocol {
 }
 
 extension UserDataStore {
-    /// Drops `context` when the rider has turned the transfer banner off, so
-    /// the stop page shows ordinary clock times and the full departure list.
+    /// Drops `context` when the rider has turned the trip highlight off, so
+    /// the stop page highlights no departure.
     /// Lives on the protocol extension rather than the `@objc` protocol:
     /// `TransferContext` is a Swift struct and cannot appear in an ObjC requirement.
     public func displayedTransferContext(_ context: TransferContext?) -> TransferContext? {
-        showTransferArrivalBanner ? context : nil
+        highlightTransferTrip ? context : nil
     }
 }
 
@@ -491,7 +500,7 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
         static let defaultAlarmLeadTimeMinutes = "UserDataStore.defaultAlarmLeadTimeMinutes"
         static let stopUIReducedColors = UserDefaultsStore.stopUIReducedColorsKey
         static let stopTripCompactMode = UserDefaultsStore.stopTripCompactModeKey
-        static let showTransferArrivalBanner = UserDefaultsStore.showTransferArrivalBannerKey
+        static let highlightTransferTrip = UserDefaultsStore.highlightTransferTripKey
         static let showRegionTimeZone = UserDefaultsStore.showRegionTimeZoneKey
     }
 
@@ -507,12 +516,21 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
     /// on the stop and trip pages can observe it; see `stopUIReducedColorsKey`.
     public static let stopTripCompactModeKey = "stopTripCompactMode"
 
-    /// Defaults key for `showTransferArrivalBanner`. Dot-free so a future
+    /// Defaults key for `highlightTransferTrip`. It keeps the old banner name so
+    /// riders who turned the setting off keep their choice. Dot-free so a future
     /// `@AppStorage` reader can observe it; see `stopUIReducedColorsKey`.
-    public static let showTransferArrivalBannerKey = "showTransferArrivalBanner"
+    public static let highlightTransferTripKey = "showTransferArrivalBanner"
 
     /// Defaults key for `showRegionTimeZone`. Dot-free; see `stopUIReducedColorsKey`.
     public static let showRegionTimeZoneKey = "showRegionTimeZone"
+
+    #if DEBUG
+    /// Hook for unit tests to simulate persistence failure and verify that the write rolls back.
+    public var simulatedPersistenceError: Error?
+    /// Optional key filter for `simulatedPersistenceError`. When `nil`, every encoded key fails;
+    /// when non-nil, only writes for that key throw so tests can exercise multi-key rollback.
+    public var simulatedPersistenceErrorKey: String?
+    #endif
 
     public init(userDefaults: UserDefaults) {
         self.userDefaults = userDefaults
@@ -521,7 +539,7 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             UserDefaultsKeys.debugMode: false,
             UserDefaultsKeys.stopUIReducedColors: false,
             UserDefaultsKeys.stopTripCompactMode: false,
-            UserDefaultsKeys.showTransferArrivalBanner: true,
+            UserDefaultsKeys.highlightTransferTrip: true,
             UserDefaultsKeys.showRegionTimeZone: false,
             UserDefaultsKeys.walkingSpeedMetersPerSecond: WalkingSpeed.defaultMetersPerSecond,
             UserDefaultsKeys.walkingSpeedSource: WalkingSpeedSource.manual.rawValue,
@@ -568,14 +586,14 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
         }
     }
 
-    // MARK: - Transfer Arrival Banner
+    // MARK: - Transfer Trip Highlight
 
-    public var showTransferArrivalBanner: Bool {
+    public var highlightTransferTrip: Bool {
         get {
-            return userDefaults.bool(forKey: UserDefaultsKeys.showTransferArrivalBanner)
+            return userDefaults.bool(forKey: UserDefaultsKeys.highlightTransferTrip)
         }
         set {
-            userDefaults.set(newValue, forKey: UserDefaultsKeys.showTransferArrivalBanner)
+            userDefaults.set(newValue, forKey: UserDefaultsKeys.highlightTransferTrip)
         }
     }
 
@@ -598,34 +616,94 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return groups.sorted { $0.sortOrder < $1.sortOrder }
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.bookmarkGroups) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.bookmarkGroups)
+                NotificationCenter.default.post(name: .bookmarkGroupsDidChange, object: self)
+            } catch {
+                Logger.error("Failed to persist bookmark groups: \(error)")
+            }
         }
     }
 
     public func upsert(bookmarkGroup: BookmarkGroup) {
-        if let index = findGroupIndex(id: bookmarkGroup.id) {
-            bookmarkGroups.remove(at: index)
-            bookmarkGroups.insert(bookmarkGroup, at: index)
+        var groups = bookmarkGroups
+        if let index = groups.firstIndex(where: { $0.id == bookmarkGroup.id }) {
+            guard groups[index] != bookmarkGroup else { return }
+            groups[index] = bookmarkGroup
         }
         else {
-            bookmarkGroups.append(bookmarkGroup)
+            groups.append(bookmarkGroup)
         }
+        bookmarkGroups = groups
     }
 
     public func deleteGroup(_ group: BookmarkGroup) {
-        // move the group's bookmarks, if any, out of the group.
-        for bm in bookmarksInGroup(group) {
-            add(bm, to: nil, index: .max)
+        let groupID = group.id
+        var groups = bookmarkGroups
+        let groupIndex = groups.firstIndex(where: { $0.id == groupID })
+        let groupExists = (groupIndex != nil)
+
+        var allBookmarks = bookmarks
+        let groupBookmarks = allBookmarks
+            .filter { $0.groupID == groupID }
+            .sorted { $0.sortOrder < $1.sortOrder }
+
+        guard groupExists || !groupBookmarks.isEmpty else { return }
+
+        let bookmarksChanged = !groupBookmarks.isEmpty
+        if bookmarksChanged {
+            let existingUngrouped = allBookmarks
+                .filter { $0.groupID == nil }
+                .sorted { $0.sortOrder < $1.sortOrder }
+
+            let otherBookmarks = allBookmarks.filter { $0.groupID != nil && $0.groupID != groupID }
+
+            for bm in groupBookmarks {
+                bm.groupID = nil
+            }
+
+            let combinedUngrouped = existingUngrouped + groupBookmarks
+            for (idx, bm) in combinedUngrouped.enumerated() {
+                bm.sortOrder = idx
+            }
+
+            allBookmarks = otherBookmarks + combinedUngrouped
         }
 
-        if let index = findGroupIndex(id: group.id) {
-            bookmarkGroups.remove(at: index)
+        if let groupIndex {
+            groups.remove(at: groupIndex)
+        }
+
+        let originalBookmarks = bookmarks
+        let originalGroups = bookmarkGroups
+
+        do {
+            if bookmarksChanged {
+                try encodeUserDefaultsObjects(allBookmarks, key: UserDefaultsKeys.bookmarks)
+            }
+            if groupExists {
+                try encodeUserDefaultsObjects(groups, key: UserDefaultsKeys.bookmarkGroups)
+            }
+        } catch {
+            try? encodeUserDefaultsObjects(originalBookmarks, key: UserDefaultsKeys.bookmarks)
+            try? encodeUserDefaultsObjects(originalGroups, key: UserDefaultsKeys.bookmarkGroups)
+            Logger.error("Failed to delete bookmark group: \(error)")
+            return
+        }
+
+        if bookmarksChanged {
+            NotificationCenter.default.post(name: .bookmarksDidChange, object: self)
+        }
+        if groupExists {
+            NotificationCenter.default.post(name: .bookmarkGroupsDidChange, object: self)
         }
     }
 
     public func deleteGroup(id: UUID) {
         if let group = findGroup(id: id) {
             deleteGroup(group)
+        } else {
+            deleteGroup(BookmarkGroup(name: "", id: id, sortOrder: 0))
         }
     }
 
@@ -642,23 +720,96 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
     }
 
     public func replaceBookmarkGroups(with newGroups: [BookmarkGroup]) {
-        // All registered groups
-        var groupsToDelete = Set(bookmarkGroups.map { $0.id })
+        let currentGroups = bookmarkGroups
+        let currentGroupIDs = Set(currentGroups.map { $0.id })
+        let newGroupIDs = Set(newGroups.map { $0.id })
+        let deletedGroupIDs = currentGroupIDs.subtracting(newGroupIDs)
 
-        // Remove items from the set that still exist.
-        for g in newGroups {
-            groupsToDelete.remove(g.id)
+        var allBookmarks = bookmarks
+        let orphanedBookmarks = allBookmarks.filter { bm in
+            guard let gid = bm.groupID else { return false }
+            return deletedGroupIDs.contains(gid)
         }
 
-        // Delete the remaining items (which definitionally are items the user has deleted).
-        for uuid in groupsToDelete {
-            deleteGroup(id: uuid)
+        let bookmarksChanged = !orphanedBookmarks.isEmpty
+        if bookmarksChanged {
+            allBookmarks = migrateDeletedGroupBookmarks(
+                deletedGroupIDs: deletedGroupIDs,
+                from: currentGroups,
+                in: allBookmarks
+            )
         }
 
-        // Update/insert the new list of groups.
-        for g in newGroups {
-            upsert(bookmarkGroup: g)
+        let groupsChanged = (currentGroups != newGroups)
+        guard groupsChanged || bookmarksChanged else { return }
+
+        let originalBookmarks = bookmarks
+        let originalGroups = bookmarkGroups
+
+        do {
+            if bookmarksChanged {
+                try encodeUserDefaultsObjects(allBookmarks, key: UserDefaultsKeys.bookmarks)
+            }
+            if groupsChanged {
+                try encodeUserDefaultsObjects(newGroups, key: UserDefaultsKeys.bookmarkGroups)
+            }
+        } catch {
+            try? encodeUserDefaultsObjects(originalBookmarks, key: UserDefaultsKeys.bookmarks)
+            try? encodeUserDefaultsObjects(originalGroups, key: UserDefaultsKeys.bookmarkGroups)
+            Logger.error("Failed to replace bookmark groups: \(error)")
+            return
         }
+
+        if bookmarksChanged {
+            NotificationCenter.default.post(name: .bookmarksDidChange, object: self)
+        }
+        if groupsChanged {
+            NotificationCenter.default.post(name: .bookmarkGroupsDidChange, object: self)
+        }
+    }
+
+    private func migrateDeletedGroupBookmarks(
+        deletedGroupIDs: Set<UUID>,
+        from currentGroups: [BookmarkGroup],
+        in allBookmarks: [Bookmark]
+    ) -> [Bookmark] {
+        let existingUngrouped = allBookmarks
+            .filter { $0.groupID == nil }
+            .sorted { $0.sortOrder < $1.sortOrder }
+
+        let survivingBookmarks = allBookmarks.filter { bm in
+            guard let gid = bm.groupID else { return false }
+            return !deletedGroupIDs.contains(gid)
+        }
+
+        let orderedDeletedGroups = currentGroups.filter { deletedGroupIDs.contains($0.id) }
+        var movedBookmarks: [Bookmark] = []
+        for group in orderedDeletedGroups {
+            let bookmarksInDeletedGroup = allBookmarks
+                .filter { $0.groupID == group.id }
+                .sorted { $0.sortOrder < $1.sortOrder }
+            movedBookmarks.append(contentsOf: bookmarksInDeletedGroup)
+        }
+
+        let knownDeletedIDs = Set(orderedDeletedGroups.map(\.id))
+        let otherOrphanedIDs = deletedGroupIDs.subtracting(knownDeletedIDs)
+        if !otherOrphanedIDs.isEmpty {
+            let otherOrphanedBookmarks = allBookmarks
+                .filter { bm in bm.groupID.map(otherOrphanedIDs.contains) == true }
+                .sorted { $0.sortOrder < $1.sortOrder }
+            movedBookmarks.append(contentsOf: otherOrphanedBookmarks)
+        }
+
+        for bm in movedBookmarks {
+            bm.groupID = nil
+        }
+
+        let combinedUngrouped = existingUngrouped + movedBookmarks
+        for (idx, bm) in combinedUngrouped.enumerated() {
+            bm.sortOrder = idx
+        }
+
+        return survivingBookmarks + combinedUngrouped
     }
 
     // MARK: - Bookmarks
@@ -668,7 +819,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [Bookmark].self, key: UserDefaultsKeys.bookmarks) ?? []
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.bookmarks) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.bookmarks)
+            } catch {
+                Logger.error("Failed to persist bookmarks: \(error)")
+            }
         }
     }
 
@@ -698,25 +853,47 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
 
     // swiftlint:enable for_where
 
-    public func add(_ bookmark: Bookmark, to group: BookmarkGroup?, index: Int) {
-        let oldGroupID = bookmark.groupID
-
-        if let group = group {
-            upsert(bookmarkGroup: group)
+    private func groupUpdateForAdd(_ group: BookmarkGroup?) -> (original: [BookmarkGroup], updated: [BookmarkGroup])? {
+        guard let group else { return nil }
+        let original = bookmarkGroups
+        var updated = original
+        if let existingIndex = updated.firstIndex(where: { $0.id == group.id }) {
+            guard updated[existingIndex] != group else { return nil }
+            updated[existingIndex] = group
+            return (original, updated)
         }
+        updated.append(group)
+        return (original, updated)
+    }
 
-        bookmark.groupID = group?.id ?? nil
+    private func isNoOpBookmarkAdd(_ bookmark: Bookmark, newGroupID: UUID?, index: Int, allExisting: [Bookmark]) -> Bool {
+        guard let stored = allExisting.first(where: { $0.id == bookmark.id }),
+              stored.groupID == newGroupID,
+              stored.isEqual(bookmark) else {
+            return false
+        }
+        let currentGroup = allExisting
+            .filter { $0.groupID == newGroupID }
+            .sorted { $0.sortOrder < $1.sortOrder }
+        let currentIndex = currentGroup.firstIndex(where: { $0.id == bookmark.id })
+        let maxIndex = max(0, currentGroup.count - 1)
+        let targetClampedIndex = max(0, min(index, maxIndex))
+        return currentIndex == targetClampedIndex
+    }
 
-        // Decode once, mutate in memory, encode once. The previous loop called
-        // `bookmarks` get/set (full plist round-trip) per row, which froze the
-        // UI for several seconds with a dozen bookmarks. See #548.
-        var all = bookmarks.filter { $0.id != bookmark.id }
-        let newGroupID = bookmark.groupID
-
+    private func reorderedBookmarksForAdd(
+        allExisting: [Bookmark],
+        bookmark: Bookmark,
+        newGroupID: UUID?,
+        oldGroupID: UUID?,
+        index: Int
+    ) -> [Bookmark] {
+        var all = allExisting.filter { $0.id != bookmark.id }
         var destination = all
             .filter { $0.groupID == newGroupID }
             .sorted { $0.sortOrder < $1.sortOrder }
-        destination.insert(bookmark, at: min(index, destination.count))
+        let clampedIndex = max(0, min(index, destination.count))
+        destination.insert(bookmark, at: clampedIndex)
         for (idx, elt) in destination.enumerated() {
             elt.sortOrder = idx
         }
@@ -733,8 +910,54 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
                 elt.sortOrder = idx
             }
         }
+        return all
+    }
 
-        bookmarks = all
+    public func add(_ bookmark: Bookmark, to group: BookmarkGroup?, index: Int) {
+        let oldGroupID = bookmark.groupID
+        let newGroupID = group?.id
+        let groupUpdate = groupUpdateForAdd(group)
+        // Decode once, mutate in memory, encode once. The previous loop called
+        // `bookmarks` get/set (full plist round-trip) per row, which froze the
+        // UI for several seconds with a dozen bookmarks. See #548.
+        let allExisting = bookmarks
+
+        if groupUpdate == nil && isNoOpBookmarkAdd(bookmark, newGroupID: newGroupID, index: index, allExisting: allExisting) {
+            return
+        }
+
+        let originalGroupID = bookmark.groupID
+        let originalSortOrder = bookmark.sortOrder
+        bookmark.groupID = newGroupID
+
+        let all = reorderedBookmarksForAdd(
+            allExisting: allExisting,
+            bookmark: bookmark,
+            newGroupID: newGroupID,
+            oldGroupID: oldGroupID,
+            index: index
+        )
+
+        var wroteGroups = false
+        do {
+            if let groupUpdate {
+                try encodeUserDefaultsObjects(groupUpdate.updated, key: UserDefaultsKeys.bookmarkGroups)
+                wroteGroups = true
+            }
+            try encodeUserDefaultsObjects(all, key: UserDefaultsKeys.bookmarks)
+        } catch {
+            if let groupUpdate, wroteGroups {
+                try? userDefaults.encodeUserDefaultsObjects(groupUpdate.original, key: UserDefaultsKeys.bookmarkGroups)
+            }
+            bookmark.groupID = originalGroupID
+            bookmark.sortOrder = originalSortOrder
+            Logger.error("Failed to persist bookmark add: \(error)")
+            return
+        }
+
+        if groupUpdate != nil {
+            NotificationCenter.default.post(name: .bookmarkGroupsDidChange, object: self)
+        }
         NotificationCenter.default.post(name: .bookmarksDidChange, object: self)
     }
 
@@ -743,14 +966,22 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
         guard let index = allBookmarks.firstIndex(where: { $0.id == bookmark.id }) else { return }
         guard allBookmarks[index].isPinned != isPinned else { return }
 
-        allBookmarks[index].isPinned = isPinned
+        for b in allBookmarks where b.id == bookmark.id {
+            b.isPinned = isPinned
+        }
+
+        do {
+            try encodeUserDefaultsObjects(allBookmarks, key: UserDefaultsKeys.bookmarks)
+        } catch {
+            Logger.error("Failed to persist pinned state: \(error)")
+            return
+        }
+
         // Keep the caller's instance in step. `bookmarks`' getter decodes fresh
         // objects, so the one the caller is holding is a different instance than
         // the one just written — without this its `isPinned` would still read
         // stale to whoever kept a reference.
         bookmark.isPinned = isPinned
-        bookmarks = allBookmarks
-
         NotificationCenter.default.post(name: .bookmarksDidChange, object: self)
     }
 
@@ -761,7 +992,13 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
         bookmark.groupID = all[index].groupID
         bookmark.sortOrder = all[index].sortOrder
         all[index] = bookmark
-        bookmarks = all
+
+        do {
+            try encodeUserDefaultsObjects(all, key: UserDefaultsKeys.bookmarks)
+        } catch {
+            Logger.error("Failed to persist bookmark update: \(error)")
+            return
+        }
 
         NotificationCenter.default.post(name: .bookmarksDidChange, object: self)
     }
@@ -779,7 +1016,13 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             elt.sortOrder = idx
         }
 
-        bookmarks = all
+        do {
+            try encodeUserDefaultsObjects(all, key: UserDefaultsKeys.bookmarks)
+        } catch {
+            Logger.error("Failed to persist bookmark deletion: \(error)")
+            return
+        }
+
         NotificationCenter.default.post(name: .bookmarksDidChange, object: self)
     }
 
@@ -825,7 +1068,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [Stop].self, key: UserDefaultsKeys.recentStops) ?? []
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.recentStops) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.recentStops)
+            } catch {
+                Logger.error("Failed to persist recentStops: \(error)")
+            }
         }
     }
 
@@ -971,7 +1218,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [Alarm].self, key: UserDefaultsKeys.alarms) ?? []
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.alarms) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.alarms)
+            } catch {
+                Logger.error("Failed to persist alarms: \(error)")
+            }
         }
     }
 
@@ -998,30 +1249,55 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [ProximityAlert].self, key: UserDefaultsKeys.proximityAlerts) ?? []
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.proximityAlerts) // swiftlint:disable:this force_try
+            persistProximityAlerts(newValue)
         }
     }
 
-    public func add(proximityAlert: ProximityAlert) {
-        proximityAlerts.append(proximityAlert)
-        NotificationCenter.default.post(name: .proximityAlertsDidChange, object: self)
+    /// Persists the given proximity-alert list to `UserDefaults`.
+    ///
+    /// - Returns: `true` when the write succeeds; `false` when encoding or
+    ///   storage fails (the error is logged and the stored value is unchanged).
+    @discardableResult
+    private func persistProximityAlerts(_ alerts: [ProximityAlert]) -> Bool {
+        do {
+            try encodeUserDefaultsObjects(alerts, key: UserDefaultsKeys.proximityAlerts)
+            return true
+        } catch {
+            Logger.error("Failed to persist proximityAlerts: \(error)")
+            return false
+        }
     }
 
-    public func delete(proximityAlert: ProximityAlert) {
-        proximityAlerts.removeAll { $0 == proximityAlert }
+    @discardableResult
+    public func add(proximityAlert: ProximityAlert) -> Bool {
+        var alerts = proximityAlerts
+        alerts.append(proximityAlert)
+        guard persistProximityAlerts(alerts) else { return false }
         NotificationCenter.default.post(name: .proximityAlertsDidChange, object: self)
+        return true
     }
 
-    public func deleteAllProximityAlerts() {
-        proximityAlerts.removeAll()
+    @discardableResult
+    public func delete(proximityAlert: ProximityAlert) -> Bool {
+        var alerts = proximityAlerts
+        alerts.removeAll { $0 == proximityAlert }
+        guard persistProximityAlerts(alerts) else { return false }
         NotificationCenter.default.post(name: .proximityAlertsDidChange, object: self)
+        return true
+    }
+
+    @discardableResult
+    public func deleteAllProximityAlerts() -> Bool {
+        guard persistProximityAlerts([]) else { return false }
+        NotificationCenter.default.post(name: .proximityAlertsDidChange, object: self)
+        return true
     }
 
     public func deleteExpiredProximityAlerts() {
         let current = proximityAlerts
         let filtered = current.filter { !$0.isExpired }
         guard filtered.count != current.count else { return }
-        proximityAlerts = filtered
+        guard persistProximityAlerts(filtered) else { return }
         NotificationCenter.default.post(name: .proximityAlertsDidChange, object: self)
     }
 
@@ -1140,7 +1416,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [CompletedSurvey].self, key: UserDefaultsKeys.completedSurveys) ?? []
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.completedSurveys) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.completedSurveys)
+            } catch {
+                Logger.error("Failed to persist completedSurveys: \(error)")
+            }
         }
     }
 
@@ -1149,7 +1429,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [SurveyForLater].self, key: UserDefaultsKeys.surveysForLater) ?? []
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.surveysForLater) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.surveysForLater)
+            } catch {
+                Logger.error("Failed to persist surveysForLater: \(error)")
+            }
         }
     }
 
@@ -1179,7 +1463,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [String: StopPreferences].self, key: UserDefaultsKeys.stopPreferences) ?? [:]
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.stopPreferences) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.stopPreferences)
+            } catch {
+                Logger.error("Failed to persist stopPreferences: \(error)")
+            }
         }
     }
 
@@ -1217,7 +1505,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [String: Bool].self, key: UserDefaultsKeys.readServiceAlerts) ?? [:]
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.readServiceAlerts) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.readServiceAlerts)
+            } catch {
+                Logger.error("Failed to persist readServiceAlerts: \(error)")
+            }
         }
     }
 
@@ -1242,7 +1534,11 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
             return decodeUserDefaultsObjects(type: [String: Bool].self, key: UserDefaultsKeys.tripPlanningEnabled) ?? [:]
         }
         set {
-            try! encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.tripPlanningEnabled) // swiftlint:disable:this force_try
+            do {
+                try encodeUserDefaultsObjects(newValue, key: UserDefaultsKeys.tripPlanningEnabled)
+            } catch {
+                Logger.error("Failed to persist tripPlanningEnabled: \(error)")
+            }
         }
     }
 
@@ -1273,10 +1569,13 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
     }
 
     public func setAllAgenciesEnabledForVehicleFeed(_ enabled: Bool, agencyIDs: [String]) {
+        // An empty agency list is a no-op: it means the agencies for the
+        // current region never loaded, and the old "clear all" behaviour wiped
+        // every region's choices.
         if enabled {
-            disabledVehicleFeedAgencyIDs = []
+            disabledVehicleFeedAgencyIDs = disabledVehicleFeedAgencyIDs.subtracting(agencyIDs)
         } else {
-            disabledVehicleFeedAgencyIDs = Set(agencyIDs)
+            disabledVehicleFeedAgencyIDs = disabledVehicleFeedAgencyIDs.union(agencyIDs)
         }
     }
 
@@ -1284,12 +1583,10 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
 
     public var walkingSpeedMetersPerSecond: Double {
         get {
-            let stored = userDefaults.double(forKey: UserDefaultsKeys.walkingSpeedMetersPerSecond)
-            return min(max(stored, WalkingSpeed.validRange.lowerBound), WalkingSpeed.validRange.upperBound)
+            WalkingSpeed.clamped(userDefaults.double(forKey: UserDefaultsKeys.walkingSpeedMetersPerSecond))
         }
         set {
-            let clamped = min(max(newValue, WalkingSpeed.validRange.lowerBound), WalkingSpeed.validRange.upperBound)
-            userDefaults.set(clamped, forKey: UserDefaultsKeys.walkingSpeedMetersPerSecond)
+            userDefaults.set(WalkingSpeed.clamped(newValue), forKey: UserDefaultsKeys.walkingSpeedMetersPerSecond)
         }
     }
 
@@ -1311,15 +1608,13 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
 
     /// Reads clamp into BikeSpeed.validRange. Stored values below the 2.0 floor
     /// from the earlier 1.0 range read back as 2.0 without changing the stored
-    /// value or the source. The next successful HealthKit sync overwrites them.
+    /// value or the source. The next successful speed sync overwrites them.
     public var bikeSpeedMetersPerSecond: Double {
         get {
-            let stored = userDefaults.double(forKey: UserDefaultsKeys.bikeSpeedMetersPerSecond)
-            return min(max(stored, BikeSpeed.validRange.lowerBound), BikeSpeed.validRange.upperBound)
+            BikeSpeed.clamped(userDefaults.double(forKey: UserDefaultsKeys.bikeSpeedMetersPerSecond))
         }
         set {
-            let clamped = min(max(newValue, BikeSpeed.validRange.lowerBound), BikeSpeed.validRange.upperBound)
-            userDefaults.set(clamped, forKey: UserDefaultsKeys.bikeSpeedMetersPerSecond)
+            userDefaults.set(BikeSpeed.clamped(newValue), forKey: UserDefaultsKeys.bikeSpeedMetersPerSecond)
         }
     }
 
@@ -1372,6 +1667,12 @@ public class UserDefaultsStore: NSObject, UserDataStore, StopPreferencesStore {
     /// - Parameter objects: An `Encodable` object (or an array of them). For example, bookmarks.
     /// - Parameter key: The user defaults key that corresponds to the data being saved.
     private func encodeUserDefaultsObjects<T>(_ object: T, key: String) throws where T: Encodable {
+        #if DEBUG
+        if let simulatedPersistenceError,
+           simulatedPersistenceErrorKey == nil || simulatedPersistenceErrorKey == key {
+            throw simulatedPersistenceError
+        }
+        #endif
         try userDefaults.encodeUserDefaultsObjects(object, key: key)
     }
 }

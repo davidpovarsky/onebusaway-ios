@@ -7,6 +7,7 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import AppIntents
 import Foundation
 import Intents
 import OBAKitCore
@@ -48,7 +49,8 @@ class UserActivityBuilder: NSObject {
 
     /// Creates an `NSUserActivity` for a `Stop`.
     ///
-    /// In addition to configuring the activity for Handoff, this method also includes support for Siri predictions and invocations.
+    /// Configures the activity for Handoff and Spotlight. Siri predicts stops
+    /// from the `OpenStopIntent` the stop pages donate, not from this activity.
     ///
     /// - Parameters:
     ///   - stop: The stop for which the activity will be created.
@@ -59,14 +61,20 @@ class UserActivityBuilder: NSObject {
 
         activity.isEligibleForHandoff = true
 
-        // Per WWDC 2018 Session "Intro to Siri Shortcuts", this must be set to `true`
-        // for `isEligibleForPrediction` to have any effect. Timecode: 8:30
         activity.isEligibleForSearch = true
 
-        activity.isEligibleForPrediction = true
+        // Apple: "Set this property to false if you're already donating App
+        // Intents." Opening a stop donates `OpenStopIntent` (#1556), so the
+        // activity predicting too would count each open twice.
+        // See: https://developer.apple.com/documentation/foundation/nsuseractivity/iseligibleforprediction
+        activity.isEligibleForPrediction = false
         activity.suggestedInvocationPhrase = OBALoc("user_activity_builder.show_me_my_bus", value: "Show me my bus", comment: "Suggested invocation phrase for Siri Shortcut")
-        activity.persistentIdentifier = "region_\(region.regionIdentifier)_stop_\(stop.id)"
+        let identifier = StopEntityMapping.identifier(regionID: region.regionIdentifier, stopID: stop.id)
+        activity.persistentIdentifier = identifier
         activity.targetContentIdentifier = activity.persistentIdentifier
+        if #available(iOS 18.2, *) {
+            activity.appEntityIdentifier = EntityIdentifier(for: StopEntity.self, identifier: identifier)
+        }
 
         activity.requiredUserInfoKeys = [UserInfoKeys.stopID, UserInfoKeys.regionID]
         activity.userInfo = [UserInfoKeys.stopID: stop.id, UserInfoKeys.regionID: region.regionIdentifier]
@@ -95,7 +103,7 @@ class UserActivityBuilder: NSObject {
     ///         contains an `ArrivalDeparture`.
     ///
     /// - Parameters:
-    ///   - trip: This can be sourced from `TripViewController`, for example.
+    ///   - trip: This can be sourced from `TripPageViewController`, for example.
     ///   - region: The region that contains the `trip`.
     public func userActivity(for trip: TripConvertible, region: Region) -> NSUserActivity? {
         guard let arrDep = trip.arrivalDeparture else {
@@ -122,6 +130,8 @@ class UserActivityBuilder: NSObject {
         if let vehicleID = arrDep.vehicleID {
             userInfo[UserInfoKeys.vehicleID] = vehicleID
         }
+
+        activity.userInfo = userInfo
 
         if let router = application.appLinksRouter {
             activity.webpageURL = router.encode(arrivalDeparture: arrDep, region: region)

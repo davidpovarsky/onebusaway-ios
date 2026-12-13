@@ -19,8 +19,8 @@ import OBAKitCore
 /// observer of the view model.
 struct GroupedListView: View {
     let groups: [StopPageListBuilder.RouteGroup<ArrivalDeparture>]
-    let expandedRouteID: RouteID?
-    let highlightedTripID: TripIdentifier?
+    let expandedGroupID: String?
+    let highlightedDepartureID: String?
     let statusProvider: (ArrivalDeparture) -> DepartureStatus
     let alarmLookup: (ArrivalDeparture) -> Alarm?
     let alarmLeadTime: (Alarm) -> Int
@@ -33,7 +33,7 @@ struct GroupedListView: View {
     /// renders its own rows rather than reusing `DepartureRowView`, so without
     /// this the menu simply wasn't there — see `departureRowActions(_:)`.
     let actionsProvider: (ArrivalDeparture) -> DepartureRowActions
-    let onToggleRoute: (RouteID) -> Void
+    let onToggleGroup: (String) -> Void
     let onSelectDeparture: (ArrivalDeparture) -> Void
     let onAlarmToggle: (ArrivalDeparture) -> Void
 
@@ -53,7 +53,7 @@ struct GroupedListView: View {
     private var isAccessibilitySize: Bool { dynamicTypeSize.isAccessibilitySize }
 
     private func isTransferTrip(_ departure: ArrivalDeparture) -> Bool {
-        highlightedTripID == departure.tripID
+        highlightedDepartureID == departure.id
     }
 
     /// Whether this departure should show an alarm affordance: it can take a new
@@ -68,13 +68,13 @@ struct GroupedListView: View {
     }
 
     var body: some View {
-        // One Section per route — the Section IS the card. Identity is the
-        // stable RouteID; the accordion toggle lives INSIDE the Section so the
-        // ForEach row stays a single top-level view.
-        ForEach(groups, id: \.routeID) { group in
+        // One Section per route and destination — the Section IS the card.
+        // Identity is the stable group ID; the accordion toggle lives INSIDE
+        // the Section so the ForEach row stays a single top-level view.
+        ForEach(groups, id: \.id) { group in
             Section {
                 cardHeader(group)
-                if expandedRouteID == group.routeID {
+                if expandedGroupID == group.id {
                     expandedRows(group)
                 }
             }
@@ -87,7 +87,7 @@ struct GroupedListView: View {
     private func cardHeader(_ group: StopPageListBuilder.RouteGroup<ArrivalDeparture>) -> some View {
         let next = group.next
         let status = statusProvider(next)
-        let routeColor = Color(uiColor: next.route.color ?? ThemeColors.shared.brand)
+        let routeColor = Color(uiColor: next.route?.color ?? ThemeColors.shared.brand)
         let alarm = alarmLookup(next)
 
         VStack(alignment: .leading, spacing: StopTripSpacing.card(compactMode)) {
@@ -103,20 +103,14 @@ struct GroupedListView: View {
                     .padding(.vertical, 4)
             }
         }
-        .listRowBackground(DepartureTransferHighlight.rowBackground(isHighlighted: isTransferTrip(next)))
+        .departureRowBackground(isHighlighted: isTransferTrip(next))
         .contentShape(Rectangle())
-        .onTapGesture { onToggleRoute(group.routeID) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(groupAccessibilityLabel(group, status: status))
-        // `.updatesFrequently` so a focused card re-speaks its changing countdown,
-        // matching the legacy `StopArrivalView` and the flat departure rows.
-        .accessibilityAddTraits([.isButton, .updatesFrequently])
-        // Activation expands the card. See `DepartureRowView` for why a tap-driven
-        // row needs this on top of `.isButton`.
-        .accessibilityAction { onToggleRoute(group.routeID) }
+        .onTapGesture { onToggleGroup(group.id) }
+        // Activation expands the card.
+        .tapRowAccessibility(label: groupAccessibilityLabel(group, status: status)) { onToggleGroup(group.id) }
         // Disclosure state: the card header's activation toggles the list of
         // departures beneath it, so announce which way it will go.
-        .accessibilityValue(expandedRouteID == group.routeID
+        .accessibilityValue(expandedGroupID == group.id
             ? OBALoc("stop_page.grouped.a11y_expanded", value: "expanded", comment: "VoiceOver value of a collapsible header or grouped route card whose contents are showing.")
             : OBALoc("stop_page.grouped.a11y_collapsed", value: "collapsed", comment: "VoiceOver value of a collapsible header or grouped route card whose contents are hidden."))
         // The combined element above (`children: .ignore`) swallows the alarm
@@ -185,9 +179,9 @@ struct GroupedListView: View {
 
     private func routeBadge(for next: ArrivalDeparture, routeColor: Color) -> some View {
         RouteBadgeView(
-            routeShortName: next.routeShortName,
+            routeShortName: next.routeDisplayName,
             routeColor: routeColor,
-            routeTextColor: next.route.textColor.map { Color(uiColor: $0) },
+            routeTextColor: next.route?.textColor.map { Color(uiColor: $0) },
             size: 48,
             reducedColors: reducedColors
         )
@@ -196,8 +190,8 @@ struct GroupedListView: View {
     /// Clamped to two lines at every size (the guide's committed "clamp + tap"
     /// choice); expanding the card reveals rows that lead to the full name.
     private func headsignText(_ next: ArrivalDeparture) -> some View {
-        Text(next.tripHeadsign ?? next.routeShortName)
-            .font(.headline.weight(.heavy))
+        Text(next.tripHeadsign ?? next.routeDisplayName)
+            .font(.stopRowTitle)
             .lineLimit(2)
     }
 
@@ -238,7 +232,7 @@ struct GroupedListView: View {
     private func chips(_ group: StopPageListBuilder.RouteGroup<ArrivalDeparture>) -> some View {
         ForEach(group.chips, id: \.id) { chip in
             let chipStatus = statusProvider(chip)
-            Text(Formatters.shortMinutesText(chip.arrivalDepartureMinutes))
+            StatusGlyphLabel(text: Formatters.shortMinutesText(chip.arrivalDepartureMinutes), status: chipStatus)
                 .font(.caption.weight(.heavy)).monospacedDigit()
                 .foregroundStyle(Color(uiColor: chipStatus.color))
                 .padding(.horizontal, 8).padding(.vertical, 3)
@@ -250,7 +244,7 @@ struct GroupedListView: View {
         Image(systemName: "chevron.down")
             .font(.footnote.weight(.bold))
             .foregroundStyle(.tertiary)
-            .rotationEffect(.degrees(expandedRouteID == group.routeID ? 180 : 0))
+            .rotationEffect(.degrees(expandedGroupID == group.id ? 180 : 0))
     }
 
     @ViewBuilder
@@ -262,6 +256,7 @@ struct GroupedListView: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: alarm != nil ? "bell.fill" : "bell")
+                        .accessibilityIdentifier("departure_alarm_bell")
                     Text(alarm.map { Formatters.shortMinutesText(alarmLeadTime($0)) } ?? Strings.alarm)
                         .monospacedDigit()
                 }
@@ -331,18 +326,12 @@ struct GroupedListView: View {
                         .padding(.vertical, 4)
                 }
             }
-            .listRowBackground(DepartureTransferHighlight.rowBackground(isHighlighted: isTransferTrip(departure)))
+            .departureRowBackground(isHighlighted: isTransferTrip(departure))
             // Make the whole expanded row a single VoiceOver activation target
-            // that opens the trip screen, mirroring the card
-            // header (`children: .ignore` + explicit label + `.isButton`). The
+            // that opens the trip screen, mirroring the card header. The
             // combined element swallows the inner alarm Button, so it's re-exposed
             // as a custom action just like the header's alarm pill.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(expandedRowAccessibilityLabel(departure, status: status))
-            .accessibilityAddTraits([.isButton, .updatesFrequently])
-            // Activation opens the trip. See `DepartureRowView` for why a
-            // tap-driven row needs this on top of `.isButton`.
-            .accessibilityAction { onSelectDeparture(departure) }
+            .tapRowAccessibility(label: expandedRowAccessibilityLabel(departure, status: status)) { onSelectDeparture(departure) }
             .accessibilityActions {
                 if showsAlarmAffordance(for: departure) {
                     Button(alarmActionName(for: alarmLookup(departure))) {
@@ -367,6 +356,7 @@ struct GroupedListView: View {
         if showsAlarmAffordance(for: departure) {
             Button { onAlarmToggle(departure) } label: {
                 Image(systemName: alarm != nil ? "bell.fill" : "bell")
+                    .accessibilityIdentifier("departure_alarm_bell")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(alarm != nil ? Color.white : Color.secondary)
                     .frame(width: alarmCircleSize, height: alarmCircleSize)
@@ -381,7 +371,7 @@ struct GroupedListView: View {
     /// headsign, minutes, live/scheduled status, and occupancy when present.
     private func expandedRowAccessibilityLabel(_ departure: ArrivalDeparture, status: DepartureStatus) -> String {
         let identity = StopPageAccessibilityCopy.upcomingIdentity(
-            routeShortName: departure.routeShortName,
+            routeShortName: departure.routeDisplayName,
             headsign: departure.tripHeadsign ?? "",
             minutes: departure.arrivalDepartureMinutes,
             arrivalDepartureStatus: departure.arrivalDepartureStatus,
@@ -402,7 +392,7 @@ struct GroupedListView: View {
 
     private func groupAccessibilityLabel(_ group: StopPageListBuilder.RouteGroup<ArrivalDeparture>, status: DepartureStatus) -> String {
         var label = StopPageAccessibilityCopy.groupedCardIdentity(
-            routeShortName: group.next.routeShortName,
+            routeShortName: group.next.routeDisplayName,
             headsign: group.next.tripHeadsign ?? "",
             minutes: group.next.arrivalDepartureMinutes,
             arrivalDepartureStatus: group.next.arrivalDepartureStatus,
@@ -415,6 +405,15 @@ struct GroupedListView: View {
         label += " " + timeDisplay(group.next).accessibilityTimeDescription
         if isTransferTrip(group.next) {
             label += ", " + OBALoc("stop_page.row.a11y_transfer_trip", value: "your transfer trip", comment: "VoiceOver clause appended to a departure row that matches the rider's inbound transfer trip.")
+        }
+        // The alarm pill shows a set alarm only as a filled bell.
+        if alarmLookup(group.next) != nil {
+            label += ", " + StopPageAccessibilityCopy.alarmSet
+        }
+        // The chips, which otherwise reach VoiceOver only as a count. Their own
+        // sentences, after a full stop, so they don't run on from the time above.
+        if let following = StopPageAccessibilityCopy.followingDepartures(group.chips, formatters: formatters, status: statusProvider) {
+            label += ". " + following
         }
         return label
     }

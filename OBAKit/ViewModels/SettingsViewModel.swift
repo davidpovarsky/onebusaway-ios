@@ -8,7 +8,6 @@
 //
 
 import Foundation
-import HealthKit
 import Observation
 import OBAKitCore
 
@@ -16,10 +15,10 @@ import OBAKitCore
 ///
 /// Every setting is seeded from where it's stored in `init`, and written back the
 /// moment it changes. Seeding in `init` is what keeps opening Settings free of side
-/// effects: `didSet` doesn't run there, so no HealthKit sync starts, no source is
+/// effects: `didSet` doesn't run there, so no speed sync starts, no source is
 /// downgraded and no toast appears until the rider actually flips a switch (#1458.2).
-/// Writing on change means nothing is lost when the rider kills the app to make an
-/// Experimental or Debug setting take effect.
+/// Writing on change means nothing is lost when the rider kills the app to make a
+/// Debug setting take effect.
 @MainActor
 @Observable
 final class SettingsViewModel {
@@ -33,16 +32,19 @@ final class SettingsViewModel {
     /// it. Set by the hosting controller.
     @ObservationIgnored var share: (Result<URL, Error>) -> Void = { _ in }
 
-    /// Identifies the latest HealthKit sync per switch. Minted on every toggle-on; a
+    /// Dismisses Settings, then calls the closure. Set by the hosting controller.
+    @ObservationIgnored var dismissSettings: (@escaping () -> Void) -> Void = { $0() }
+
+    /// Identifies the latest speed sync per switch. Minted on every toggle-on; a
     /// stale completion (off → on while an older sync was still in flight) sees a
     /// mismatched ID and leaves the switch and toast alone.
-    @ObservationIgnored private var walkingHealthKitSyncID = 0
-    @ObservationIgnored private var bikeHealthKitSyncID = 0
+    @ObservationIgnored private var walkingSpeedSyncID = 0
+    @ObservationIgnored private var bikeSpeedSyncID = 0
 
     // MARK: - Static Context
 
-    /// Whether the HealthKit switches are offered at all.
-    let isHealthKitAvailable: Bool
+    /// The app's copy for the speed sync switches, or `nil` when they aren't offered.
+    let speedSyncText: SpeedSyncText?
 
     /// Whether the Privacy section is shown: there's nothing to opt out of without analytics.
     let hasAnalytics: Bool
@@ -56,14 +58,15 @@ final class SettingsViewModel {
     /// The push service's user ID, or `nil` if push isn't set up.
     let pushUserID: String?
 
-    /// Map layers offered as switches, in display order.
-    let mapLayers: [(id: String, title: String)]
+    /// Map layers offered as switches, in display order, as the Map sheet
+    /// shows them.
+    private(set) var mapLayers: [MapLayerTile]
 
     // MARK: - Init
 
-    init(application: Application, isHealthKitAvailable: Bool = HKHealthStore.isHealthDataAvailable()) {
+    init(application: Application) {
         self.application = application
-        self.isHealthKitAvailable = isHealthKitAvailable
+        speedSyncText = application.config.speedSync.flatMap { $0.isAvailable ? $0.text : nil }
 
         let defaults = application.userDefaults
         let store = application.userDataStore
@@ -78,16 +81,17 @@ final class SettingsViewModel {
         mapShowsTraffic = mapRegionManager.mapViewShowsTraffic
         mapShowsHeading = mapRegionManager.mapViewShowsHeading
         mapShowsPointsOfInterest = mapRegionManager.mapViewShowsPointsOfInterest
-        let layers = mapRegionManager.mapLayers.filter { $0.availability != .unsupported }
-        mapLayers = layers.map { (id: $0.id, title: $0.title) }
-        mapLayerEnabled = Dictionary(uniqueKeysWithValues: layers.map { ($0.id, mapRegionManager.isMapLayerEnabled(id: $0.id)) })
+        temperatureUnitPreference = TemperatureUnitPreference(userDefaults: defaults)
+        mapLayers = Self.mapLayerTiles(mapRegionManager)
 
         arrivalDepartureFilter = application.effectiveArrivalDepartureFilter
-        showsTransferArrivalBanner = store.showTransferArrivalBanner
+        highlightsTransferTrip = store.highlightTransferTrip
         showsRegionTimeZone = store.showRegionTimeZone
 
-        usesMapPanelExperience = defaults.bool(forKey: FeatureFlags.useMapPanelExperienceKey)
-        usesNewStopPage = FeatureFlags.isNewStopPageEnabled(userDefaults: defaults)
+        usesMapPanelExperience = MapPanelAvailability.isEnabled(userDefaults: defaults)
+        clustersStops = defaults.bool(forKey: FeatureFlags.clustersStopsKey)
+        estimatesVehiclePositions = FeatureFlags.isVehicleEstimationEnabled(userDefaults: defaults)
+        showsRawVehicleFix = FeatureFlags.showsRawVehicleFix(userDefaults: defaults)
 
         hapticFeedbackOnReload = defaults.bool(forKey: DataLoadFeedbackGenerator.EnabledUserDefaultsKey)
         alwaysShowsFullSheetOnVoiceOver = defaults.bool(forKey: OBAFloatingPanelController.AlwaysShowFullSheetOnVoiceoverUserDefaultsKey)
@@ -96,10 +100,11 @@ final class SettingsViewModel {
         compactsStopAndTripPages = store.stopTripCompactMode
 
         walkingSpeed = WalkingSpeedPreset.nearest(to: store.walkingSpeedMetersPerSecond)
-        walkingSpeedUsesHealthKit = store.walkingSpeedSource == .healthKit
+        walkingSpeedIsSynced = store.walkingSpeedSource == .synced
+        walkingDirectionsProvider = WalkingDirectionsProvider(userDefaults: defaults)
 
         bikeModeEnabled = store.bikeModeEnabled
-        bikeSpeedUsesHealthKit = store.bikeSpeedSource == .healthKit
+        bikeSpeedIsSynced = store.bikeSpeedSource == .synced
 
         alwaysShowsSurveysOnStops = store.alwaysShowSurveysOnStops
         reportingEnabled = application.analytics?.reportingEnabled() ?? false
@@ -132,12 +137,34 @@ final class SettingsViewModel {
     }
 
     /// Map layer switches mirror the Map sheet, through the same `MapRegionManager`
-    /// storage. The Map sheet is canonical; Settings does not own this state.
-    private(set) var mapLayerEnabled: [String: Bool]
-
+    /// storage and the same tiles. The Map sheet is canonical; Settings does not
+    /// own this state.
     func setMapLayer(_ id: String, enabled: Bool) {
-        mapLayerEnabled[id] = enabled
-        application.mapRegionManager.setMapLayerEnabled(enabled, id: id)
+        let mapRegionManager = application.mapRegionManager
+        guard mapRegionManager.canToggleMapLayer(id: id) else {
+            // The switch is disabled whenever this would be refused.
+            Logger.warn("Settings: map layer \(id) can't be switched \(enabled ? "on" : "off")")
+            return
+        }
+        mapRegionManager.setMapLayerEnabled(enabled, id: id)
+        mapLayers = Self.mapLayerTiles(mapRegionManager)
+    }
+
+    private static func mapLayerTiles(_ mapRegionManager: MapRegionManager) -> [MapLayerTile] {
+        mapRegionManager.mapLayers
+            .filter { MapLayerTile.isShown($0) }
+            .map { MapLayerTile(layer: $0, mapRegionManager: mapRegionManager) }
+    }
+
+    // MARK: - Weather
+
+    var temperatureUnitPreference: TemperatureUnitPreference {
+        didSet {
+            application.userDefaults.set(
+                temperatureUnitPreference.rawValue,
+                forKey: TemperatureUnitPreference.defaultsKey
+            )
+        }
     }
 
     // MARK: - Arrival & Departure Display
@@ -146,8 +173,8 @@ final class SettingsViewModel {
         didSet { application.setArrivalDepartureFilter(arrivalDepartureFilter) }
     }
 
-    var showsTransferArrivalBanner: Bool {
-        didSet { application.userDataStore.showTransferArrivalBanner = showsTransferArrivalBanner }
+    var highlightsTransferTrip: Bool {
+        didSet { application.userDataStore.highlightTransferTrip = highlightsTransferTrip }
     }
 
     var showsRegionTimeZone: Bool {
@@ -157,14 +184,38 @@ final class SettingsViewModel {
         }
     }
 
-    // MARK: - Experimental
+    // MARK: - Layout and Experimental
 
+    /// The window's root is built from this flag, so changing it rebuilds the
+    /// root at once. Settings sits inside the root being replaced, so it goes first.
     var usesMapPanelExperience: Bool {
-        didSet { application.userDefaults.set(usesMapPanelExperience, forKey: FeatureFlags.useMapPanelExperienceKey) }
+        didSet {
+            application.userDefaults.set(usesMapPanelExperience, forKey: FeatureFlags.useMapPanelExperienceKey)
+            guard usesMapPanelExperience != oldValue else { return }
+            dismissSettings { [application] in
+                application.reloadRootUserInterface()
+            }
+        }
     }
 
-    var usesNewStopPage: Bool {
-        didSet { application.userDefaults.set(usesNewStopPage, forKey: FeatureFlags.useNewStopPageKey) }
+    /// Settings > Layout's switch: the inverse of `usesMapPanelExperience`, which
+    /// stays the stored value, so ON means the tab bar.
+    var usesClassicTabBarLayout: Bool {
+        get { !usesMapPanelExperience }
+        set { usesMapPanelExperience = !newValue }
+    }
+
+    var clustersStops: Bool {
+        didSet { application.userDefaults.set(clustersStops, forKey: FeatureFlags.clustersStopsKey) }
+    }
+
+    var estimatesVehiclePositions: Bool {
+        didSet { application.userDefaults.set(estimatesVehiclePositions, forKey: FeatureFlags.estimatesVehiclePositionsKey) }
+    }
+
+    /// Debug; see `FeatureFlags.showsRawVehicleFixKey`.
+    var showsRawVehicleFix: Bool {
+        didSet { application.userDefaults.set(showsRawVehicleFix, forKey: FeatureFlags.showsRawVehicleFixKey) }
     }
 
     // MARK: - Accessibility
@@ -191,34 +242,30 @@ final class SettingsViewModel {
 
     // MARK: - Walking Speed
 
-    /// The manual speed. Read-only in the UI while `walkingSpeedUsesHealthKit` is on.
+    var walkingDirectionsProvider: WalkingDirectionsProvider {
+        didSet { application.userDefaults.set(walkingDirectionsProvider.rawValue, forKey: WalkingDirectionsProvider.defaultsKey) }
+    }
+
+    /// The manual speed. Read-only in the UI while `walkingSpeedIsSynced` is on.
     var walkingSpeed: WalkingSpeedPreset {
         didSet { application.userDataStore.walkingSpeedMetersPerSecond = walkingSpeed.rawValue }
     }
 
-    var walkingSpeedUsesHealthKit: Bool {
+    var walkingSpeedIsSynced: Bool {
         didSet {
-            guard walkingSpeedUsesHealthKit != oldValue else { return }
-            if walkingSpeedUsesHealthKit {
-                // The manager writes `.healthKit` itself once a usable sample lands.
-                syncFromHealthKit(
-                    application.walkingSpeedManager.requestHealthKitAuthorizationAndSync,
-                    syncID: \.walkingHealthKitSyncID,
-                    isOn: \.walkingSpeedUsesHealthKit,
-                    failureMessage: OBALoc(
-                        "settings_controller.walking_speed.healthkit_unavailable",
-                        value: "Couldn't sync walking speed from Health. Check Settings > Privacy & Security > Health to allow access.",
-                        comment: "Settings > Walking Speed > HealthKit denial or no-data toast"
-                    )
+            guard walkingSpeedIsSynced != oldValue else { return }
+            if walkingSpeedIsSynced {
+                // The manager writes `.synced` itself once a usable sample lands.
+                syncSpeed(
+                    application.walkingSpeedManager.requestAuthorizationAndSync,
+                    syncID: \.walkingSpeedSyncID,
+                    isOn: \.walkingSpeedIsSynced,
+                    failureMessage: speedSyncText?.walkingFailureMessage
                 )
             } else {
-                // Invalidate a sync still in flight before persisting `.manual`, so its
-                // trailing write can't resurrect `.healthKit` (#1458.3). Back on manual,
-                // the speed is the nearest preset to the stored speed, re-read here because
-                // a sync during this visit may have changed it since `init` seeded the picker.
-                // Assigning `walkingSpeed` persists it through its own `didSet`.
-                application.walkingSpeedManager.cancelPendingSync()
-                application.userDataStore.walkingSpeedSource = .manual
+                // Re-read the speed, because a sync during this visit may have changed
+                // it since `init` seeded the picker (#1458.3).
+                application.walkingSpeedManager.stopSyncing()
                 walkingSpeed = WalkingSpeedPreset.nearest(to: application.userDataStore.walkingSpeedMetersPerSecond)
             }
         }
@@ -230,39 +277,31 @@ final class SettingsViewModel {
         didSet { application.userDataStore.bikeModeEnabled = bikeModeEnabled }
     }
 
-    var bikeSpeedUsesHealthKit: Bool {
+    var bikeSpeedIsSynced: Bool {
         didSet {
-            guard bikeSpeedUsesHealthKit != oldValue else { return }
-            if bikeSpeedUsesHealthKit {
-                // The manager writes `.healthKit` itself once a usable sample lands.
-                syncFromHealthKit(
-                    application.bikeModeManager.requestHealthKitAuthorizationAndSync,
-                    syncID: \.bikeHealthKitSyncID,
-                    isOn: \.bikeSpeedUsesHealthKit,
-                    failureMessage: OBALoc(
-                        "settings_controller.bike_mode.healthkit_unavailable",
-                        value: "Couldn't sync cycling speed from Health. Using a standard biking speed instead.",
-                        comment: "Settings > Bike Mode > HealthKit denial or no-data toast"
-                    )
+            guard bikeSpeedIsSynced != oldValue else { return }
+            if bikeSpeedIsSynced {
+                // The manager writes `.synced` itself once a usable sample lands.
+                syncSpeed(
+                    application.bikeModeManager.requestAuthorizationAndSync,
+                    syncID: \.bikeSpeedSyncID,
+                    isOn: \.bikeSpeedIsSynced,
+                    failureMessage: speedSyncText?.bikeFailureMessage
                 )
             } else {
-                // Cancel first so a sync in flight can't write `.healthKit` back over
-                // this opt-out when it lands (#1458.3). Unlike walking there's no
-                // manual speed to snap to; the stored speed stays as it is.
-                application.bikeModeManager.cancelPendingSync()
-                application.userDataStore.bikeSpeedSource = .manual
+                application.bikeModeManager.stopSyncing()
             }
         }
     }
 
-    /// Runs a HealthKit authorization and sync for a switch the rider just turned on.
+    /// Runs a speed provider authorization and sync for a switch the rider just turned on.
     /// On failure, turns the switch back off and toasts — unless a newer toggle-on has
     /// taken over the switch, or the rider already turned it off themselves.
-    private func syncFromHealthKit(
+    private func syncSpeed(
         _ requestAuthorizationAndSync: @escaping () async -> Bool,
         syncID: ReferenceWritableKeyPath<SettingsViewModel, Int>,
         isOn: ReferenceWritableKeyPath<SettingsViewModel, Bool>,
-        failureMessage: String
+        failureMessage: String?
     ) {
         self[keyPath: syncID] += 1
         let id = self[keyPath: syncID]
@@ -270,7 +309,7 @@ final class SettingsViewModel {
             let granted = await requestAuthorizationAndSync()
             guard !granted, id == self[keyPath: syncID], self[keyPath: isOn] else { return }
             self[keyPath: isOn] = false
-            showErrorToast(failureMessage)
+            if let failureMessage { showErrorToast(failureMessage) }
         }
     }
 

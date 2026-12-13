@@ -24,6 +24,7 @@ import OTPKit
 final class AppSheetViewFactoryTests: OBATestCase {
 
     private var queue: OperationQueue!
+    private var window: UIWindow?
 
     override init() async throws {
         try await super.init()
@@ -34,6 +35,8 @@ final class AppSheetViewFactoryTests: OBATestCase {
 
     isolated deinit {
         queue.cancelAllOperations()
+        window?.isHidden = true
+        window?.rootViewController = nil
     }
 
     /// The coordinator, display model, stops observer, and trip planner and trip focus display models are
@@ -59,7 +62,9 @@ final class AppSheetViewFactoryTests: OBATestCase {
             stopsObserver: stopsObserver ?? MapStopsObserver(application: application),
             tripPlannerMapDisplayModel: tripPlannerMapDisplayModel ?? TripPlannerMapDisplayModel(),
             tripFocusMapDisplayModel: tripFocusMapDisplayModel ?? TripFocusMapDisplayModel(userLocation: { nil }),
-            onDemandProbeController: OnDemandProbeController.make(application: application)
+            stopFocusMapDisplayModel: StopFocusMapDisplayModel(shapeCache: ShapeCache { _ in "" }, formatters: application.formatters),
+            onDemandProbeController: OnDemandProbeController.make(application: application),
+            tripSuggestions: TripSuggestionController(locationService: application.locationService, userDefaults: application.userDefaults, dataSource: { nil })
         )
     }
 
@@ -119,10 +124,91 @@ final class AppSheetViewFactoryTests: OBATestCase {
 
         #expect(view.makePresenter().application === application)
         #expect(view.makeViewModel().stopID == "1_10914")
+        #expect(view.makeFeedback() !== view.makeFeedback())
         // The remaining dependencies are handed over already built, so they can
         // be compared directly.
         #expect(view.formatters === application.formatters)
         #expect(view.userDefaults === application.userDefaults)
+    }
+
+    private static let transferContext = TransferContext(
+        arrivalTime: Date(timeIntervalSince1970: 1_700_000_600),
+        fromRouteShortName: "10",
+        fromTripHeadsign: "Downtown Seattle",
+        fromTripID: "1_40989208"
+    )
+
+    private static func transferContext(of route: AppSheetRoute?) -> TransferContext? {
+        guard case .stopDetails(_, let transferContext)? = route else { return nil }
+        return transferContext
+    }
+
+    @Test @MainActor
+    func `Stop detail view hands the transfer context to its view model`() {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        #expect(application.userDataStore.highlightTransferTrip)
+
+        let viewModel = makeFactory(application: application)
+            .stopDetailView(stopID: "1_10914", transferContext: Self.transferContext)
+            .makeViewModel()
+
+        #expect(viewModel.transferContext?.arrivalTime == Date(timeIntervalSince1970: 1_700_000_600))
+        #expect(viewModel.transferContext?.fromTripID == "1_40989208")
+    }
+
+    /// The same check the pushed stop page gets from `ViewRouter.makeStopController`.
+    @Test @MainActor
+    func `Stop detail view drops the transfer context when the trip highlight is off`() {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        application.userDataStore.highlightTransferTrip = false
+
+        let viewModel = makeFactory(application: application)
+            .stopDetailView(stopID: "1_10914", transferContext: Self.transferContext)
+            .makeViewModel()
+
+        #expect(viewModel.transferContext == nil)
+    }
+
+    /// A row tapped on the trip sheet's page, through the page's own stop action,
+    /// opens the stop sheet with the context the pushed stop would get: the
+    /// rider's trip, arriving at that row's time.
+    @Test @MainActor
+    func `A stop tapped on the trip sheet opens with the rider's transfer context`() throws {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let departure = try makeDeparture()
+        let trip = AppSheetRoute.tripDetails(TripConvertible(arrivalDeparture: departure))
+        coordinator.push(trip)
+        let arrival = Date(timeIntervalSince1970: 1_700_000_600)
+
+        let host = makeFactory(application: application, coordinator: coordinator)
+            .tripDetailsView(tripConvertible: TripConvertible(arrivalDeparture: departure))
+        let page = TripPageSheetHost.makeTripPage(
+            application: application,
+            tripConvertible: host.tripConvertible,
+            onMapFocusChanged: host.onMapFocusChanged,
+            onSelectStop: host.onSelectStop,
+            onSelectTrip: host.onSelectTrip,
+            onClose: host.onClose
+        )
+        page.rootView.actions.onSelectStop(TripStopListModel.Row(
+            id: "9-1_75403",
+            stopID: "1_75403",
+            name: "Stop 9",
+            coordinate: nil,
+            date: arrival,
+            isPassed: false,
+            isVehicleHere: false,
+            isUserStop: false,
+            isTerminal: false
+        ))
+
+        #expect(coordinator.stackedRoutes.map(\.id) == [trip.id, "stopDetails-1_75403"])
+        let context = try #require(Self.transferContext(of: coordinator.stackedRoutes.last))
+        #expect(context.arrivalTime == arrival)
+        #expect(context.fromTripID == "1_40989208")
+        #expect(context.fromRouteShortName == "10")
+        #expect(context.fromTripHeadsign == "Downtown Seattle")
     }
 
     private func makeDeparture() throws -> ArrivalDeparture {
@@ -134,7 +220,7 @@ final class AppSheetViewFactoryTests: OBATestCase {
 
     /// A departure tapped on the Stop sheet opens its trip on top of that sheet,
     /// so Back from the trip returns to the stop. Going through `onPresentTrip`
-    /// instead unwound to Home, which is what My Trip and vehicle search want.
+    /// instead unwound to Home, which is what trip suggestions and vehicle search want.
     @Test @MainActor
     func `A Stop sheet departure opens its trip on top, and Back returns to the stop`() throws {
         let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
@@ -176,7 +262,9 @@ final class AppSheetViewFactoryTests: OBATestCase {
     }
 
     /// The rider came to the trip from this stop's sheet, so tapping the stop in
-    /// the trip's list goes back to it rather than stacking a second copy.
+    /// the trip's list goes back to it rather than stacking a second copy, even
+    /// though the tap carries a transfer context the open copy doesn't have. The
+    /// copy stays as the rider left it.
     @Test @MainActor
     func `A stop tapped in a trip goes back to that stop when it's already open`() throws {
         let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
@@ -188,9 +276,82 @@ final class AppSheetViewFactoryTests: OBATestCase {
 
         let host = makeFactory(application: application, coordinator: coordinator)
             .tripDetailsView(tripConvertible: convertible)
-        host.onSelectStop("1_10914")
+        host.onSelectStop("1_10914", Self.transferContext)
 
-        #expect(coordinator.stackedRoutes == [stop])
+        #expect(coordinator.stackedRoutes.map(\.id) == ["stopDetails-1_10914"])
+        #expect(Self.transferContext(of: coordinator.stackedRoutes.first) == nil)
+    }
+
+    /// What a trip starts as or continues as opens as a trip sheet above it, so
+    /// Back returns to the trip the rider came from.
+    @Test @MainActor
+    func `A trip opened from a trip goes on top of it, and Back returns to it`() throws {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let current = try Fixtures.tripConvertible(tripID: "trip_42")
+        let next = try Fixtures.tripConvertible(tripID: "trip_43")
+        coordinator.push(.recentStopsAll)
+        coordinator.push(.tripDetails(current))
+
+        let host = makeFactory(application: application, coordinator: coordinator)
+            .tripDetailsView(tripConvertible: current)
+        host.onSelectTrip(next)
+
+        // Routes compare by `id`, and comparing those keeps a failure readable: the
+        // routes themselves describe their departures, which have no references
+        // loaded here and trap.
+        #expect(coordinator.stackedRoutes.map(\.id) == [AppSheetRoute.recentStopsAll, .tripDetails(current), .tripDetails(next)].map(\.id))
+        coordinator.pop()
+        #expect(coordinator.stackedRoutes.map(\.id) == [AppSheetRoute.recentStopsAll, .tripDetails(current)].map(\.id))
+    }
+
+    /// A rider who went from a trip to the one it continues as, and taps that
+    /// one's "Starts as", goes back down to the first rather than stacking it twice.
+    @Test @MainActor
+    func `A trip opened from a trip goes back to it when it's already open`() throws {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let first = try Fixtures.tripConvertible(tripID: "trip_42")
+        let next = try Fixtures.tripConvertible(tripID: "trip_43")
+        coordinator.push(.tripDetails(first))
+        coordinator.push(.tripDetails(next))
+
+        let host = makeFactory(application: application, coordinator: coordinator)
+            .tripDetailsView(tripConvertible: next)
+        // Fetched again for the tap: a new object for the same trip.
+        host.onSelectTrip(try Fixtures.tripConvertible(tripID: "trip_42"))
+
+        // By `id`, for the reason the test above gives.
+        #expect(coordinator.stackedRoutes.map(\.id) == [AppSheetRoute.tripDetails(first)].map(\.id))
+    }
+
+    /// A trip opened from a shared link carries the sharer's destination stop. A
+    /// rider who goes from it to the trip it continues as, and taps "Starts as"
+    /// there, goes back down to that sheet with its destination, rather than
+    /// stacking a second copy of the trip without one.
+    @Test @MainActor
+    func `A trip opened from a trip goes back to it when it's open with a destination`() throws {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let shared = AppSheetRoute.tripDetails(try Fixtures.tripConvertible(tripID: "trip_42"), destinationStopID: "1_10914")
+        let next = try Fixtures.tripConvertible(tripID: "trip_43")
+        coordinator.push(.recentStopsAll)
+        coordinator.push(shared)
+        coordinator.push(.tripDetails(next))
+
+        let host = makeFactory(application: application, coordinator: coordinator)
+            .tripDetailsView(tripConvertible: next)
+        // Fetched again for the tap, and with no destination: "Starts as" names
+        // only the trip.
+        host.onSelectTrip(try Fixtures.tripConvertible(tripID: "trip_42"))
+
+        // By `id`, which carries the destination stop.
+        #expect(coordinator.stackedRoutes.map(\.id) == [AppSheetRoute.recentStopsAll, shared].map(\.id))
+        // Gone back to through `open`, so VoiceOver moves to the sheet revealed.
+        // Read first: a failing `#expect` describes `coordinator`, routes and
+        // all, and the routes' departures trap when described here.
+        let focusMovesDown = coordinator.claimUnwindFocus(atDepth: 2)
+        #expect(focusMovesDown)
     }
 
     @Test @MainActor
@@ -264,7 +425,7 @@ final class AppSheetViewFactoryTests: OBATestCase {
         #expect(host.tripConvertible === convertible)
 
         // A tapped stop opens the panel's stop sheet above the trip.
-        host.onSelectStop("1_75403")
+        host.onSelectStop("1_75403", nil)
         #expect(coordinator.stackedRoutes == [.recentStopsAll, .tripDetails(convertible), .stopDetails(stopID: "1_75403")])
 
         // The rider drags the stop sheet away, then taps Back on the trip. Only
@@ -615,5 +776,232 @@ final class AppSheetViewFactoryTests: OBATestCase {
         }
         #expect(request.transportMode == .bikeRental)
         #expect(request.origin?.placemark.coordinate.latitude == rental.coordinate.latitude)
+    }
+
+    // MARK: - Settings View
+
+    @Test @MainActor
+    func `Settings view forwards the application and navigates through coordinator`() {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        coordinator.push(.settings)
+
+        let factory = makeFactory(application: application, coordinator: coordinator)
+        let host = factory.settingsView()
+
+        #expect(host.application === application)
+
+        host.onClose()
+        #expect(coordinator.stackedRoutes.isEmpty)
+    }
+
+    @Test @MainActor
+    func `Settings route from factory view builds without assertions`() {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let factory = makeFactory(application: application)
+
+        _ = factory.view(for: .settings)
+
+        #expect(AppSheetRoute.settings.id == "settings")
+        #expect(AppSheetRoute.settings.prefersStacking == true)
+    }
+
+    @Test @MainActor
+    func `Settings view controller dismiss invokes onClose callback`() {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+
+        var didClose = false
+        let vc = SettingsViewController(application: application, onClose: {
+            didClose = true
+        })
+
+        vc.perform(Selector(("dismissModal")))
+        #expect(didClose)
+    }
+
+    @Test @MainActor
+    func `Settings view controller dismissSettings executes completion and onClose`() {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        var didClose = false
+        var completed = false
+
+        let vc = SettingsViewController(application: application, onClose: {
+            didClose = true
+        })
+
+        vc.rootView.viewModel.dismissSettings {
+            completed = true
+        }
+
+        #expect(didClose)
+        #expect(completed)
+    }
+
+    /// On the panel, Settings is presented as a sheet the sheet stack owns. Closing it goes
+    /// through `onClose`, once, rather than UIKit's dismiss, and the root swap waits until
+    /// Settings is off screen.
+    @Test @MainActor
+    func `Settings on screen closes through onClose and completes once it disappears`() async throws {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        var closeCount = 0
+        var completionCount = 0
+        let settings = SettingsViewController(application: application, onClose: {
+            closeCount += 1
+        })
+        let navigation = UINavigationController(rootViewController: settings)
+        let presenter = UIViewController()
+        let window = UIWindow(windowScene: try testWindowScene())
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        window.rootViewController = presenter
+        window.isHidden = false
+        self.window = window
+        await withCheckedContinuation { continuation in
+            presenter.present(navigation, animated: false) {
+                continuation.resume()
+            }
+        }
+        try #require(settings.viewIfLoaded?.window != nil)
+
+        settings.rootView.viewModel.dismissSettings { completionCount += 1 }
+        settings.rootView.viewModel.dismissSettings { completionCount += 1 }
+
+        #expect(closeCount == 1)
+        #expect(presenter.presentedViewController === navigation)
+        #expect(completionCount == 0)
+
+        settings.beginAppearanceTransition(false, animated: false)
+        settings.endAppearanceTransition()
+
+        #expect(completionCount == 2)
+    }
+
+    @Test @MainActor
+    func `Home view onOpenSettings pushes settings route onto coordinator`() {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let factory = makeFactory(application: application, coordinator: coordinator)
+        let homeView = factory.homeView()
+
+        homeView.onOpenSettings()
+        #expect(coordinator.stackedRoutes == [.settings])
+
+        // Verify pushing twice results in only one stacked route
+        homeView.onOpenSettings()
+        #expect(coordinator.stackedRoutes == [.settings])
+    }
+
+    @Test @MainActor
+    func `Home view onSelectAlert pushes transit alert route onto coordinator`() throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let factory = makeFactory(application: application, coordinator: coordinator)
+        let homeView = factory.homeView()
+
+        let alertID = "test-alert-456"
+        var period = TransitRealtime_TimeRange()
+        period.start = UInt64(Date().timeIntervalSince1970)
+        var entitySelector = TransitRealtime_EntitySelector()
+        entitySelector.agencyID = ""
+        var transitAlert = TransitRealtime_Alert()
+        transitAlert.severityLevel = .warning
+        transitAlert.activePeriod = [period]
+        transitAlert.informedEntity = [entitySelector]
+        var feedEntity = TransitRealtime_FeedEntity()
+        feedEntity.id = alertID
+        feedEntity.alert = transitAlert
+        let agencyAlert = try AgencyAlert(feedEntity: feedEntity, agency: nil)
+
+        homeView.onSelectAlert(agencyAlert)
+        #expect(coordinator.stackedRoutes == [.transitAlert(alertID: alertID)])
+
+        // Verify pushing twice results in only one stacked route
+        homeView.onSelectAlert(agencyAlert)
+        #expect(coordinator.stackedRoutes == [.transitAlert(alertID: alertID)])
+    }
+
+    // MARK: - Transit Alert View
+
+    @Test @MainActor
+    func `Transit alert view with matching alert hosts detail view and navigates through coordinator`() throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let alertID = "test-alert-123"
+
+        var period = TransitRealtime_TimeRange()
+        period.start = UInt64(Date().timeIntervalSince1970)
+
+        var entitySelector = TransitRealtime_EntitySelector()
+        entitySelector.agencyID = ""
+
+        var transitAlert = TransitRealtime_Alert()
+        transitAlert.severityLevel = .warning
+        transitAlert.activePeriod = [period]
+        transitAlert.informedEntity = [entitySelector]
+
+        var feedEntity = TransitRealtime_FeedEntity()
+        feedEntity.id = alertID
+        feedEntity.alert = transitAlert
+
+        let agencyAlert = try AgencyAlert(feedEntity: feedEntity, agency: nil)
+        application.alertsStore.insertAlerts([agencyAlert])
+
+        coordinator.push(.transitAlert(alertID: alertID))
+
+        let factory = makeFactory(application: application, coordinator: coordinator)
+        _ = factory.view(for: .transitAlert(alertID: alertID))
+
+        let host = try #require(factory.transitAlertHost(alertID: alertID))
+        #expect((host.alert as? AgencyAlert)?.id == alertID)
+        #expect(host.alert.title(forLocale: .current) == agencyAlert.title(forLocale: .current))
+
+        let nav = TransitAlertSheetHost.makeNavigationController(alert: host.alert, onClose: host.onClose)
+        let detailVC = try #require(nav.viewControllers.first as? TransitAlertDetailViewController)
+
+        detailVC.close()
+        #expect(coordinator.stackedRoutes.isEmpty)
+    }
+
+    @Test @MainActor
+    func `Transit alert view with unknown alert ID renders fallback without assertions`() {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let factory = makeFactory(application: application)
+
+        _ = factory.view(for: .transitAlert(alertID: "nonexistent-alert"))
+
+        #expect(factory.transitAlertHost(alertID: "nonexistent-alert") == nil)
+        #expect(AppSheetRoute.transitAlert(alertID: "nonexistent-alert").id == "transitAlert-nonexistent-alert")
+        #expect(AppSheetRoute.transitAlert(alertID: "nonexistent-alert").prefersStacking == true)
+    }
+
+    @Test @MainActor
+    func `Transit alert detail view controller close invokes onClose callback`() throws {
+        var period = TransitRealtime_TimeRange()
+        period.start = UInt64(Date().timeIntervalSince1970)
+        var entitySelector = TransitRealtime_EntitySelector()
+        entitySelector.agencyID = ""
+        var alertProto = TransitRealtime_Alert()
+        alertProto.severityLevel = .warning
+        alertProto.activePeriod = [period]
+        alertProto.informedEntity = [entitySelector]
+        var feedEntity = TransitRealtime_FeedEntity()
+        feedEntity.id = "alert-close-test"
+        feedEntity.alert = alertProto
+        let agencyAlert = try AgencyAlert(feedEntity: feedEntity, agency: nil)
+
+        var didClose = false
+        let vc = TransitAlertDetailViewController(agencyAlert, onClose: {
+            didClose = true
+        })
+
+        vc.close()
+        #expect(didClose)
     }
 }

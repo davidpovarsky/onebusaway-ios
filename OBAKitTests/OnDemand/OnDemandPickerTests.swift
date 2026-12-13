@@ -130,7 +130,9 @@ final class OnDemandPickerTests: OBATestCase {
             stopsObserver: MapStopsObserver(application: application),
             tripPlannerMapDisplayModel: TripPlannerMapDisplayModel(),
             tripFocusMapDisplayModel: TripFocusMapDisplayModel(userLocation: { nil }),
-            onDemandProbeController: OnDemandProbeController.make(application: application)
+            stopFocusMapDisplayModel: StopFocusMapDisplayModel(shapeCache: ShapeCache { _ in "" }, formatters: application.formatters),
+            onDemandProbeController: OnDemandProbeController.make(application: application),
+            tripSuggestions: TripSuggestionController(locationService: application.locationService, userDefaults: application.userDefaults, dataSource: { nil })
         )
         let payload = try dialARidePayload(source: .mapCenter, locality: "Boyne City")
         let view = factory.onDemandPickerView(payload: payload)
@@ -193,7 +195,9 @@ final class OnDemandPickerTests: OBATestCase {
             stopsObserver: MapStopsObserver(application: application),
             tripPlannerMapDisplayModel: TripPlannerMapDisplayModel(),
             tripFocusMapDisplayModel: TripFocusMapDisplayModel(userLocation: { nil }),
-            onDemandProbeController: probeController
+            stopFocusMapDisplayModel: StopFocusMapDisplayModel(shapeCache: ShapeCache { _ in "" }, formatters: application.formatters),
+            onDemandProbeController: probeController,
+            tripSuggestions: TripSuggestionController(locationService: application.locationService, userDefaults: application.userDefaults, dataSource: { nil })
         )
         let payload = try dialARidePayload()
         coordinator.push(.onDemandPicker(payload))

@@ -71,11 +71,10 @@ struct RouteStopsSheetView: View {
                         }
                     }
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(Strings.close) { dismiss() }
+                        SheetDismissButton(.close) { dismiss() }
                     }
                 }
         }
-        .searchSheetBackground()
     }
 
     @ViewBuilder
@@ -126,6 +125,6 @@ struct RouteStopsSheetView: View {
 
     private var routeSubtitle: String? {
         guard let route = stopsForRoute.route else { return nil }
-        return route.longName ?? route.agency.name
+        return route.longName ?? route.agency?.name
     }
 }

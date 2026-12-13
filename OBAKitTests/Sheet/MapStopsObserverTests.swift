@@ -33,9 +33,6 @@ final class MapStopsObserverTests: OBATestCase {
     @Test func `Observer publishes stops when the manager loads`() async {
         let dataLoader = MockDataLoader(testName: name)
         let application = buildApplication(queue: queue, dataLoader: dataLoader)
-        // The stop cache is a shared file that outlives the test bundle; clear
-        // it so this test's stops come from its own mocked fetch.
-        clearStopCache(for: application)
 
         dataLoader.mock(data: Fixtures.loadData(file: "stops_for_location_seattle.json")) { request in
             request.url?.path.contains("/api/where/stops-for-location.json") ?? false
@@ -57,9 +54,6 @@ final class MapStopsObserverTests: OBATestCase {
     @Test func `Observer skips republish when the stop set is unchanged`() async {
         let dataLoader = MockDataLoader(testName: name)
         let application = buildApplication(queue: queue, dataLoader: dataLoader)
-        // Both loads below must see the same cache state, so the publish count
-        // reflects the observer's dedupe and not leftover rows from elsewhere.
-        clearStopCache(for: application)
 
         dataLoader.mock(data: Fixtures.loadData(file: "stops_for_location_seattle.json")) { request in
             request.url?.path.contains("/api/where/stops-for-location.json") ?? false
@@ -107,6 +101,67 @@ final class MapStopsObserverTests: OBATestCase {
 
         observer.mapRegionManager(application.mapRegionManager, stopsUpdated: regionB)
         #expect(Set(observer.stops.map(\.id)) == Set((regionA + regionB).map(\.id)))
+    }
+
+    /// The panel lays stop labels out again whenever this moves.
+    @Test func `The render version moves when stops arrive and not when they repeat`() async {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        dataLoader.mock(data: Fixtures.loadData(file: "stops_for_location_seattle.json")) { request in
+            request.url?.path.contains("/api/where/stops-for-location.json") ?? false
+        }
+        let observer = MapStopsObserver(application: application)
+        let region = MKCoordinateRegion(
+            center: TestData.mockSeattleLocation.coordinate,
+            latitudinalMeters: 5000,
+            longitudinalMeters: 5000
+        )
+        let initial = observer.renderVersion
+
+        await application.mapRegionManager.requestStops(in: region)
+        let loaded = observer.renderVersion
+        #expect(loaded != initial)
+
+        await application.mapRegionManager.requestStops(in: region)
+        #expect(observer.renderVersion == loaded)
+    }
+
+    /// A stop can keep its ID but gain a route, which widens its pill.
+    @Test func `The render version moves when a stop changes under the same ID`() throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let observer = MapStopsObserver(application: application)
+        func stop(routeIDs: [String]) throws -> Stop {
+            let stop = try Fixtures.dictionaryToModel(type: Stop.self, dictionary: [
+                "id": "1_version", "code": "1", "name": "Pine St", "lat": 47.61, "lon": -122.33,
+                "direction": "N", "locationType": 0, "routeIds": routeIDs
+            ])
+            // Loading references fills `routes`, which the pill label reads.
+            stop.routes = try routeIDs.map {
+                try Fixtures.dictionaryToModel(type: Route.self, dictionary: [
+                    "agencyId": "1", "id": $0, "shortName": $0, "type": Route.RouteType.bus.rawValue
+                ])
+            }
+            return stop
+        }
+
+        observer.mapRegionManager(application.mapRegionManager, stopsUpdated: [try stop(routeIDs: ["1_100"])])
+        let before = observer.renderVersion
+        observer.mapRegionManager(application.mapRegionManager, stopsUpdated: [try stop(routeIDs: ["1_100", "1_200"])])
+
+        #expect(observer.renderVersion != before)
+    }
+
+    @Test func `The render version moves when the bookmarks change`() async {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let center = NotificationCenter()
+        let observer = MapStopsObserver(application: application, notificationCenter: center)
+        let before = observer.renderVersion
+
+        center.post(name: .bookmarksDidChange, object: nil)
+
+        await poll(until: { observer.renderVersion != before }, "a bookmark change never moved the render version")
     }
 
     @Test func `Observer preserves the instance for a retained ID`() throws {
@@ -281,6 +336,38 @@ final class MapStopsObserverTests: OBATestCase {
         #expect(observer.bookmarkedStopIDs == [stops[0].id])
     }
 
+    @Test func `Observer delivers each notification once through its stream`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let center = NotificationCenter()
+        let observer = MapStopsObserver(application: application, notificationCenter: center)
+        var reloadCount = 0
+        let cancellable = observer.$bookmarks.dropFirst().sink { _ in reloadCount += 1 }
+        defer { cancellable.cancel() }
+
+        center.post(name: .bookmarksDidChange, object: nil)
+        await poll(until: { reloadCount == 1 }, "the first bookmark notification was not delivered")
+
+        center.post(name: .bookmarksDidChange, object: nil)
+        await poll(until: { reloadCount == 2 }, "the second bookmark notification was not delivered")
+
+        #expect(reloadCount == 2)
+    }
+
+    @Test func `Observer task does not retain observer after deallocation`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let center = NotificationCenter()
+        weak var weakObserver: MapStopsObserver?
+
+        do {
+            let observer = MapStopsObserver(application: application, notificationCenter: center)
+            weakObserver = observer
+        }
+
+        #expect(weakObserver == nil)
+    }
+
     @Test func `Observer dedupes bookmarks by stop`() throws {
         let dataLoader = MockDataLoader(testName: name)
         let application = buildApplication(queue: queue, dataLoader: dataLoader)
@@ -420,5 +507,27 @@ final class MapStopsObserverTests: OBATestCase {
             defer { lock.unlock() }
             count += 1
         }
+    }
+
+    /// The panel's map moves on this. Before it, picking a region in More left
+    /// the map, and the stops request, on the old city.
+    @Test func `Changing region tells the panel which region it is now`() {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        let observer = MapStopsObserver(application: application)
+        var received: [Region] = []
+        let subscription = observer.regionChanged.sink { received.append($0) }
+        defer { subscription.cancel() }
+
+        // Called as `RegionsService` calls it: setting `currentRegion` for real
+        // would rebuild the API service and fetch from the new region.
+        observer.regionsService(application.regionsService, updatedRegion: Fixtures.pugetSoundRegion)
+
+        #expect(received.map(\.regionIdentifier) == [Fixtures.pugetSoundRegion.regionIdentifier])
+
+        // An event, not state: a later subscriber hears nothing until the next change.
+        var late: [Region] = []
+        let lateSubscription = observer.regionChanged.sink { late.append($0) }
+        defer { lateSubscription.cancel() }
+        #expect(late.isEmpty)
     }
 }

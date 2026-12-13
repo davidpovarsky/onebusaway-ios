@@ -12,6 +12,34 @@ import Testing
 @testable import OBAKit
 @testable import OBAKitCore
 
+private struct IntentionalFallbacks: Decodable {
+    let all: [String]?
+    let byLocale: [String: [String]]?
+
+    enum CodingKeys: String, CodingKey {
+        case all
+        case byLocale = "by_locale"
+    }
+}
+
+private struct AllowedMissing: Decodable {
+    let byLocale: [String: [String]]?
+
+    enum CodingKeys: String, CodingKey {
+        case byLocale = "by_locale"
+    }
+}
+
+private struct FallbackAllowlist: Decodable {
+    let intentionalFallbacks: IntentionalFallbacks?
+    let allowedMissing: AllowedMissing?
+
+    enum CodingKeys: String, CodingKey {
+        case intentionalFallbacks = "intentional_fallbacks"
+        case allowedMissing = "allowed_missing"
+    }
+}
+
 /// Guards the localization data itself, which is bulk-imported a hundred-plus keys at a
 /// time and therefore drifts in ways no other test would notice: a missing key silently
 /// falls back to English, and a mismatched format specifier makes `String(format:)` read
@@ -32,10 +60,8 @@ final class LocalizationTests {
     private static let pluralKeys: Set<String> = [
         "stop_page.service_alerts.summary_fmt",
         "stop_page.service_alerts.show_all_fmt",
-        "stop_page.timeline.skipped_stops_fmt",
         "stop_page.past_toggle_show_a11y_fmt",
         "stop_page.a11y.past_shown_fmt",
-        "stop_controller.transfer_show_earlier_departures_fmt",
         "stop_page.empty.no_departures_fmt",
         "data_migration_bulletin.report_summary_number_of_failures",
         "data_migration_bulletin.report_summary_number_of_successes",
@@ -67,7 +93,11 @@ final class LocalizationTests {
         "on_demand.picker.title_nearby",
         "on_demand.detail.zone_count",
         "on_demand.address.inside_more",
-        "on_demand.planner.more_serving_both"
+        "on_demand.planner.more_serving_both",
+        // The trip page's collapsed runs of stops (#1576).
+        "trip_page.stop_list.run_count_fmt",
+        "trip_page.stop_list.a11y_run_passed_fmt",
+        "trip_page.stop_list.a11y_run_approaching_fmt"
     ]
 
     /// `%@`, `%d`, `%1$@`, `%2$d`, … and the escaped `%%`.
@@ -75,8 +105,8 @@ final class LocalizationTests {
     private static let specifier = try! NSRegularExpression(pattern: #"%(?:\d+\$)?[@dfs]|%%"#)
 
     private var frameworks: [(name: String, bundle: Bundle)] {
-        [("OBAKit", Bundle(for: DonationCell.self)),
-         ("OBAKitCore", Bundle(for: Strings.self))]
+        [("OBAKit", Bundle.obaKit),
+         ("OBAKitCore", Bundle.obaKitCore)]
     }
 
     private func strings(in bundle: Bundle, localization: String) -> [String: String]? {
@@ -88,7 +118,7 @@ final class LocalizationTests {
     /// Treats a named locale's `.lproj` as its own bundle so a test can load a
     /// localization the host does not prefer.
     private func lprojBundle(_ localization: String) -> Bundle? {
-        guard let path = Bundle(for: DonationCell.self).path(forResource: localization, ofType: "lproj") else { return nil }
+        guard let path = Bundle.obaKit.path(forResource: localization, ofType: "lproj") else { return nil }
         return Bundle(path: path)
     }
 
@@ -102,11 +132,170 @@ final class LocalizationTests {
         return value == "MISSING" ? nil : value
     }
 
-    private func specifiers(in value: String) -> [String] {
+    nonisolated private static let appTables = [
+        "OBAKit/Strings|Localizable",
+        "OBAKitCore/Strings|Localizable"
+    ]
+
+    private static let locales = ["ar", "en", "es", "fil", "fr", "it", "ko", "pl", "pt-BR", "ru", "vi", "zh-Hans", "zh-Hant"]
+
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private static func loadAllowlist() throws -> FallbackAllowlist {
+        let url = repoRoot.appending(path: "OBAKit/Strings/fallback_allowlist.json")
+        let data = try Data(contentsOf: url)
+        return try JSONDecoder().decode(FallbackAllowlist.self, from: data)
+    }
+
+    private static func isIntentionalFallback(key: String, locale: String, allowlist: FallbackAllowlist) -> Bool {
+        let fallbacks = allowlist.intentionalFallbacks
+        if let all = fallbacks?.all, all.contains(key) { return true }
+        if let byLocale = fallbacks?.byLocale?[locale], byLocale.contains(key) { return true }
+        return false
+    }
+
+    private static func isAllowedMissing(key: String, locale: String, allowlist: FallbackAllowlist) -> Bool {
+        guard let byLocale = allowlist.allowedMissing?.byLocale?[locale] else { return false }
+        return byLocale.contains(key)
+    }
+
+    private static func stringsFromDisk(locale: String, table: String) -> [String: String]? {
+        let parts = table.split(separator: "|")
+        let url = repoRoot.appending(path: "\(parts[0])/\(locale).lproj/\(parts[1]).strings")
+        return NSDictionary(contentsOf: url) as? [String: String]
+    }
+
+    private static var allEnglishKeys: Set<String> {
+        var keys = Set<String>()
+        for table in appTables {
+            if let dict = stringsFromDisk(locale: "en", table: table) {
+                keys.formUnion(dict.keys)
+            }
+        }
+        return keys
+    }
+
+    private static func specifiers(in value: String) -> [String] {
         let range = NSRange(value.startIndex..., in: value)
-        return Self.specifier.matches(in: value, range: range)
-            .compactMap { Range($0.range, in: value).map { String(value[$0]) } }
-            .sorted()
+        var implicitIndex = 1
+        var result: [String] = []
+        for match in specifier.matches(in: value, range: range) {
+            guard let r = Range(match.range, in: value) else { continue }
+            let token = String(value[r])
+            if token == "%%" {
+                result.append("%%")
+            } else if token.contains("$") {
+                result.append(token)
+            } else {
+                let type = token.dropFirst()
+                result.append("%\(implicitIndex)$\(type)")
+                implicitIndex += 1
+            }
+        }
+        return result.sorted()
+    }
+
+    fileprivate static func validateKeyParity(
+        file: String,
+        locale: String,
+        english: [String: String],
+        translated: [String: String],
+        allowlist: FallbackAllowlist
+    ) -> [String] {
+        var failures: [String] = []
+        let missing = Set(english.keys)
+            .subtracting(translated.keys)
+            .filter { !isAllowedMissing(key: $0, locale: locale, allowlist: allowlist) }
+        for key in missing.sorted() {
+            failures.append("File: \(file), Locale: \(locale), Key: '\(key)': Missing key from English base table")
+        }
+        let extra = Set(translated.keys).subtracting(english.keys)
+        for key in extra.sorted() {
+            failures.append("File: \(file), Locale: \(locale), Key: '\(key)': Extra key not in English base table")
+        }
+        return failures
+    }
+
+    fileprivate static func validateFormatSpecifiers(
+        file: String,
+        locale: String,
+        english: [String: String],
+        translated: [String: String]
+    ) -> [String] {
+        var failures: [String] = []
+        for key in english.keys.sorted() {
+            guard let enVal = english[key], let locVal = translated[key] else { continue }
+            let enSpec = specifiers(in: enVal)
+            let locSpec = specifiers(in: locVal)
+            if enSpec != locSpec {
+                failures.append("File: \(file), Locale: \(locale), Key: '\(key)': Format arguments differ (expected: \(enSpec), got: \(locSpec))")
+            }
+        }
+        return failures
+    }
+
+    fileprivate static func validateFallbacks(
+        file: String,
+        locale: String,
+        english: [String: String],
+        translated: [String: String],
+        allowlist: FallbackAllowlist
+    ) -> [String] {
+        var failures: [String] = []
+        for key in english.keys.sorted() {
+            guard let enVal = english[key], let locVal = translated[key] else { continue }
+            if locVal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isIntentionalFallback(key: key, locale: locale, allowlist: allowlist) {
+                failures.append("File: \(file), Locale: \(locale), Key: '\(key)': Empty or whitespace-only translation value without intentional fallback allowlist entry")
+            } else if enVal.count > 3 && locVal == enVal && !isIntentionalFallback(key: key, locale: locale, allowlist: allowlist) {
+                failures.append("File: \(file), Locale: \(locale), Key: '\(key)': Untranslated English value without intentional fallback allowlist entry")
+            }
+        }
+        return failures
+    }
+
+    fileprivate static func validateAllowlistKeys(
+        allowlist: FallbackAllowlist,
+        allEnglishKeys: Set<String>,
+        validLocales: [String] = locales
+    ) -> [String] {
+        var failures: [String] = []
+        if let all = allowlist.intentionalFallbacks?.all {
+            for key in all {
+                if !allEnglishKeys.contains(key) {
+                    failures.append("File: OBAKit/Strings/fallback_allowlist.json: Key '\(key)' does not exist in English base tables")
+                }
+            }
+        }
+        if let byLocale = allowlist.intentionalFallbacks?.byLocale {
+            for (locale, keys) in byLocale {
+                if !validLocales.contains(locale) {
+                    failures.append("File: OBAKit/Strings/fallback_allowlist.json: Unknown locale '\(locale)' in intentional_fallbacks")
+                }
+                for key in keys {
+                    if !allEnglishKeys.contains(key) {
+                        failures.append("File: OBAKit/Strings/fallback_allowlist.json, Locale: \(locale): Key '\(key)' does not exist in English base tables")
+                    }
+                }
+            }
+        }
+        if let allowedMissing = allowlist.allowedMissing?.byLocale {
+            for (locale, keys) in allowedMissing {
+                if !validLocales.contains(locale) {
+                    failures.append("File: OBAKit/Strings/fallback_allowlist.json: Unknown locale '\(locale)' in allowed_missing")
+                }
+                for key in keys {
+                    if !allEnglishKeys.contains(key) {
+                        failures.append("File: OBAKit/Strings/fallback_allowlist.json, Locale: \(locale): Key '\(key)' does not exist in English base tables")
+                    }
+                }
+            }
+        }
+        return failures
     }
 
     // MARK: - Key parity
@@ -142,7 +331,7 @@ final class LocalizationTests {
                 guard let translated = strings(in: bundle, localization: localization) else { continue }
                 for (key, translation) in translated {
                     guard let source = english[key] else { continue }
-                    #expect(specifiers(in: source) == specifiers(in: translation), "\(name)/\(localization)/\(key): format specifiers differ from English — en=\(source) \(localization)=\(translation)")
+                    #expect(Self.specifiers(in: source) == Self.specifiers(in: translation), "\(name)/\(localization)/\(key): format specifiers differ from English — en=\(source) \(localization)=\(translation)")
                 }
             }
         }
@@ -153,7 +342,7 @@ final class LocalizationTests {
     /// Every locale must carry all the plural keys, with the CLDR-mandatory `other` category.
     /// A dropped entry degrades silently to the `.strings` fallback ("1 stops").
     @Test func `Every locale stringsdict is well formed`() {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.obaKit
 
         for localization in bundle.localizations where localization != "Base" {
             guard let url = bundle.url(forResource: "Localizable", withExtension: "stringsdict",
@@ -187,7 +376,7 @@ final class LocalizationTests {
     /// they are not looking at. Likewise GBFS `propulsion_type: HUMAN` means human-powered,
     /// which for a kick scooter is not pedalling.
     @Test func `Rental sheet copy does not assume a bike`() throws {
-        let english = try #require(strings(in: Bundle(for: DonationCell.self), localization: "en"))
+        let english = try #require(strings(in: Bundle.obaKit, localization: "en"))
 
         let planTrip = try #require(english["rental_detail.plan_trip"])
         #expect(!planTrip.localizedCaseInsensitiveContains("bike"),
@@ -204,7 +393,7 @@ final class LocalizationTests {
     /// Agency" uses "text" as a verb, which is SMS in en-US, so the narrowing starts at the
     /// source rather than in translation.
     @Test func `Agency contact action does not promise SMS`() throws {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.obaKit
         // Words that name SMS specifically, per locale. Deliberately not a blanket "sms"
         // substring check: several locales use a generic "message"/"write to" verb that is
         // correct for both destinations.
@@ -226,7 +415,7 @@ final class LocalizationTests {
     /// rule keys off the English: where the source says "transit", pt-BR must not answer
     /// "trânsito".
     @Test func `Brazilian Portuguese does not render transit as trânsito`() throws {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.obaKit
         let english = try #require(strings(in: bundle, localization: "en"))
         let ptBR = try #require(strings(in: bundle, localization: "pt-BR"))
 
@@ -237,15 +426,13 @@ final class LocalizationTests {
         }
     }
 
-    /// Three keys name the same rider-facing concept — changing from one vehicle to another —
-    /// and Arabic had drifted into two words for it: التبديل on the two accessibility labels,
-    /// التحويلة in Settings. التحويلة is a detour or a railway switch, i.e. the *vehicle* being
-    /// rerouted, not the rider changing services. One term, all three keys.
+    /// Arabic had drifted into two words for a transfer — changing from one vehicle to
+    /// another: التبديل and التحويلة. التحويلة is a detour or a railway switch, i.e. the
+    /// *vehicle* being rerouted, not the rider changing services. The stop page's transfer
+    /// row must use التبديل.
     @Test func `Arabic uses one word for a transfer`() throws {
-        let arabic = try #require(strings(in: Bundle(for: DonationCell.self), localization: "ar"))
+        let arabic = try #require(strings(in: Bundle.obaKit, localization: "ar"))
         let transferKeys = [
-            "settings_controller.arrival_display_section.transfer_banner",
-            "walk_time_view.transfer_accessibility_label",
             "stop_page.row.a11y_transfer_trip"
         ]
 
@@ -266,8 +453,8 @@ final class LocalizationTests {
     /// ("Mga scooter", "共享滑板车") while the tip carries the bare noun, and that is fine —
     /// what matters is that the same word for the vehicle appears in both.
     @Test func `Both modules use the same word for a scooter`() throws {
-        let kit = Bundle(for: DonationCell.self)
-        let core = Bundle(for: Strings.self)
+        let kit = Bundle.obaKit
+        let core = Bundle.obaKitCore
 
         func sharesRun(_ a: String, _ b: String, minimum: Int) -> Bool {
             let x = Array(a.lowercased()), y = b.lowercased()
@@ -280,13 +467,17 @@ final class LocalizationTests {
             return false
         }
 
+        var compared = 0
         for localization in kit.localizations where localization != "Base" {
             guard let row = strings(in: kit, localization: localization)?["map_layers.scooters"],
                   let tip = strings(in: core, localization: localization)?["map_layers_tip.title"]
             else { continue }
+            compared += 1
             #expect(sharesRun(row, tip, minimum: 3),
                     "\(localization): OBAKit says \"\(row)\" but OBAKitCore's tip says \"\(tip)\"")
         }
+        // Without this, a bundle lookup that finds no strings skips every locale and passes.
+        #expect(compared == kit.localizations.filter { $0 != "Base" }.count)
     }
 
     /// Proves the production formatter goes through `Localizable.stringsdict` at all.
@@ -322,7 +513,7 @@ final class LocalizationTests {
     /// The section footer and region time zone switch title must be translated.
     /// Leaving English in a non-en locale regresses Settings for that language.
     @Test func `Arrival display section footer and region time zone are localized`() {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.obaKit
         let footerKey = "settings_controller.arrival_display_section.footer"
         let regionTimeZoneKey = "settings_controller.arrival_display_section.region_time_zone"
 
@@ -350,11 +541,9 @@ final class LocalizationTests {
     /// silently falls back to the bare `%d` form and English renders "1 stops". Assert the
     /// singular actually resolves, which only happens when the stringsdict is present.
     @Test func `Stringsdict is bundled so singulars resolve`() {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.obaKit
         let expectedSingulars = [
-            "stop_page.timeline.skipped_stops_fmt": "1 stop",
-            "stop_page.service_alerts.summary_fmt": "1 service alert",
-            "stop_controller.transfer_show_earlier_departures_fmt": "Show 1 earlier departure"
+            "stop_page.service_alerts.summary_fmt": "1 service alert"
         ]
 
         for (key, expected) in expectedSingulars {
@@ -376,7 +565,7 @@ final class LocalizationTests {
     /// `one`/`other`, so this says nothing about which categories a *call site* can reach.
     /// `Polish layer count reaches its few and many forms` covers that.
     @Test func `Map type layer count reads its singular and plural`() {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.obaKit
         let format = bundle.localizedString(
             forKey: "map_controller.map_type.accessibility_value_with_layers_fmt",
             value: "MISSING",
@@ -397,7 +586,7 @@ final class LocalizationTests {
     /// different words, and neither is the `other` form. Assert through the same
     /// locale-aware path `String.localizedStringWithFormat` takes at runtime.
     ///
-    /// Regression: `MapTypeButton.accessibilityValueText` shipped calling `String(format:)`,
+    /// Regression: the map panel's former basemap button shipped calling `String(format:)`,
     /// which rendered a Polish count of 5 as `other` ("5 warstwy włączonej") rather than
     /// `many` ("5 warstw włączonych").
     /// Structure checks only prove the categories exist. This proves the countdown actually
@@ -455,7 +644,6 @@ final class LocalizationTests {
             ("stop_page.service_alerts.show_all_fmt", "Show all %d alerts", "Pokaż wszystkie 5 alertów"),
             ("stop_page.service_alerts.summary_fmt", "%d service alerts", "5 alertów funkcjonowania komunikacji"),
             ("stop_page.empty.no_departures_fmt", "No departures in the next %d minutes", "Brak odjazdów w ciągu najbliższych 5 minut"),
-            ("stop_controller.transfer_show_earlier_departures_fmt", "Show %d earlier departures", "Pokaż 5 wcześniejszych odjazdów"),
             ("data_migration_bulletin.report_summary_number_of_failures", "%d failures", "5 nieudanych zadań"),
             ("data_migration_bulletin.report_summary_number_of_successes", "%d successful", "5 udanych zadań")
         ]
@@ -525,6 +713,45 @@ final class LocalizationTests {
         #expect(String(format: format, locale: polish, "2 km", 5) == "jeszcze 2 km · 5 przystanków")
     }
 
+    /// The trip page's action captions were shortened so four fit on one line (#1577).
+    /// A locale whose caption still reads as the long form ("View schedule", "Add
+    /// Bookmark") wraps again, and nothing else would notice.
+    @Test func `Trip page action captions are shorter than their VoiceOver labels in every locale`() throws {
+        let kit = Bundle.obaKit
+        let english = try #require(strings(in: kit, localization: "en"))
+        #expect(english["trip_page.bookmark"] == "Bookmark")
+        #expect(english["trip_page.schedule"] == "Schedule")
+
+        var compared = 0
+        for localization in kit.localizations where localization != "Base" {
+            guard let table = strings(in: kit, localization: localization),
+                  let addBookmark = strings(in: Bundle.obaKitCore, localization: localization)?["common.add_bookmark"]
+            else { continue }
+            compared += 1
+            let bookmark = try #require(table["trip_page.bookmark"], "\(localization)/trip_page.bookmark is missing")
+            let schedule = try #require(table["trip_page.schedule"], "\(localization)/trip_page.schedule is missing")
+            let viewSchedule = try #require(table["trip_page.view_schedule"], "\(localization)/trip_page.view_schedule is missing")
+
+            #expect(bookmark.count < addBookmark.count, "\(localization): caption \"\(bookmark)\" is no shorter than \"\(addBookmark)\"")
+            #expect(schedule.count < viewSchedule.count, "\(localization): caption \"\(schedule)\" is no shorter than \"\(viewSchedule)\"")
+            if localization != "en" {
+                #expect(schedule != english["trip_page.schedule"], "\(localization): trip_page.schedule is still English")
+            }
+        }
+        #expect(compared == kit.localizations.filter { $0 != "Base" }.count)
+    }
+
+    @Test func `Polish collapsed stop runs reach their few and many forms`() throws {
+        let polish = Locale(identifier: "pl")
+        let count = try #require(localizedFormat(forKey: "trip_page.stop_list.run_count_fmt", localization: "pl"))
+        #expect(CountPlural.format(count, count: 3, locale: polish) == "3 przystanki")
+        #expect(CountPlural.format(count, count: 5, locale: polish) == "5 przystanków")
+
+        let passed = try #require(localizedFormat(forKey: "trip_page.stop_list.a11y_run_passed_fmt", localization: "pl"))
+        #expect(CountPlural.format(passed, count: 3, locale: polish) == "3 minięte przystanki")
+        #expect(CountPlural.format(passed, count: 5, locale: polish) == "5 miniętych przystanków")
+    }
+
     // MARK: - App Intents and App Shortcuts
 
     private func table(_ name: String, in bundle: Bundle, localization: String) -> [String: String]? {
@@ -536,8 +763,12 @@ final class LocalizationTests {
     /// Shortcuts and Siri read `AppIntents.strings` out of process, and
     /// `scripts/extract_strings` never touches it, so nothing else notices a
     /// locale that lacks a key or carries a stale one.
+    ///
+    /// Both tables ship in the app (`Apps/Shared/CommonClient`), next to the
+    /// merged `Metadata.appintents`. The test host is the app, so that is
+    /// `Bundle.main` here.
     @Test func `Every locale has the same App Intents keys as english`() throws {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.main
         let english = try #require(table("AppIntents", in: bundle, localization: "en"))
         #expect(english["track_bookmark_intent.title"] == "Track Bookmark")
 
@@ -547,14 +778,27 @@ final class LocalizationTests {
         }
     }
 
+    /// The intents' strings name no bundle, so in-process lookups read the
+    /// app's table, the one Shortcuts reads. `#bundle` would point at OBAKit's
+    /// resource bundle, which has no `AppIntents` table, and every lookup would
+    /// quietly fall back to its English default.
+    @Test func `App Intents strings resolve in process from the app's table`() throws {
+        var title = TrackBookmarkIntent.title
+        title.locale = Locale(identifier: "pl")
+        let polish = try #require(table("AppIntents", in: .main, localization: "pl")?["track_bookmark_intent.title"])
+
+        #expect(polish != "Track Bookmark")
+        #expect(String(localized: title) == polish)
+    }
+
     /// Siri drops an App Shortcut phrase that lacks `${applicationName}`, and a
-    /// phrase that loses `${bookmark}` can no longer pick a bookmark by name.
+    /// phrase that loses `${bookmark}` or `${stop}` can no longer pick one by name.
     /// Keys are the English phrases, so a renamed English phrase orphans every
     /// translation; the key check catches that.
     @Test func `Every locale has every App Shortcut phrase with its tokens`() throws {
-        let bundle = Bundle(for: DonationCell.self)
+        let bundle = Bundle.main
         let english = try #require(table("AppShortcuts", in: bundle, localization: "en"))
-        #expect(english.count == 7)
+        #expect(english.count == 9)
 
         for localization in bundle.localizations where localization != "Base" {
             let phrases = try #require(table("AppShortcuts", in: bundle, localization: localization), "\(localization) has no AppShortcuts.strings")
@@ -562,8 +806,10 @@ final class LocalizationTests {
             for (key, phrase) in phrases {
                 #expect(phrase.components(separatedBy: "${applicationName}").count == 2,
                         "\(localization): \"\(phrase)\" must name ${applicationName} exactly once")
-                #expect(phrase.contains("${bookmark}") == key.contains("${bookmark}"),
-                        "\(localization): \"\(phrase)\" must keep ${bookmark} only where English has it")
+                for token in ["${bookmark}", "${stop}"] {
+                    #expect(phrase.contains(token) == key.contains(token),
+                            "\(localization): \"\(phrase)\" must keep \(token) only where English has it")
+                }
             }
         }
     }
@@ -587,5 +833,187 @@ final class LocalizationTests {
         let russian = Locale(identifier: "ru")
         #expect(String(format: ruFormat, locale: russian, 3) == "Показано 3 прошедших отправления")
         #expect(String(format: ruFormat, locale: russian, 5) == "Показано 5 прошедших отправлений")
+    }
+
+    // MARK: - App Localizations Parity & Completeness
+
+    @Test(arguments: appTables)
+    func `Every locale has same keys as english on disk`(table: String) throws {
+        let parts = table.split(separator: "|")
+        let enRelativePath = "\(parts[0])/en.lproj/\(parts[1]).strings"
+        let english = try #require(Self.stringsFromDisk(locale: "en", table: table), "File: \(enRelativePath): Missing English strings table")
+        try #require(!english.isEmpty, "File: \(enRelativePath): Base English table is empty")
+        let allowlist = try Self.loadAllowlist()
+
+        for locale in Self.locales where locale != "en" {
+            let relativePath = "\(parts[0])/\(locale).lproj/\(parts[1]).strings"
+            guard let translated = Self.stringsFromDisk(locale: locale, table: table) else {
+                Issue.record("File: \(relativePath), Locale: \(locale): Missing strings table")
+                continue
+            }
+            let issues = Self.validateKeyParity(file: relativePath, locale: locale, english: english, translated: translated, allowlist: allowlist)
+            for issue in issues {
+                Issue.record("\(issue)")
+            }
+        }
+    }
+
+    @Test(arguments: appTables)
+    func `Every locale preserves english format specifiers on disk`(table: String) throws {
+        let parts = table.split(separator: "|")
+        let enRelativePath = "\(parts[0])/en.lproj/\(parts[1]).strings"
+        let english = try #require(Self.stringsFromDisk(locale: "en", table: table), "File: \(enRelativePath): Missing English strings table")
+        try #require(!english.isEmpty, "File: \(enRelativePath): Base English table is empty")
+
+        for locale in Self.locales where locale != "en" {
+            let relativePath = "\(parts[0])/\(locale).lproj/\(parts[1]).strings"
+            guard let translated = Self.stringsFromDisk(locale: locale, table: table) else { continue }
+            let issues = Self.validateFormatSpecifiers(file: relativePath, locale: locale, english: english, translated: translated)
+            for issue in issues {
+                Issue.record("\(issue)")
+            }
+        }
+    }
+
+    @Test(arguments: appTables)
+    func `No locale carries an untranslated English value without allowlist`(table: String) throws {
+        let parts = table.split(separator: "|")
+        let enRelativePath = "\(parts[0])/en.lproj/\(parts[1]).strings"
+        let english = try #require(Self.stringsFromDisk(locale: "en", table: table), "File: \(enRelativePath): Missing English strings table")
+        try #require(!english.isEmpty, "File: \(enRelativePath): Base English table is empty")
+        let allowlist = try Self.loadAllowlist()
+
+        for locale in Self.locales where locale != "en" {
+            let relativePath = "\(parts[0])/\(locale).lproj/\(parts[1]).strings"
+            guard let translated = Self.stringsFromDisk(locale: locale, table: table) else { continue }
+            let issues = Self.validateFallbacks(file: relativePath, locale: locale, english: english, translated: translated, allowlist: allowlist)
+            for issue in issues {
+                Issue.record("\(issue)")
+            }
+        }
+    }
+
+    @Test func `App fallback allowlist keys are valid in English tables`() throws {
+        let allowlist = try Self.loadAllowlist()
+        let allKeys = Self.allEnglishKeys
+        #expect(!allKeys.isEmpty, "English base tables must not be empty")
+
+        let issues = Self.validateAllowlistKeys(allowlist: allowlist, allEnglishKeys: allKeys)
+        for issue in issues {
+            Issue.record("\(issue)")
+        }
+    }
+
+    @Test func `The app location purpose string is translated in every locale`() {
+        for locale in Self.locales where locale != "en" {
+            let relativePath = "Apps/OneBusAway/\(locale).lproj/InfoPlist.strings"
+            let url = Self.repoRoot.appending(path: relativePath)
+            let table = NSDictionary(contentsOf: url) as? [String: String]
+            let purpose = table?["NSLocationWhenInUseUsageDescription"]
+            #expect(purpose?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, "Apps/OneBusAway/\(locale): missing NSLocationWhenInUseUsageDescription")
+        }
+    }
+
+    // MARK: - Validation Diagnostic & Corruption Tests
+
+    @Test func `Validation diagnostics identify missing and extra keys on intentional corruptions`() {
+        let allowlist = FallbackAllowlist(
+            intentionalFallbacks: nil,
+            allowedMissing: AllowedMissing(byLocale: ["fr": ["allowed_missing_key"]])
+        )
+        let en = ["k1": "Hello", "k2": "World", "allowed_missing_key": "Optional"]
+        let loc = ["k1": "Bonjour", "extra_key": "Extra"]
+
+        let issues = Self.validateKeyParity(
+            file: "Test/fr.lproj/Localizable.strings",
+            locale: "fr",
+            english: en,
+            translated: loc,
+            allowlist: allowlist
+        )
+
+        #expect(issues.contains("File: Test/fr.lproj/Localizable.strings, Locale: fr, Key: 'k2': Missing key from English base table"))
+        #expect(issues.contains("File: Test/fr.lproj/Localizable.strings, Locale: fr, Key: 'extra_key': Extra key not in English base table"))
+        #expect(!issues.contains(where: { $0.contains("allowed_missing_key") }))
+    }
+
+    @Test func `Validation diagnostics identify mismatched format specifiers on intentional corruptions`() {
+        let en = [
+            "spec_mismatch": "Value is %@ of %d",
+            "spec_ok": "Count is %d"
+        ]
+        let loc = [
+            "spec_mismatch": "Valeur est %@ de %@",
+            "spec_ok": "%d compte"
+        ]
+
+        let issues = Self.validateFormatSpecifiers(
+            file: "Test/fr.lproj/Localizable.strings",
+            locale: "fr",
+            english: en,
+            translated: loc
+        )
+
+        #expect(issues.count == 1)
+        #expect(issues[0].contains("File: Test/fr.lproj/Localizable.strings, Locale: fr, Key: 'spec_mismatch': Format arguments differ"))
+        #expect(issues[0].contains("expected: [\"%1$@\", \"%2$d\"]"))
+        #expect(issues[0].contains("got: [\"%1$@\", \"%2$@\"]"))
+    }
+
+    @Test func `Validation diagnostics identify untranslated and empty values on intentional corruptions`() {
+        let allowlist = FallbackAllowlist(
+            intentionalFallbacks: IntentionalFallbacks(all: ["allowed_ident"], byLocale: ["fr": ["allowed_fr_only"]]),
+            allowedMissing: nil
+        )
+        let en = [
+            "untranslated": "Important text",
+            "empty": "Empty text",
+            "allowed_ident": "Universal Symbol",
+            "allowed_fr_only": "French term"
+        ]
+        let loc = [
+            "untranslated": "Important text",
+            "empty": "   ",
+            "allowed_ident": "Universal Symbol",
+            "allowed_fr_only": "French term"
+        ]
+
+        let issues = Self.validateFallbacks(
+            file: "Test/fr.lproj/Localizable.strings",
+            locale: "fr",
+            english: en,
+            translated: loc,
+            allowlist: allowlist
+        )
+
+        #expect(issues.contains("File: Test/fr.lproj/Localizable.strings, Locale: fr, Key: 'untranslated': Untranslated English value without intentional fallback allowlist entry"))
+        #expect(issues.contains("File: Test/fr.lproj/Localizable.strings, Locale: fr, Key: 'empty': Empty or whitespace-only translation value without intentional fallback allowlist entry"))
+        #expect(!issues.contains(where: { $0.contains("allowed_ident") }))
+        #expect(!issues.contains(where: { $0.contains("allowed_fr_only") }))
+    }
+
+    @Test func `Validation diagnostics identify invalid allowlist entries on intentional corruptions`() {
+        let corruptAllowlist = FallbackAllowlist(
+            intentionalFallbacks: IntentionalFallbacks(
+                all: ["ghost_key"],
+                byLocale: ["unknown_loc": ["k1"], "fr": ["nonexistent_k2"]]
+            ),
+            allowedMissing: AllowedMissing(
+                byLocale: ["bad_loc": ["k1"], "es": ["missing_k3"]]
+            )
+        )
+        let allEnglishKeys: Set<String> = ["k1"]
+
+        let issues = Self.validateAllowlistKeys(
+            allowlist: corruptAllowlist,
+            allEnglishKeys: allEnglishKeys,
+            validLocales: ["fr", "es"]
+        )
+
+        #expect(issues.contains("File: OBAKit/Strings/fallback_allowlist.json: Key 'ghost_key' does not exist in English base tables"))
+        #expect(issues.contains("File: OBAKit/Strings/fallback_allowlist.json: Unknown locale 'unknown_loc' in intentional_fallbacks"))
+        #expect(issues.contains("File: OBAKit/Strings/fallback_allowlist.json, Locale: fr: Key 'nonexistent_k2' does not exist in English base tables"))
+        #expect(issues.contains("File: OBAKit/Strings/fallback_allowlist.json: Unknown locale 'bad_loc' in allowed_missing"))
+        #expect(issues.contains("File: OBAKit/Strings/fallback_allowlist.json, Locale: es: Key 'missing_k3' does not exist in English base tables"))
     }
 }

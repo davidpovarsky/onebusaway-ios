@@ -67,6 +67,13 @@ struct DepartureStatus {
         }
     }
 
+    /// Shown beside a countdown chip when Differentiate Without Color is on, so
+    /// the status doesn't rest on the chip's tint alone.
+    /// The mapping lives in OBAKitCore so the widget and watch draw the same glyphs.
+    var glyphName: String {
+        scheduleStatus.differentiateWithoutColorGlyphName(isRealTime: isRealTime)
+    }
+
     var accessibilityStatusDescription: String {
         if isRealTime {
             let fmt = OBALoc("stop_page.status.a11y_live_fmt", value: "live tracking, %@", comment: "VoiceOver status suffix for a live departure. %@ is the adherence label.")

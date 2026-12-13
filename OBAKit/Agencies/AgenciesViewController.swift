@@ -8,7 +8,6 @@
 //
 
 import UIKit
-import SafariServices
 import OBAKitCore
 
 /// Loads and displays a list of agencies in the current region.
@@ -59,7 +58,7 @@ class AgenciesViewController: TaskController<[AgencyWithCoverage]>, OBAListViewD
         let rows = agencies
             .map { agency -> OBAListRowView.DefaultViewModel in
                 OBAListRowView.DefaultViewModel(
-                    title: agency.agency.name,
+                    title: agency.agency?.name ?? agency.agencyID,
                     accessoryType: .disclosureIndicator,
                     onSelectAction: { [weak self] _ in
                         self?.showAgencyOptions(agency)
@@ -73,13 +72,16 @@ class AgenciesViewController: TaskController<[AgencyWithCoverage]>, OBAListViewD
         application.viewRouter.present(
             agencyOptionsAlert(agency),
             from: self,
-            isPopover: traitCollection.userInterfaceIdiom == .pad,
+            isPopover: traitCollection.horizontalSizeClass == .regular,
+            // An action sheet presented as a popover with no source raises.
+            popoverSourceView: view,
+            popoverSourceFrame: CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0),
             popoverBarButtonItem: nil
         )
     }
 
     func agencyOptionsAlert(_ agency: AgencyWithCoverage) -> UIAlertController {
-        let alert = UIAlertController(title: agency.agency.name, message: nil, preferredStyle: .actionSheet)
+        let alert = UIAlertController(title: agency.agency?.name ?? agency.agencyID, message: nil, preferredStyle: .actionSheet)
 
         alert.addAction(UIAlertAction(
             title: OBALoc("agencies_controller.open_website", value: "Open Website", comment: "Action to open agency website"),
@@ -88,12 +90,12 @@ class AgenciesViewController: TaskController<[AgencyWithCoverage]>, OBAListViewD
             self?.openAgencyWebsite(agency)
         })
 
-        if !agency.agency.phone.isEmpty {
+        if let resolvedAgency = agency.agency, !resolvedAgency.phone.isEmpty {
             alert.addAction(UIAlertAction(
                 title: OBALoc("agencies_controller.call_agency", value: "Call Agency", comment: "Action to call agency"),
                 style: .default
             ) { [weak self] _ in
-                self?.callAgency(agency.agency)
+                self?.callAgency(resolvedAgency)
             })
         }
 
@@ -116,13 +118,14 @@ class AgenciesViewController: TaskController<[AgencyWithCoverage]>, OBAListViewD
     }
 
     func showOnDemandServices(_ agency: AgencyWithCoverage) {
-        let controller = OnDemandServicesListViewController(application: application, agency: agency.agency)
+        guard let resolvedAgency = agency.agency else { return }
+        let controller = OnDemandServicesListViewController(application: application, agency: resolvedAgency)
         application.viewRouter.navigate(to: controller, from: self)
     }
 
     func openAgencyWebsite(_ agency: AgencyWithCoverage) {
-        let safari = SFSafariViewController(url: agency.agency.agencyURL)
-        self.application.viewRouter.present(safari, from: self)
+        guard let resolvedAgency = agency.agency else { return }
+        self.application.viewRouter.openURL(resolvedAgency.agencyURL, from: self)
     }
 
     func callAgency(_ agency: Agency) {
@@ -138,7 +141,7 @@ class AgenciesViewController: TaskController<[AgencyWithCoverage]>, OBAListViewD
 
     func showAlert(title: String, message: String) {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        alert.addAction(UIAlertAction(title: Strings.ok, style: .default))
         present(alert, animated: true)
     }
 }

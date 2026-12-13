@@ -28,6 +28,23 @@ import ActivityKit
 /// It deliberately does NOT observe `StopViewModel` — `StopDetailsSheetView`
 /// remains the sole observer, and owns the `@StateObject`/`@State` that give the
 /// view model and the presenter their lifetimes.
+/// How a stop sheet reaches the map it sits over: it hands over its route chips'
+/// focus when it appears, and every arrivals emission after that.
+///
+/// Closures rather than the display model itself, so the factory decides which
+/// sheet route owns the drawing and the sheet doesn't need to know.
+struct StopSheetMapLink {
+    /// The stop is the one the sheet already knows, if any.
+    let show: (StopMapFocus, Stop?) -> Void
+    /// `serverClock` is the arrivals response's, for estimating where its vehicles are now.
+    let apply: (
+        _ arrivals: StopArrivals?, _ isListFiltered: Bool, _ preferences: StopPreferences, _ serverClock: ServerClockSample?
+    ) -> Void
+
+    /// For a sheet over no map. Its chips render plain; see `StopMapFocus`.
+    static let none = StopSheetMapLink(show: { _, _ in }, apply: { _, _, _, _ in })
+}
+
 struct StopDetailsSheetRootView: View {
     /// Forwarded so the route this view was built for stays readable without
     /// instantiating the sheet, both in debug output and to the factory's tests.
@@ -35,18 +52,20 @@ struct StopDetailsSheetRootView: View {
 
     let makeViewModel: () -> StopViewModel
     let makePresenter: () -> StopPageActionPresenter
-    let feedback: DataLoadFeedbackGenerator
+    let makeFeedback: () -> DataLoadFeedbackGenerator
     let formatters: Formatters
     let userDefaults: UserDefaults
+    var mapLink: StopSheetMapLink = .none
 
     var body: some View {
         StopDetailsSheetView(
             stopID: stopID,
             viewModel: makeViewModel(),
             presenter: makePresenter(),
-            feedback: feedback,
+            feedback: makeFeedback(),
             formatters: formatters,
-            userDefaults: userDefaults
+            userDefaults: userDefaults,
+            mapLink: mapLink
         )
         .defaultAppStorage(userDefaults)
     }
@@ -56,11 +75,10 @@ struct StopDetailsSheetRootView: View {
 ///
 /// It renders the same departures as the pushed screen — through the shared
 /// `StopDeparturesSections` — but replaces the navigation bar with a pinned
-/// Refresh/Close strip and a row of circular actions, and collapses the map
-/// header away as the list scrolls so the actions stay reachable.
+/// strip holding the stop's actions and Close, the sheet's only chrome.
 ///
 /// This is the only view here that observes `StopViewModel`; the header, the
-/// action row and the sections all take plain values, so the view model's
+/// actions and the sections all take plain values, so the view model's
 /// refresh and status-timer churn re-evaluates one shallow body.
 struct StopDetailsSheetView: View {
     /// The stop this sheet was built for. Stored rather than read off the view
@@ -69,6 +87,7 @@ struct StopDetailsSheetView: View {
     /// then, both in debug output and to the factory's tests.
     let stopID: StopID
 
+    @Environment(\.isCoveredBySheet) private var isCoveredBySheet
     @StateObject private var viewModel: StopViewModel
     @EnvironmentObject private var coordinator: SheetCoordinator<AppSheetRoute>
 
@@ -89,22 +108,22 @@ struct StopDetailsSheetView: View {
     @StateObject private var presenter: StopPageActionPresenter
 
     /// The header's route chips decorate themselves from map focus — route
-    /// colour, live-vehicle dot, tap-to-highlight. That channel is wired only
-    /// through the UIKit `MapViewController`; this sheet sits over the SwiftUI
-    /// map panel, which has none. An unwired instance is a supported mode: every
-    /// route reports unfocusable, so the chips render plain, carry no button
-    /// trait, and their tap gesture is a no-op. See `StopMapFocus`.
+    /// colour, live-vehicle dot, tap-to-highlight. `mapLink` hands it to the
+    /// panel's `StopFocusMapDisplayModel`, which fills it in as it draws the
+    /// stop's routes. Unwired (`StopSheetMapLink.none`) is a supported mode:
+    /// every route reports unfocusable, so the chips render plain, carry no
+    /// button trait, and their tap gesture is a no-op. See `StopMapFocus`.
     ///
     /// `@StateObject` so it is one instance for the life of the sheet rather
-    /// than a fresh object per body pass. It never publishes, so observing it
-    /// costs nothing.
+    /// than a fresh object per body pass. The map model holds it weakly.
     @StateObject private var mapFocus = StopMapFocus()
+    private let mapLink: StopSheetMapLink
 
-    private let feedback: DataLoadFeedbackGenerator
+    @StateObject private var feedback: DataLoadFeedbackGenerator
     private let formatters: Formatters
     private let userDefaults: UserDefaults
 
-    @State private var expandedRouteID: RouteID?
+    @State private var expandedGroupID: String?
     @State private var donationHidden = false
     /// How far the title has faded into the pinned bar, 0...1. Drives opacity
     /// ONLY — never layout. See the note on `titleFadeDistance`.
@@ -118,8 +137,8 @@ struct StopDetailsSheetView: View {
     /// nothing derived from it affects layout.
     @State private var viewportHeight: CGFloat = 0
     @State private var userActivity: NSUserActivity?
-    /// Gates the one-shot success haptic to the first arrivals load, matching
-    /// `StopViewController.bindArrivalsSink()`; later refreshes are silent.
+    /// Gates the one-shot success haptic to the first arrivals load; later
+    /// refreshes are silent.
     @State private var firstLoad = true
     /// Drives the top bar's spinner. Distinct from `viewModel.isLoading`, which
     /// also flips for the ~15s background refresh — the rider did not ask for
@@ -128,18 +147,26 @@ struct StopDetailsSheetView: View {
 
     @AppStorage("StopViewController.pastDeparturesCollapsed") private var pastCollapsed = true
 
+    /// This sheet's own measurements for `StopCollapsedDetent`. Kept here and
+    /// published only while nothing covers the sheet: the detent's store is
+    /// shared, and a stop stacked over another may have a name that wraps
+    /// differently.
+    @State private var collapsedMeasurements = StopCollapsedDetent.Measurements()
+
     init(
         stopID: StopID,
         viewModel: @autoclosure @escaping () -> StopViewModel,
         presenter: @autoclosure @escaping () -> StopPageActionPresenter,
-        feedback: DataLoadFeedbackGenerator,
+        feedback: @autoclosure @escaping () -> DataLoadFeedbackGenerator,
         formatters: Formatters,
-        userDefaults: UserDefaults
+        userDefaults: UserDefaults,
+        mapLink: StopSheetMapLink = .none
     ) {
         self.stopID = stopID
+        self.mapLink = mapLink
         _viewModel = StateObject(wrappedValue: viewModel())
         _presenter = StateObject(wrappedValue: presenter())
-        self.feedback = feedback
+        _feedback = StateObject(wrappedValue: feedback())
         self.formatters = formatters
         self.userDefaults = userDefaults
     }
@@ -164,6 +191,7 @@ struct StopDetailsSheetView: View {
         ScrollViewReader { proxy in
             sheetBody(proxy: proxy)
         }
+        .onReceive(viewModel.$isLoading.filter { $0 }) { _ in prepareForLoad() }
     }
 
     private func sheetBody(proxy: ScrollViewProxy) -> some View {
@@ -172,11 +200,12 @@ struct StopDetailsSheetView: View {
 
         return list(content: content, navigation: navigation)
             .listStyle(.plain)
-            // No `.refreshable`: this presentation refreshes from the top bar's
-            // button only, which is why that button stays pinned.
+            // No `.refreshable`: a pull at the top of a sheet resizes it. This
+            // presentation refreshes from Refresh in the top bar's More menu, and
+            // by itself every few seconds.
             //
-            // Scroll position drives the title's OPACITY and the action row's
-            // overlay position — never the height of the `safeAreaInset` below.
+            // Scroll position drives the title's OPACITY and the scroll-to-top
+            // overlay position — never the height of the top bar's inset below.
             // An inset whose height depends on scroll position feeds back on
             // itself: measured on device, collapsing a 170pt header shifted
             // `contentOffset.y + contentInsets.top` by exactly 170, so the metric
@@ -196,34 +225,58 @@ struct StopDetailsSheetView: View {
             } action: { _, height in
                 viewportHeight = height
             }
-            // Fixed height — it holds only the top bar, so nothing here resizes
-            // as the list scrolls.
-            .safeAreaInset(edge: .top, spacing: 0) { topBar }
-            // Fixed height, like the top bar above it. An inset whose height
-            // tracked scroll position is what pegged the main thread here once;
-            // a constant one has no such loop, and it means the list reserves
-            // the capsule's room itself — so the last departure cannot hide
-            // underneath it and no hand-tuned bottom margin has to be kept in
-            // sync with the capsule's height.
-            .safeAreaInset(edge: .bottom, spacing: 0) { actionRow(navigation: navigation) }
-            // Bottom-trailing overlay, for the same reason the action row is an
-            // overlay: it takes no part in the list's layout, so it cannot feed
-            // back into scroll geometry.
+            // The bar is fixed height, so nothing here resizes as the list
+            // scrolls. An inset whose height tracked scroll position is what
+            // pegged the main thread here once; a constant one has no such loop.
+            .stopSheetChrome {
+                topBar(navigation: navigation)
+                    // Sizes the collapsed detent; see `StopCollapsedDetent`.
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        collapsedMeasurements.topBarHeight = height
+                        publishCollapsedMeasurements()
+                    }
+            }
+            // An overlay: it takes no part in the list's layout, so it cannot
+            // feed back into scroll geometry.
             .overlay(alignment: .bottomTrailing) { scrollToTopOverlay(proxy: proxy) }
+            // The sheet can't be swiped away (#1751), and the system's own
+            // escape would only try to; VoiceOver's two-finger scrub closes it
+            // as Close does.
+            .accessibilityAction(.escape) { coordinator.pop() }
+            // Uncovered again: this sheet's measurements size the detent.
+            .onChange(of: isCoveredBySheet) { publishCollapsedMeasurements() }
             .stopPageLifecycle(
                 viewModel: viewModel,
                 userDefaults: userDefaults,
                 transientToast: viewModel.transientToast
             )
+            .stopDeparturesAccessibility(
+                content: content,
+                walkMinutes: viewModel.walkTime?.walkMinutes,
+                pastCollapsed: pastCollapsed,
+                arrivalDepartureFilter: StopPageContent.appliedDepartureFilter(for: viewModel),
+                isListFiltered: viewModel.isListFiltered,
+                formatters: formatters
+            )
             .keepsScreenAwake()
             .environment(\.obaFormatters, formatters)
-            .onChange(of: content.routeIDs) { _, ids in reconcileExpandedRoute(against: ids) }
+            .onChange(of: content.routeGroupIDs) { _, ids in reconcileExpandedGroup(against: ids) }
             .refreshesOnForeground(
-                onForeground: { Task { await viewModel.start() } },
+                // A covered sheet starts when it's uncovered instead.
+                onForeground: { if !isCoveredBySheet { Task { await viewModel.start() } } },
                 onBackground: { viewModel.deactivate() }
             )
             .onReceive(viewModel.$stop.compactMap { $0 }, perform: publishUserActivity(for:))
             .onReceive(viewModel.$stopArrivals.compactMap { $0 }) { _ in signalFirstLoad() }
+            .onAppear { mapLink.show(mapFocus, viewModel.stop) }
+            // The emitted values, never `viewModel`'s properties read back:
+            // `@Published` emits in `willSet`, so those still hold the old ones.
+            .onReceive(
+                viewModel.$stopArrivals.combineLatest(viewModel.$isListFiltered, viewModel.$stopPreferences)
+            ) { arrivals, isListFiltered, preferences in
+                // Read back, unlike `stopArrivals`: the view model sets it before them.
+                mapLink.apply(arrivals, isListFiltered, preferences, viewModel.arrivalsServerClock)
+            }
             .onReceive(viewModel.$operationError.compactMap { $0 }) { _ in feedback.dataLoad(.failed) }
             .onReceive(viewModel.presentFullSurvey, perform: showFullSurvey(_:))
             .onReceive(viewModel.surveySubmissionError, perform: presenter.showError)
@@ -246,16 +299,18 @@ struct StopDetailsSheetView: View {
     /// The shared assembly of the departures list. Identical to the one the
     /// pushed page builds apart from `onRetry`: this presentation has no
     /// pull-to-refresh, so a retry goes through the same spinner-floored path as
-    /// the top bar's button.
+    /// the top bar's button. And the stale-arrivals notice carries the
+    /// "Updated: …" line, which this sheet shows nowhere else.
     private func departuresBuilder(navigation: StopPageNavigationHandler) -> StopDeparturesBuilder {
         StopDeparturesBuilder(
             viewModel: viewModel,
             navigation: navigation,
             userDefaults: userDefaults,
             onRetry: refresh,
-            expandedRouteID: $expandedRouteID,
+            expandedGroupID: $expandedGroupID,
             donationHidden: $donationHidden,
-            pastCollapsed: $pastCollapsed
+            pastCollapsed: $pastCollapsed,
+            showsFreshnessInStaleNotice: true
         )
     }
 
@@ -273,14 +328,14 @@ struct StopDetailsSheetView: View {
         // Set before the `Task`, not inside it. The guard reads synchronously
         // but the task body resumes after a hop, so two taps landing in the
         // same runloop turn would both clear a guard neither had set yet —
-        // two refreshes, two spinner floors, racing to reset one flag.
-        // `.disabled(isRefreshing)` narrows that window but does not close it:
-        // SwiftUI has not re-rendered the button yet.
+        // two refreshes, two spinner floors, racing to reset one flag. Refresh
+        // lives in the top bar's More menu and is never disabled, so this guard
+        // is the only thing stopping a second tap mid-refresh.
         isManuallyRefreshing = true
 
         Task {
             let started = ContinuousClock.now
-            await viewModel.refresh()
+            await StopPageView.refreshAndAnnounce(viewModel: viewModel)
 
             let elapsed = ContinuousClock.now - started
             if elapsed < Self.minimumSpinnerDuration {
@@ -306,13 +361,20 @@ struct StopDetailsSheetView: View {
         )
     }
 
-    private func reconcileExpandedRoute(against ids: Set<RouteID>) {
-        if let rid = expandedRouteID, !ids.contains(rid) { expandedRouteID = nil }
+    /// Sizes the collapsed detent from this sheet, unless another sheet covers it.
+    private func publishCollapsedMeasurements() {
+        guard !isCoveredBySheet else { return }
+        let measurements = collapsedMeasurements
+        StopCollapsedDetent.measured.withLock { $0 = measurements }
+    }
+
+    private func reconcileExpandedGroup(against ids: Set<String>) {
+        if let rid = expandedGroupID, !ids.contains(rid) { expandedGroupID = nil }
     }
 
     private func publishUserActivity(for stop: Stop) {
         userActivity?.invalidate()
-        let activity = presenter.makeUserActivity(stop: stop)
+        let activity = presenter.makeSheetUserActivity(stop: stop)
         activity?.becomeCurrent()
         userActivity = activity
     }
@@ -320,6 +382,15 @@ struct StopDetailsSheetView: View {
     private func invalidateUserActivity() {
         userActivity?.invalidate()
         userActivity = nil
+    }
+
+    /// Pre-warms haptic feedback when a load begins; `.success` is only prepared
+    /// while `firstLoad` is still pending, whereas `.failed` applies to any load.
+    private func prepareForLoad() {
+        if firstLoad {
+            feedback.prepare(.success)
+        }
+        feedback.prepare(.failed)
     }
 
     /// The success haptic fires on the first arrivals load only; later refreshes
@@ -348,14 +419,13 @@ struct StopDetailsSheetView: View {
 
     // MARK: - Chrome
 
-    private var topBar: some View {
+    private func topBar(navigation: StopPageNavigationHandler) -> some View {
         StopDetailsSheetTopBar(
             title: viewModel.stop?.name ?? "",
             titleOpacity: Double(titleProgress),
-            statusText: viewModel.statusText,
             isRefreshing: isManuallyRefreshing,
-            onRefresh: refresh,
-            onClose: { coordinator.pop() }
+            onClose: { coordinator.pop() },
+            actions: { actionRow(navigation: navigation) }
         )
     }
 
@@ -384,10 +454,14 @@ struct StopDetailsSheetView: View {
                         stop: stop,
                         walkTime: viewModel.headerWalkTime,
                         bikeTime: viewModel.headerBikeTime,
-                        onWalkingDirections: navigation.showWalkingDirections,
+                        pillDirections: navigation.pillDirections,
                         onClose: { coordinator.pop() },
                         showsCloseButton: false,
-                        mapFocus: mapFocus
+                        mapFocus: mapFocus,
+                        onTitleBlockHeight: { height in
+                            collapsedMeasurements.titleBlockHeight = height
+                            publishCollapsedMeasurements()
+                        }
                     )
                 } else if showsLoadingState {
                     StopPageSheetHeaderPlaceholderView(
@@ -415,7 +489,7 @@ struct StopDetailsSheetView: View {
                 routeCount: viewModel.stop?.routes.count ?? 0,
                 hasHiddenRoutes: viewModel.stopPreferences.hasHiddenRoutes,
                 isListFiltered: viewModel.isListFiltered,
-                departureFilter: viewModel.arrivalDepartureFilter,
+                departureFilter: StopPageContent.appliedDepartureFilter(for: viewModel),
                 hasServiceAlerts: !(viewModel.stopArrivals?.serviceAlerts ?? []).isEmpty
             ),
             onSchedule: navigation.showScheduleForStop,
@@ -433,7 +507,11 @@ struct StopDetailsSheetView: View {
             onWalkingDirections: navigation.showWalkingDirections,
             onDirectionsToHere: navigation.showDirectionsToHere,
             onDirectionsFromHere: navigation.showDirectionsFromHere,
-            onReportProblem: navigation.showReportProblem
+            onReportProblem: navigation.showReportProblem,
+            isProximityAlertActive: viewModel.proximityAlert != nil,
+            onToggleProximityAlert: navigation.toggleProximityAlert,
+            onRefresh: refresh,
+            refreshStatus: viewModel.statusText
         )
     }
 
@@ -444,25 +522,43 @@ struct StopDetailsSheetView: View {
         ScrollToTopVisibility.shouldShow(scrollOffset: scrollOffset, viewportHeight: viewportHeight)
     }
 
-    /// The floating "back to top" control, above the action capsule.
-    ///
-    /// The capsule is a bottom safe-area inset, so this overlay's bottom edge
-    /// already sits above it and the padding below is clearance from the
-    /// capsule, not from the sheet's edge.
-    /// Clearance above the action capsule.
-    ///
-    /// The button is an `.overlay(alignment: .bottomTrailing)` applied *after*
-    /// the `safeAreaInset` the capsule is mounted in, so it aligns to the
-    /// sheet's whole frame — the inset does not push it up, and without this it
-    /// sits directly on the capsule. Derived from the capsule's own metric
-    /// rather than measured, so the two cannot drift apart and no geometry
-    /// feeds back into layout.
-    private static let scrollToTopClearance: CGFloat = StopPageActionRow.occupiedHeight + 24
-
+    /// The floating "back to top" control, clear of the sheet's bottom edge.
     private func scrollToTopOverlay(proxy: ScrollViewProxy) -> some View {
         ScrollToTopButton(isVisible: showsScrollToTop) { scrollToTop(proxy: proxy) }
             .padding(.trailing, 16)
-            .padding(.bottom, Self.scrollToTopClearance)
+            .padding(.bottom, 24)
             .animation(.snappy(duration: 0.2), value: showsScrollToTop)
+    }
+}
+
+// MARK: - Liquid Glass
+
+private extension View {
+    /// The pinned top bar, and on iOS 26 the sheet's glass showing through
+    /// everything under it.
+    ///
+    /// One `#available` for all of it: each such branch in a `@ViewBuilder` is
+    /// type-erased, and this wraps the whole list on a body that re-runs on
+    /// the view model's per-second status timer.
+    ///
+    /// On iOS 26 the bar is a `safeAreaBar`, which reserves the same fixed room
+    /// a `safeAreaInset` does and also gives the list the system's soft scroll
+    /// edge beneath it. Where the sheet shows its glass (`showsSheetGlass`:
+    /// light mode), clearing the list, and the top bar and departure rows
+    /// through `drawsOnSheetGlass`, lets that glass show through the whole sheet
+    /// while it's partway up the screen; the system turns it opaque by itself
+    /// at full height. In dark mode they stay opaque.
+    @ViewBuilder
+    func stopSheetChrome(@ViewBuilder top: () -> some View) -> some View {
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: .top, spacing: 0, content: top)
+                // A no-op where the sheet is opaque: a List's own background
+                // is already transparent in an iOS 26 sheet, which is why the
+                // opaque case needs the sheet painted (by the route's
+                // `SheetBackground`).
+                .scrollContentBackground(.hidden)
+        } else {
+            safeAreaInset(edge: .top, spacing: 0, content: top)
+        }
     }
 }

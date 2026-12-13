@@ -29,6 +29,21 @@ public enum Direction: Int, Comparable {
     public static func < (lhs: Direction, rhs: Direction) -> Bool {
         return lhs.rawValue < rhs.rawValue
     }
+
+    /// The canonical unlocalized cardinal direction abbreviation (e.g. "N", "S", "W"), or nil if unknown.
+    public var canonicalAbbreviation: String? {
+        switch self {
+        case .n: return "N"
+        case .ne: return "NE"
+        case .e: return "E"
+        case .se: return "SE"
+        case .s: return "S"
+        case .sw: return "SW"
+        case .w: return "W"
+        case .nw: return "NW"
+        case .unknown: return nil
+        }
+    }
 }
 
 public enum StopLocationType: Int, Decodable {
@@ -124,9 +139,9 @@ public final class Stop: NSObject, Identifiable, Codable, HasReferences, @unchec
     public var routes: [Route]!
 
     /// All unique route types at this Stop.
-    public lazy var routeTypes: Set<Route.RouteType> = {
-        return Set(routes.map { $0.routeType })
-    }()
+    public var routeTypes: Set<Route.RouteType> {
+        Set((routes ?? []).map { $0.routeType })
+    }
 
     /// The route type that should be used to represent this Stop on a map.
     public var prioritizedRouteTypeForDisplay: Route.RouteType {
@@ -161,6 +176,42 @@ public final class Stop: NSObject, Identifiable, Codable, HasReferences, @unchec
         case routes
         case routeIDs = "routeIds"
         case wheelchairBoarding
+    }
+
+    public init(
+        id: StopID,
+        name: String,
+        code: String = "",
+        direction: String? = nil,
+        location: CLLocation = CLLocation(latitude: 0, longitude: 0),
+        locationType: StopLocationType = .stop,
+        routeIDs: [String] = [],
+        onDemandServiceIDs: [String] = [],
+        regionIdentifier: Int? = nil,
+        wheelchairBoarding: WheelchairBoarding = .unknown
+    ) {
+        self.id = id
+        self.name = name
+        self.code = code
+        self._direction = direction
+        self.location = location
+        self.locationType = locationType
+        self.routeIDs = routeIDs
+        self.onDemandServiceIDs = onDemandServiceIDs
+        self.routes = []
+        self.regionIdentifier = regionIdentifier
+        self.wheelchairBoarding = wheelchairBoarding
+        super.init()
+    }
+
+    public convenience init(watchBookmark: WatchBookmark) {
+        self.init(
+            id: watchBookmark.stopID,
+            name: watchBookmark.stopName,
+            direction: watchBookmark.stopDirection,
+            location: CLLocation(latitude: watchBookmark.latitude, longitude: watchBookmark.longitude),
+            regionIdentifier: Int(watchBookmark.regionIdentifier)
+        )
     }
 
     public required init(from decoder: Decoder) throws {
@@ -208,8 +259,18 @@ public final class Stop: NSObject, Identifiable, Codable, HasReferences, @unchec
             try container.encode(onDemandServiceIDs, forKey: .onDemandServiceIDs)
         }
         try container.encodeIfPresent(regionIdentifier, forKey: .regionIdentifier)
-        try container.encodeIfPresent(routes, forKey: .routes)
+        if encoder.userInfo[Self.omitsRoutesUserInfoKey] as? Bool != true {
+            try container.encodeIfPresent(routes, forKey: .routes)
+        }
         try container.encode(wheelchairBoarding.rawValue, forKey: .wheelchairBoarding)
+    }
+
+    /// Set to `true` in an encoder's `userInfo` to leave `routes` out. The stop
+    /// cache stores routes once per region instead, since a full copy in every
+    /// stop made a synced region several times larger (#1555). Recent stops and
+    /// bookmarks don't set it, so they keep their routes.
+    static var omitsRoutesUserInfoKey: CodingUserInfoKey {
+        CodingUserInfoKey(rawValue: "omitsRoutes")!
     }
 
     // MARK: - HasReferences

@@ -22,6 +22,13 @@ import OBAKitCore
 nonisolated enum StopSheetHeaderMetrics {
     static let topPadding: CGFloat = 4
     static let collapsedBottomPadding: CGFloat = 10
+    /// Under the expanded header's last block. Shared with the loading
+    /// placeholder, so the header doesn't shift when the stop arrives.
+    static let expandedBottomPadding: CGFloat = 10
+    /// Between the expanded header's blocks; shared with the placeholder too.
+    static let blockSpacing: CGFloat = 8
+    /// Between the stop's name and the subtitle under it; shared with the placeholder too.
+    static let titleSubtitleSpacing: CGFloat = 2
     /// The close button's fixed size, and so the floor on the collapsed header's content row.
     static let closeButtonSize: CGFloat = 30
 
@@ -41,7 +48,8 @@ nonisolated enum StopSheetHeaderMetrics {
 /// sheet's scarce vertical space showing the rider something they can see by looking up.
 ///
 /// Two other things move out of here relative to the dark card: there is no "Updated: …" status
-/// line (the sheet's bottom toolbar carries freshness on its refresh item), and the walk pill is
+/// line (Refresh in the sheet's More menu carries freshness, and `StopStaleArrivalsNotice` says
+/// when the times stopped updating), and the walk pill is
 /// tinted rather than solid, since it no longer has to hold up against a photographic backdrop.
 ///
 /// A plain-value view except for `mapFocus` — it never touches `StopViewModel`.
@@ -51,9 +59,8 @@ struct StopPageSheetHeaderView: View {
     let walkTime: WalkTimeInfo?
     /// Bike time at the user's cycling speed — always shown, independent of Bike Mode.
     var bikeTime: WalkTimeInfo?
-    /// Opens walking directions to the stop (VC-owned; disambiguates between maps apps when more
-    /// than one is available).
-    let onWalkingDirections: () -> Void
+    /// What the walk and bike pills do (VC-owned); see `StopDirectionsPill`.
+    let pillDirections: StopPillDirections
     /// Dismisses the sheet. The close button lives here rather than in a navigation bar: the
     /// sheet's root has no bar (see `StopSheetPresenter`), because a bar would impose a top safe
     /// area on the hosting controller that this header would absorb as dead space above the name.
@@ -71,10 +78,15 @@ struct StopPageSheetHeaderView: View {
     /// observes it — see `StopPageView`'s note on observation discipline.
     @ObservedObject var mapFocus: StopMapFocus
 
+    /// Reports the height of the name and stop code/direction, with the
+    /// header's top padding and its collapsed bottom padding: what the map
+    /// panel's collapsed stop sheet shows under its top bar (`StopCollapsedDetent`).
+    var onTitleBlockHeight: ((CGFloat) -> Void)?
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var subtitle: String {
-        Formatters.formattedCodeAndDirection(stop: stop)
+        StopSheetHeaderText.subtitle(for: stop)
     }
 
     /// Sorted, de-duplicated route short names for the badge row. Mirrors
@@ -118,16 +130,16 @@ struct StopPageSheetHeaderView: View {
         // `spacing: 0` with an explicit trailing `Divider()`: inside a VStack the divider is
         // unambiguously horizontal, where an `.overlay` gives it no axis to infer one from.
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: StopSheetHeaderMetrics.blockSpacing) {
                 // The close button shares the name's line rather than sitting above it, so the
                 // header costs no vertical space beyond its content.
                 HStack(alignment: .top, spacing: 12) {
                     // Name and stop code/direction combined into one VoiceOver element — they
                     // describe one identity and should be read as a unit rather than two
                     // separate focus stops.
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: StopSheetHeaderMetrics.titleSubtitleSpacing) {
                         Text(stop.name)
-                            .font(.title2.weight(.bold))
+                            .font(.stopPageTitle)
                             .foregroundStyle(.primary)
                             .lineLimit(nameLineLimit)
                             .fixedSize(horizontal: false, vertical: true)
@@ -151,31 +163,43 @@ struct StopPageSheetHeaderView: View {
                         StopSheetCloseButton(action: onClose)
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    onTitleBlockHeight?(
+                        StopSheetHeaderMetrics.topPadding + height + StopSheetHeaderMetrics.collapsedBottomPadding
+                    )
+                }
 
                 if !isCollapsed, walkTime != nil || bikeTime != nil || !chips.isEmpty {
-                    // Walk pill, bike pill, and chips share one flowing row, per the design —
-                    // the pills lead, a hairline separates them from the routes, and everything
-                    // wraps together.
+                    // Walk pill, bike pill, and chips share one row — the pills lead, a
+                    // hairline separates them from the routes — on one line that scrolls
+                    // sideways. It wrapped once, and a busy downtown stop's dozen routes took
+                    // three lines of a half-height sheet, pushing the departures, which are
+                    // what the rider opened the stop for, down out of view.
                     //
-                    // `FlowLayout` sizes subviews with an unspecified proposal, which a
-                    // `Button` answers with a greedy height — that is what once stretched the
-                    // walk pill down the whole sheet. So nothing in this row is a `Button`;
-                    // the pills and the chips are `Text`-shaped tappable views instead. See
-                    // `chipView(_:)`.
-                    FlowLayout(hSpacing: 6, vSpacing: 6) {
-                        if let walkTime {
-                            walkPill(walkTime)
-                        }
-                        if let bikeTime {
-                            bikePill(bikeTime)
-                        }
-                        if (walkTime != nil || bikeTime != nil) && !chips.isEmpty {
-                            rowSeparator
-                        }
-                        ForEach(chips) { chip in
-                            chipView(chip)
+                    // The pills and chips are tappable `Text`-shaped views rather than
+                    // `Button`s; see `chipView(_:)`.
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 6) {
+                            if let walkTime {
+                                travelPill(.walk, walkTime)
+                            }
+                            if let bikeTime {
+                                travelPill(.bike, bikeTime)
+                            }
+                            if (walkTime != nil || bikeTime != nil) && !chips.isEmpty {
+                                rowSeparator
+                            }
+                            ForEach(chips) { chip in
+                                chipView(chip)
+                            }
                         }
                     }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    // Edge to edge, so chips scroll out under the sheet's edge rather than
+                    // stopping at the header's margin, which reads as cut off.
+                    .contentMargins(.horizontal, 16, for: .scrollContent)
+                    .padding(.horizontal, -16)
                     // `.contain`, not `.ignore`: each chip carries its own trait and label (and
                     // needs to be individually reachable for `.onTapGesture` to work under
                     // VoiceOver), so the row can no longer collapse to one summary element. The
@@ -186,13 +210,12 @@ struct StopPageSheetHeaderView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.top, StopSheetHeaderMetrics.topPadding)
-            .padding(.bottom, isCollapsed ? StopSheetHeaderMetrics.collapsedBottomPadding : 14)
+            .padding(.bottom, isCollapsed ? StopSheetHeaderMetrics.collapsedBottomPadding : StopSheetHeaderMetrics.expandedBottomPadding)
 
             // Separates the identity block from the scrolling departures below it. The sheet has
-            // no nav bar hairline to do this job — the chrome moved to the bottom toolbar.
+            // no nav bar hairline to do this job — its one bar is pinned above.
             Divider()
         }
-        .background(Color(uiColor: .systemBackground))
     }
 
     /// The hairline between the walk pill and the route chips. Sized off the same metric the
@@ -205,73 +228,27 @@ struct StopPageSheetHeaderView: View {
             .accessibilityHidden(true)
     }
 
-    /// The walk-time pill: a tinted capsule rather than the dark card's solid green one. The
-    /// foreground keeps the full-strength on-time color, which is already tuned per-appearance
-    /// for legibility at small sizes (see `ThemeColors.departureOnTime`).
+    /// A neutral capsule, as every control in this header is (#1754): colour here is
+    /// kept for data (route colours, alert severity), and walk and bike are neither. The
+    /// icon names the mode, so the text is just the minutes; VoiceOver reads both.
     ///
-    /// Deliberately NOT a `Button`, and deliberately the same font and padding as a chip.
-    /// `FlowLayout` places its subviews top-anchored, so pill and chips must resolve to the same
-    /// height or the row reads as ragged — matching their type ramp is what holds that at every
-    /// Dynamic Type size, where a hardcoded height would not.
-    private func walkPill(_ info: WalkTimeInfo) -> some View {
-        let text = walkPillText(info)
-        return HStack(spacing: 4) {
-            Image(systemName: "figure.walk")
-                .accessibilityHidden(true) // the text below carries the meaning
-            // Pinning the text to one unwrappable line makes the pill's width a function of its
-            // content. Without it the pill came out 60pt wide and 168pt tall, with "2 min walk"
-            // broken one character per line.
-            Text(text)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-        }
-        .font(chipFont)
-        .foregroundStyle(Color(uiColor: ThemeColors.shared.departureOnTime))
-        .padding(.horizontal, chipHorizontalPadding)
-        .padding(.vertical, chipVerticalPadding)
-        .background(Color(uiColor: ThemeColors.shared.departureOnTime).opacity(0.14), in: Capsule())
-        .contentShape(Capsule())
-        .onTapGesture(perform: onWalkingDirections)
-        // `.onTapGesture` is invisible to assistive tech: without a default action
-        // the pill announces "button" and activating it does nothing.
-        .accessibilityAction { onWalkingDirections() }
-        // `.accessibilityHidden(true)` on the glyph above was not enough on its
-        // own: this view adds a trait but named no element, and the walk glyph
-        // surfaced as a second, sibling stop — a 10x16pt target whose whole spoken
-        // content was the symbol's stock name, "Walk". Naming the element is what
-        // collapses the subtree. `chipView(_:)` below never had the bug because it
-        // has always set an explicit `.accessibilityLabel`.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(OBALoc("stop_page.header.walk_a11y_hint", value: "Opens walking directions to this stop.", comment: "VoiceOver hint on the header card's walk-time button."))
-    }
-
-    /// The bike-time pill: same shape as `walkPill(_:)`, tinted blue (matching the pushed
-    /// header's bike chip) instead of on-time green. Not tappable — there's no cycling-directions
-    /// deep link to open (see the walk pill's `onWalkingDirections`; Apple's Maps URL scheme has
-    /// no documented bike mode), so unlike the walk pill this is a static value, not a button.
-    private func bikePill(_ info: WalkTimeInfo) -> some View {
-        let text = bikePillText(info)
-        return HStack(spacing: 4) {
-            Image(systemName: "bicycle")
-                .accessibilityHidden(true) // the text below carries the meaning
-            Text(text)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-        }
-        .font(chipFont)
-        .foregroundStyle(Color(uiColor: ThemeColors.shared.blue))
-        .padding(.horizontal, chipHorizontalPadding)
-        .padding(.vertical, chipVerticalPadding)
-        .background(Color(uiColor: ThemeColors.shared.blue).opacity(0.14), in: Capsule())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
+    /// Deliberately the same font and padding as a chip. `FlowLayout` places its subviews
+    /// top-anchored, so pill and chips must resolve to the same height or the row reads as
+    /// ragged — matching their type ramp is what holds that at every Dynamic Type size, where
+    /// a hardcoded height would not.
+    private func travelPill(_ pill: StopDirectionsPill, _ info: WalkTimeInfo) -> some View {
+        StopTravelPill(
+            pill: pill, info: info,
+            font: chipFont, foreground: Color(uiColor: .label), fill: Color(uiColor: .secondarySystemFill),
+            horizontalPadding: chipHorizontalPadding, verticalPadding: chipVerticalPadding,
+            directions: pillDirections,
+            showsShortText: true
+        )
     }
 
     // MARK: - Shared pill metrics
 
-    /// One type ramp for the pill and the chips — see `walkPill(_:)` on why they must match.
+    /// One type ramp for the pill and the chips — see `travelPill(_:_:color:)` on why they must match.
     private var chipFont: Font { .footnote.weight(.semibold) }
     private var chipHorizontalPadding: CGFloat { 10 }
     private var chipVerticalPadding: CGFloat { 5 }
@@ -285,48 +262,38 @@ struct StopPageSheetHeaderView: View {
             && mapFocus.focusedRouteID != nil
         let isDimmed = mapFocus.focusedRouteID != nil && !isFocused
 
+        let appearance = RouteChipAppearance(isSelected: isFocused, isDimmed: isDimmed)
+
         HStack(spacing: 5) {
             if let drawn {
-                // The route's map-line color, so the chip and its line read as one thing.
-                Capsule()
-                    .fill(Color(uiColor: drawn.color))
-                    .frame(width: 13, height: 4)
-            }
-            Text(chip.shortName)
-                .font(chipFont)
-                .monospacedDigit()
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-            if let drawn, drawn.hasLiveVehicle {
-                // Only when there is a vehicle on the map to point at. Route-colored, per the
-                // design, so the dot pairs with the dash on the other side of the name rather
-                // than reading as a second, unrelated status color.
+                // One small dot in the route's map-line colour, so the chip and its
+                // line read as one thing. The only colour on the chip (#1754).
                 Circle()
                     .fill(Color(uiColor: drawn.color))
-                    .frame(width: 5, height: 5)
+                    .frame(width: 7, height: 7)
             }
+            Text(chip.shortName)
+                .font(chipFont.weight(appearance.fontWeight))
+                .monospacedDigit()
+                .foregroundStyle(Color(uiColor: .label).opacity(appearance.textOpacity))
+                .lineLimit(1)
         }
         .padding(.horizontal, chipHorizontalPadding)
         .padding(.vertical, chipVerticalPadding)
-        .background(
-            Capsule().fill(isFocused
-                ? Color(uiColor: drawn?.color ?? .clear).opacity(0.16)
-                : Color(uiColor: .secondarySystemFill))
-        )
-        .overlay(
-            Capsule()
-                .strokeBorder(isFocused ? Color(uiColor: drawn?.color ?? .clear) : .clear, lineWidth: 1.5)
-        )
-        .opacity(isDimmed ? 0.45 : 1)
+        .background(Capsule().fill(Color(uiColor: appearance.fill)))
+        // Selection reads without colour: an outline and heavier text.
+        .overlay(Capsule().strokeBorder(Color(uiColor: .label), lineWidth: appearance.strokeWidth))
         // NOT a Button: FlowLayout proposes .unspecified, which a Button answers with a greedy
         // height — that is what stretched the walk pill down the whole sheet. See the note above
         // this view.
         .contentShape(Rectangle())
         .onTapGesture { chip.toggleFocus(in: mapFocus) }
-        // One element per chip: the dash and dot are drawn shapes the label
-        // already describes, and the action below needs a single target.
+        // One element per chip: the dot is a drawn shape the label already
+        // describes, and the action below needs a single target.
         .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(chip.isInteractive(in: mapFocus) ? .isButton : [])
+        // A toggle (#1754): VoiceOver says it can be switched, and `.isSelected`
+        // below says which way it's set.
+        .accessibilityAddTraits(chip.isInteractive(in: mapFocus) ? [.isButton, .isToggle] : [])
         // `.isSelected` alongside the spoken suffix: the trait is what VoiceOver
         // users learn to listen for on a toggle, the suffix says what it toggles.
         .accessibilityAddTraits(isFocused ? .isSelected : [])
@@ -357,26 +324,6 @@ struct StopPageSheetHeaderView: View {
                comment: "Spoken suffix on the currently-focused route chip.")
     }
 
-    private func walkPillText(_ info: WalkTimeInfo) -> String {
-        let fmt = OBALoc(
-            "stop_page.walk_chip_minutes_fmt",
-            value: "%d min walk",
-            comment: "Walk chip on the header card. %d is the walk time in minutes."
-        )
-        return String(format: fmt, info.walkMinutes)
-    }
-
-    /// Shares its localization key with `StopPageHeaderView`'s bike chip — same wording,
-    /// different chrome, same string.
-    private func bikePillText(_ info: WalkTimeInfo) -> String {
-        let fmt = OBALoc(
-            "stop_page.bike_chip_minutes_fmt",
-            value: "%d min bike",
-            comment: "Bike chip on the header card. %d is the bike time in minutes."
-        )
-        return String(format: fmt, info.walkMinutes)
-    }
-
     private var routeListAccessibilityLabel: String {
         Formatters.formattedRoutes(stop.routes) ?? routeBadgeNames.joined(separator: ", ")
     }
@@ -395,6 +342,39 @@ struct StopPageSheetHeaderView: View {
         }
         return parts.joined(separator: ", ")
     }
+}
+
+/// The stop sheet header's text that isn't the stop's own data.
+nonisolated enum StopSheetHeaderText {
+    /// "Stop 11190 · Northbound": the stop number without the "#", and a middle
+    /// dot rather than a dash (#1754). A non-numeric code keeps the core
+    /// formatter's quoting.
+    static func subtitle(for stop: Stop) -> String {
+        let code = stop.code.isNumeric
+            ? String(
+                format: OBALoc("stop_header.stop_code_fmt", value: "Stop %@", comment: "The stop number in the stop sheet header's subtitle, followed by \" · \" and the direction. %@ is the stop's code."),
+                stop.code
+            )
+            : Formatters.formattedStopCode(stop: stop)
+        guard let direction = Formatters.adjectiveFormOfCardinalDirection(stop.direction) else { return code }
+        return "\(code) · \(direction)"
+    }
+}
+
+/// How a route chip draws for its selection state (#1754). No accent colour:
+/// selected is a slightly darker fill, a label-coloured outline and heavier text;
+/// beside a selected chip the others dim their text, not the whole chip.
+///
+/// Dimmed text is `label` at 70%, which stays above 4.5:1 on
+/// `secondarySystemFill` over the sheet in both appearances.
+struct RouteChipAppearance: Equatable {
+    let isSelected: Bool
+    let isDimmed: Bool
+
+    var strokeWidth: CGFloat { isSelected ? 1.5 : 0 }
+    var fontWeight: Font.Weight { isSelected ? .bold : .semibold }
+    var textOpacity: Double { isDimmed ? 0.7 : 1 }
+    var fill: UIColor { isSelected ? .systemFill : .secondarySystemFill }
 }
 
 /// One header chip. Membership and ordering are unchanged from before this
@@ -503,9 +483,8 @@ struct StopPageSheetHeaderPlaceholderView: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, StopSheetHeaderMetrics.topPadding)
-        .padding(.bottom, isCollapsed ? StopSheetHeaderMetrics.collapsedBottomPadding : 14)
+        .padding(.bottom, isCollapsed ? StopSheetHeaderMetrics.collapsedBottomPadding : StopSheetHeaderMetrics.expandedBottomPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .systemBackground))
         .overlay(alignment: .bottom) { Divider() }
         .onAppear {
             guard !reduceMotion else { return }
@@ -516,13 +495,19 @@ struct StopPageSheetHeaderPlaceholderView: View {
     }
 
     private var skeleton: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            skeletonLine(width: 220, height: nameLineHeight)
-            if !isCollapsed {
-                HStack(spacing: 8) {
-                    skeletonLine(width: 96, height: subtitleLineHeight)
-                    skeletonLine(width: 130, height: subtitleLineHeight)
+        VStack(alignment: .leading, spacing: StopSheetHeaderMetrics.blockSpacing) {
+            // Name and subtitle are one block in the real header, closer together
+            // than the blocks are to each other.
+            VStack(alignment: .leading, spacing: StopSheetHeaderMetrics.titleSubtitleSpacing) {
+                skeletonLine(width: 220, height: nameLineHeight)
+                if !isCollapsed {
+                    HStack(spacing: 8) {
+                        skeletonLine(width: 96, height: subtitleLineHeight)
+                        skeletonLine(width: 130, height: subtitleLineHeight)
+                    }
                 }
+            }
+            if !isCollapsed {
                 HStack(spacing: 6) {
                     ForEach(0..<4, id: \.self) { _ in
                         skeletonLine(width: 34, height: subtitleLineHeight)

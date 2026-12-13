@@ -4,9 +4,6 @@
 /* Progress text */
 "arrivals.loading" = "Loading departures…";
 
-/* Arrivals cannot load without a region */
-"arrivals.no_service" = "No transit region selected.";
-
 /* VoiceOver: route, headsign, time until departure */
 "arrivals.row.a11y_fmt" = "%1$@ to %2$@, %3$@";
 
@@ -22,16 +19,13 @@
 /* Progress text */
 "nearby.locating" = "Finding your location…";
 
-/* Shown when a location fix fails or times out */
-"nearby.location_failed" = "Couldn't find your location. Try again.";
-
 /* Shown when location is denied or restricted */
 "nearby.location_denied" = "Location access is off. Nearby stops need your location.";
 
 /* The fix is outside every supported region */
 "nearby.no_region" = "No transit region here.";
 
-/* Screen title before a transit region is known */
+/* Nearby screen title */
 "nearby.title" = "Nearby";
 
 /* Progress text while nearby stops' departures load */
@@ -48,3 +42,27 @@
 
 /* Button: show the same route heading the other way */
 "route.switch_direction" = "Switch direction";
+
+/* Section title for ungrouped bookmarks */
+"bookmarks.title" = "Bookmarks";
+
+/* Bookmarks tab bar item title */
+"bookmarks.tab" = "Bookmarks";
+
+/* Nearby tab bar item title */
+"nearby.tab" = "Nearby";
+
+/* Empty state message when no bookmarks have been saved */
+"bookmarks.empty" = "No bookmarks yet. Add bookmarks on your iPhone to see them here.";
+
+/* Loading indicator text while bookmarks load */
+"bookmarks.loading" = "Loading bookmarks…";
+
+/* Warning shown when nearby departures could not be refreshed and may be out of date */
+"nearby.stale" = "This data may be out of date.";
+
+/* %@ is the time the departure was saved, e.g. 8:42 AM */
+"bookmarks.offline_saved_fmt" = "Offline, saved %@";
+
+/* The saved departures have left; the time is from the saved timetable */
+"bookmarks.offline_timetable" = "Offline, scheduled times";

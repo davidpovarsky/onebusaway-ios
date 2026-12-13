@@ -29,7 +29,6 @@ class MapViewController: UIViewController,
     ModalDelegate,
     MapPanelDelegate,
     UIContextMenuInteractionDelegate,
-    UILargeContentViewerInteractionDelegate,
     UIGestureRecognizerDelegate {
 
     // MARK: - Hoverbar
@@ -50,12 +49,22 @@ class MapViewController: UIViewController,
             hover.stackView.addArrangedSubview(weatherButton)
         }
 
-        hover.stackView.addArrangedSubview(HoverBarSeparator())
-        hover.stackView.addArrangedSubview(myTripButton)
-
-        configureLargeContentViewer(on: hover, buttons: [locationButton, toggleMapTypeButton, weatherButton, myTripButton])
+        configureLargeContentViewer(on: hover, buttons: [locationButton, toggleMapTypeButton, weatherButton])
 
         return hover
+    }()
+
+    /// The hover bar's controls as system toolbar items, for a vertical bar. See
+    /// `MapViewController+VerticalBar.swift`.
+    lazy var verticalBarItems: MapToolbarItems = {
+        let items = MapToolbarItems(
+            location: locationButton,
+            mapLayers: toggleMapTypeButton,
+            weather: weatherButton,
+            showsWeather: application.features.obaco == .running
+        )
+        items.setLocationAvailable(application.locationService.isLocationUseAuthorized)
+        return items
     }()
 
     // MARK: - Data
@@ -77,7 +86,13 @@ class MapViewController: UIViewController,
 
     lazy var onDemandProbeController = OnDemandProbeController.make(application: application)
     var onDemandDockHost: OnDemandDockHostController?
-    var tripPlannerFallback = TripPlannerFallbackContext()
+    lazy var tripPlanEmptyFallback: TripPlanEmptyFallback = {
+        let fallback = TripPlanEmptyFallback(probeController: onDemandProbeController, notificationCenter: application.notificationCenter)
+        fallback.onChange = { [weak self] isShowingCard in self?.tripPlanEmptyFallbackDidChange(isShowingCard: isShowingCard) }
+        return fallback
+    }()
+    /// The planner panel's delegate, held here because the panel keeps it weakly.
+    var tripPlannerPanelObserver: TripPlannerPanelObserver?
 
     // MARK: - Init
 
@@ -91,6 +106,7 @@ class MapViewController: UIViewController,
         title = Strings.map
         tabBarItem.image = Icons.mapTabIcon
         tabBarItem.selectedImage = Icons.mapSelectedTabIcon
+        tabBarItem.accessibilityIdentifier = "tab_map"
 
         // Assign delegates
         self.application.mapRegionManager.addDelegate(self)
@@ -114,6 +130,10 @@ class MapViewController: UIViewController,
 
     // MARK: - UIViewController
 
+    public override func loadView() {
+        view = MapContainerView()
+    }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -128,7 +148,10 @@ class MapViewController: UIViewController,
 
         view.addSubview(mapStatusView)
 
-        mapStatusView.addInteraction(UILargeContentViewerInteraction(delegate: self))
+        mapStatusView.onLargeContentViewerActivate = { [weak self] in
+            guard let self else { return }
+            self.activateMapStatus(sender: self.mapStatusView)
+        }
 
         floatingPanel.addPanel(toParent: self)
         installOnDemandDock()
@@ -149,9 +172,9 @@ class MapViewController: UIViewController,
             toolbar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: ThemeMetrics.controllerMargin),
             toolbar.widthAnchor.constraint(equalToConstant: 42.0),
             locationButton.heightAnchor.constraint(equalTo: locationButton.widthAnchor),
-            toggleMapTypeButton.heightAnchor.constraint(equalTo: toggleMapTypeButton.widthAnchor),
-            myTripButton.heightAnchor.constraint(equalTo: myTripButton.widthAnchor)
+            toggleMapTypeButton.heightAnchor.constraint(equalTo: toggleMapTypeButton.widthAnchor)
         ])
+        observeVerticalBarEdge()
 
         // Status pill: centered horizontally, anchored to safe area top.
         // Max width prevents overflow on long status text or large Dynamic Type.
@@ -202,11 +225,8 @@ class MapViewController: UIViewController,
         application.mapRegionManager.mapViewDelegate = self
         viewModel.reloadBookmarks()
 
-        // Settings is the only thing that can change the callout rule, and getting back here is
-        // the first thing that happens after it closes.
-        application.mapRegionManager.refreshStopAnnotationCallouts()
-
         navigationController?.setNavigationBarHidden(true, animated: false)
+        updateControlsPlacement(animated: false)
 
         updateVisibleMapRect()
         layoutMapMargins()
@@ -220,6 +240,11 @@ class MapViewController: UIViewController,
         updateVoiceover()
         showMapLayersTipIfNeeded()
         showExternallyRequestedContent()
+
+        if armsFeedbackPromptOnReturn {
+            armsFeedbackPromptOnReturn = false
+            scheduleFeedbackPrompt()
+        }
         Task { @MainActor [weak viewModel] in await viewModel?.checkForSurveyPrompt() }
     }
 
@@ -227,10 +252,18 @@ class MapViewController: UIViewController,
         super.viewWillDisappear(animated)
 
         navigationController?.setNavigationBarHidden(false, animated: false)
+        // Pushed pages bring their own bar items; they shouldn't inherit the map's.
+        navigationController?.setToolbarHidden(true, animated: false)
 
         // A rider who dismisses a stop sheet and immediately switches tabs shouldn't be
         // chased by an alert from a screen they've left.
         cancelScheduledFeedbackPrompt()
+
+        // A launch route still loading would be drawn behind wherever the rider
+        // went. One not claimed yet, still waiting for a region, can show later.
+        if application.launchRouteGate.isClaimed {
+            application.launchRouteGate.suppress()
+        }
 
         mapLayersTipPresenter.stop()
     }
@@ -257,12 +290,8 @@ class MapViewController: UIViewController,
     /// card is the single entry point for every map survey: tapping `Take survey`
     /// opens an external survey, or presents the full in-app survey for others.
     private func presentMapSurveyCard(for survey: Survey) {
-        var title = survey.name
-        if survey.isExternalSurvey, let hero = survey.heroQuestion {
-            title = hero.content.labelText
-        }
         let card = SurveyLauncherCardView(style: .floating)
-        card.configure(title: title, subtitle: nil)
+        card.configure(title: survey.launcherTitle, subtitle: nil)
         card.onTakeSurvey = { [weak self] in self?.handleMapSurveyTakeSurvey(survey) }
         card.onDismiss = { [weak self] in self?.handleMapSurveyDismiss(survey) }
 
@@ -306,8 +335,7 @@ class MapViewController: UIViewController,
     }
 
     private func handleMapSurveyDismiss(_ survey: Survey) {
-        application.surveyService.markSurveyForLater(survey)
-        application.surveyService.setNextReminderDate()
+        application.surveyService.postpone(survey)
         dismissMapSurveyCard()
     }
 
@@ -324,13 +352,7 @@ class MapViewController: UIViewController,
     }
 
     private func showMapExternalSurveyError() {
-        let alert = UIAlertController(
-            title: OBALoc("survey_launcher.external_survey_error.title", value: "Can't Open Survey", comment: "Title shown when an external survey link cannot be opened"),
-            message: OBALoc("survey_launcher.external_survey_error.message", value: "This survey link couldn't be opened. Please try again later.", comment: "Message shown when an external survey link cannot be opened"),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: Strings.ok, style: .default))
-        topmostPresentedController.present(alert, animated: true)
+        topmostPresentedController.present(ExternalSurveyLauncher.errorAlert(), animated: true)
     }
 
     // MARK: - User Location
@@ -364,11 +386,21 @@ class MapViewController: UIViewController,
     // MARK: - Status View Handlers
 
     @objc private func handleMapStatusTap(_ sender: UITapGestureRecognizer) {
+        activateMapStatus(sender: sender)
+    }
+
+    private func activateMapStatus(sender: Any) {
         // The stops zoom target (~1 km tall) is inside the rental window too, so
         // one zoom serves both hints.
-        if viewModel.showZoomWarning || viewModel.showRentalZoomHint {
+        //
+        // Branch on what the pill shows, not on the view model: while a stop sheet
+        // is up or in route mode the zoom hints stand down and a location warning
+        // can show in their place, and tapping that must open its alert rather
+        // than zoom the map behind it.
+        switch mapStatusView.indicator {
+        case .zoomInForStops, .zoomInForRentals:
             didTapZoomInForStops()
-        } else {
+        default:
             didTapMapStatus(sender)
         }
     }
@@ -387,40 +419,21 @@ class MapViewController: UIViewController,
 
     @objc func didTapMapStatus(_ sender: Any) {
         guard isLoadedAndOnScreen else { return }
-        let mapStatusViewState = mapStatusView.state(for: application.locationService)
-        guard let alert = MapStatusView.alert(for: mapStatusViewState) else { return }
-
-        var keepLocationOffButton: UIAlertAction {
-            return UIAlertAction(title: OBALoc("locationservices_alert_keepoff.button", value: "Keep Location Off", comment: ""), style: .default)
-        }
-
-        var goToSettingsButton: UIAlertAction {
-            let title = OBALoc("locationservices_alert_gotosettings.button", value: "Turn On in Settings", comment: "")
-            return UIAlertAction(title: title, style: .default, handler: { _ in
-                UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
-            })
-        }
-
-        switch mapStatusViewState {
-        case .notDetermined:
-            alert.addAction(title: Strings.continue) { _ in
-                self.application.locationService.requestInUseAuthorization()
+        // See `MapStatusTapAction` for the App Review rule this follows.
+        switch MapStatusTapAction(mapStatusView.state(for: application.locationService)) {
+        case .requestAuthorization:
+            application.locationService.requestInUseAuthorization()
+        case .requestFullAccuracy:
+            application.locationService.requestTemporaryFullAccuracyAuthorization(withPurposeKey: MapStatusView.fullAccuracyPurposeKey)
+        case .offerSettings:
+            let alert = MapStatusView.locationServicesOffAlert { [weak self] in
+                guard let self, let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                self.application.open(url, options: [:], completionHandler: nil)
             }
-            alert.addAction(keepLocationOffButton)
-        case .locationServicesOff:
-            alert.addAction(goToSettingsButton)
-            alert.addAction(keepLocationOffButton)
-        case .impreciseLocation:
-            alert.addAction(goToSettingsButton)
-            alert.addAction(title: OBALoc("locationservices_alert_request_precise_location_once.button", value: "Allow Once", comment: "")) { _ in
-                self.application.locationService.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "MapStatusView")
-            }
-            alert.addAction(title: OBALoc("locationservices_alert_keep_precise_location_off.button", value: "Keep Precise Location Off", comment: ""), handler: nil)
-        case .locationServicesUnavailable, .locationServicesOn:
-            // We shouldn't hit this state, but if we do, that's OK.
-            alert.addAction(UIAlertAction(title: Strings.ok, style: .default))
+            topmostPresentedController.present(alert, animated: true)
+        case .nothing:
+            break
         }
-        topmostPresentedController.present(alert, animated: true)
     }
 
     private lazy var locationButton: UIButton = {
@@ -430,24 +443,6 @@ class MapViewController: UIViewController,
         button.accessibilityLabel = OBALoc("map_controller.center_user_location", value: "Center map on current location", comment: "Map controller for centering the map on the user's current location.")
         return button
     }()
-
-    // MARK: - My Trip
-
-    private lazy var myTripButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setImage(Icons.busButton, for: .normal)
-        button.addTarget(self, action: #selector(showCurrentTrip), for: .touchUpInside)
-        button.accessibilityLabel = OBALoc(
-            "map_controller.my_trip_button",
-            value: "My Trip",
-            comment: "Accessibility label for the My Trip button on the map toolbar."
-        )
-        return button
-    }()
-
-    @objc private func showCurrentTrip() {
-        application.viewRouter.navigateToCurrentTrip(from: topmostPresentedController)
-    }
 
     // MARK: - Weather
 
@@ -519,8 +514,14 @@ class MapViewController: UIViewController,
                 weatherButton.largeContentTitle = display.buttonTitle
                 weatherButton.largeContentImage = config.image
                 weatherButton.isHidden = false
+                verticalBarItems.updateWeather(
+                    symbolName: WeatherFormatter.systemImageName(for: display.header.iconName),
+                    temperature: display.buttonTitle,
+                    accessibilityValue: display.buttonAccessibilityValue
+                )
             } else {
                 weatherButton.isHidden = true
+                verticalBarItems.updateWeather(symbolName: nil, temperature: nil, accessibilityValue: nil)
             }
         }
     }
@@ -561,7 +562,12 @@ class MapViewController: UIViewController,
     /// True while `tripPlannerMapView` is the map on screen. Set by
     /// `showTripPlannerMapView()` and `hideTripPlannerMapView()`, which live in
     /// `MapViewController+TripPlanner.swift` — hence internal, not `private(set)`.
-    var isShowingTripPlannerMap = false
+    var isShowingTripPlannerMap = false {
+        didSet {
+            // The zoom pills stand down in route mode; see `renderMapStatus()`.
+            if isViewLoaded, oldValue != isShowingTripPlannerMap { renderMapStatus() }
+        }
+    }
 
     /// The map the rider is actually looking at. `tripPlannerMapView` stands in for
     /// the main map for the duration of route mode, so anything that moves or reads
@@ -652,20 +658,14 @@ class MapViewController: UIViewController,
         // EC12: notify ViewModel so it can refresh data (e.g. weather) without UIKit imports.
         viewModel.onAppBecameActive()
 
-        guard
-            let resignedActiveAt = resignedActiveAt,
-            abs(resignedActiveAt.timeIntervalSinceNow) > 600
-        else {
-            return
-        }
-
-        // Same rule as launch: don't yank a rider in another city onto GPS
-        // just because the app sat in the background for ten minutes (#615).
-        if let region = application.regionsService.currentRegion,
-           let location = application.locationService.currentLocation,
-           !region.contains(location: location) {
-            return
-        }
+        // Shared with the map panel. The UIKit map re-centers whatever it shows,
+        // as it always has.
+        guard let resignedActiveAt, ReturnRecenter.shouldRecenter(
+            absence: abs(resignedActiveAt.timeIntervalSinceNow),
+            region: application.regionsService.currentRegion,
+            location: application.locationService.currentLocation,
+            isShowingSheet: false
+        ) else { return }
 
         centerMapOnUserLocation()
     }
@@ -712,13 +712,18 @@ class MapViewController: UIViewController,
     /// presentation the router builds is a standard, opaque screen with a nav-bar back button
     /// and contained focus, and it skips the sheet path's map-focus wiring (route highlight,
     /// recentering, tab-bar hiding, `stopSheetStopID`) — map-visual bookkeeping that means
-    /// nothing while a pushed screen covers the map, exactly as the legacy push path skips it.
+    /// nothing while a pushed screen covers the map.
     ///
     /// Read at open time only: a sheet already onscreen when VoiceOver is switched on is left
     /// as-is.
     private var prefersPushedStopPage: Bool {
         UIAccessibility.isVoiceOverRunning
     }
+
+    /// Set while a pushed stop page covers the map. Coming back from it is a
+    /// stopping point, as closing the stop sheet is, so it arms the feedback
+    /// prompt too.
+    private var armsFeedbackPromptOnReturn = false
 
     /// Clears the map of what the sheet path would have replaced, because a full-screen push
     /// covers it just as thoroughly.
@@ -731,22 +736,18 @@ class MapViewController: UIViewController,
     /// opens then pushes over it.
     ///
     /// Deselecting for the same reason: leaving the tapped pin selected only strands a highlight
-    /// for the rider to find on the way back.
-    private func prepareMapForPushedStopPage(deselecting annotation: MKAnnotation?) {
+    /// for the rider to find on the way back. Internal for tests.
+    func prepareMapForPushedStopPage(deselecting annotation: MKAnnotation?) {
         dismissStopSheetForReplacement()
+        armsFeedbackPromptOnReturn = true
 
         guard let annotation else { return }
         mapRegionManager.mapView.deselectAnnotation(annotation, animated: false)
     }
 
-    /// Routes a stop screen to the presentation that suits it: the redesigned Stop page comes
-    /// up as a half-detent sheet over the map, the legacy screen still pushes.
-    ///
-    /// The branch keys off the controller `makeStopController` actually returned rather than
-    /// re-reading `FeatureFlags.isNewStopPageEnabled`. That factory has a second reason to fall
-    /// back to the legacy screen — a non-nil transfer context — so a duplicated flag check here
-    /// would eventually disagree with it and drop `StopViewController` into a panel it was
-    /// never built for.
+    /// Brings the Stop page up as a half-detent sheet over the map. `stopController` is a plain
+    /// `UIViewController` because the context-menu commit hands back the preview's controller
+    /// untyped; anything other than the Stop page is pushed rather than dropped.
     private func present(stopController: UIViewController, deselecting annotation: MKAnnotation? = nil) {
         guard let stopPageVC = stopController as? StopPageViewController else {
             application.viewRouter.navigate(to: stopController, from: self)
@@ -763,8 +764,7 @@ class MapViewController: UIViewController,
 
         // Only one sheet at a time: clear whatever else is occupying this space first.
         dismissExistingMapItemController()
-        semiModalPanel?.removePanelFromParent(animated: false)
-        semiModalPanel = nil
+        dismissExistingSemiModalPanel()
 
         floatingPanel.move(to: .tip, animated: true)
 
@@ -819,7 +819,7 @@ class MapViewController: UIViewController,
     /// rider pops out. Suppression rather than `end()` — the stop sheet
     /// underneath is still presented.
     private func wireTripFocus(for tripPage: TripPageViewController) {
-        tripPage.onMapFocusChanged = { [weak self, weak tripPage] tripFocus in
+        tripPage.onMapFocusChanged = { [weak self] tripFocus in
             guard let self else { return }
 
             // Gated on the layer's own Map-sheet toggle, for the same reason
@@ -839,12 +839,6 @@ class MapViewController: UIViewController,
                 // animating up at this point.
                 tripLayer.cameraInsets = { [weak self] in self?.sheetCameraInsets() ?? .zero }
                 tripLayer.begin(focus: tripFocus)
-
-                // Offered only while the layer is drawing the trip; with it off,
-                // lowering the sheet would reveal a map that doesn't show it.
-                // The route was framed above the `.half` sheet, so it stays in
-                // view as the sheet drops below it.
-                tripPage?.onShowMap = { [weak self] in self?.stopSheet.collapseToTip() }
             } else {
                 tripLayer.end()
             }
@@ -877,8 +871,8 @@ class MapViewController: UIViewController,
             stopPageVC?.showTripPage(for: departure)
         }
 
-        // Combine over a @MainActor ObservableObject from UIKit: the exact pattern
-        // `StopViewController.bindArrivalsSink()` already ships under Swift 6
+        // Combine over a @MainActor ObservableObject from UIKit: the same pattern
+        // `StopPageViewController.bindArrivalsFeedback()` uses under Swift 6
         // strict concurrency. `sink(receiveValue:)` takes a plain non-Sendable
         // closure, so it inherits @MainActor and crosses no isolation boundary.
         //
@@ -888,8 +882,14 @@ class MapViewController: UIViewController,
         // nil on the first load. `apply` exists to make that mistake unavailable.
         viewModel.$stopArrivals
             .combineLatest(viewModel.$isListFiltered, viewModel.$stopPreferences)
-            .sink { [weak layer] arrivals, isListFiltered, preferences in
-                layer?.apply(arrivals: arrivals, isListFiltered: isListFiltered, preferences: preferences)
+            .sink { [weak layer, weak viewModel] arrivals, isListFiltered, preferences in
+                // Read back, unlike `stopArrivals`: the view model sets it before them.
+                layer?.apply(
+                    arrivals: arrivals,
+                    isListFiltered: isListFiltered,
+                    preferences: preferences,
+                    serverClock: viewModel?.arrivalsServerClock
+                )
             }
             .store(in: &stopFocusCancellables)
     }
@@ -941,15 +941,15 @@ class MapViewController: UIViewController,
         }
     }
 
-    /// Presents the feedback prompt after a stop sheet is dismissed — a natural
-    /// stopping point, and the only one available in the new stop page flow.
+    /// Presents the feedback prompt after a stop sheet is dismissed, a natural
+    /// stopping point.
     private lazy var feedbackPromptPresenter = FeedbackPromptPresenter(application: application)
 
     // MARK: - Feedback Prompt
 
     /// The pending delayed presentation, held so it can be cancelled when the map fills
-    /// the space the dismissed sheet left behind.
-    private var feedbackPromptWorkItem: DispatchWorkItem?
+    /// the space the dismissed sheet left behind. Readable for tests.
+    private(set) var feedbackPromptWorkItem: DispatchWorkItem?
 
     /// Arms the feedback prompt a beat after a stop sheet leaves the screen.
     ///
@@ -1006,7 +1006,8 @@ class MapViewController: UIViewController,
 
     // MARK: - Overlays
 
-    private let mapStatusView = MapStatusView.autolayoutNew()
+    /// Internal for tests.
+    let mapStatusView = MapStatusView.autolayoutNew()
 
     /// Sets the margins for the map view to keep the scale and legal info within the viewable area.
     /// Call this when you modify top level UI.
@@ -1020,7 +1021,7 @@ class MapViewController: UIViewController,
 
     // MARK: - Semi Modals
 
-    private var semiModalPanel: FloatingPanelController?
+    private(set) var semiModalPanel: FloatingPanelController?
 
     /// A search, map item, or trip planner panel the rider opened over the map.
     var isShowingRiderActivityPanel: Bool {
@@ -1068,9 +1069,10 @@ class MapViewController: UIViewController,
         }
     }
 
-    private func showSemiModalPanel(childController: UIViewController) {
+    func showSemiModalPanel(childController: UIViewController) {
         dismissStopSheetForReplacement()
-        semiModalPanel?.removePanelFromParent(animated: false)
+        dismissExistingMapItemController()
+        dismissExistingSemiModalPanel()
 
         let panel = createSemiModalPanel(childController: childController)
         addSemiModalPanel(panel)
@@ -1131,13 +1133,13 @@ class MapViewController: UIViewController,
     }
 
     func updateVoiceover() {
-        mapRegionManager.preferredLoadDataRegionFudgeFactor = UIAccessibility.isVoiceOverRunning ? 1.5 : MapRegionManager.DefaultLoadDataRegionFudgeFactor
+        mapRegionManager.preferredLoadDataRegionFudgeFactor = UIAccessibility.isVoiceOverRunning ? MapRegionManager.VoiceOverLoadDataRegionFudgeFactor : MapRegionManager.DefaultLoadDataRegionFudgeFactor
 
         if UIAccessibility.isVoiceOverRunning {
             floatingPanel.move(to: .half, animated: true)
 
             if !floatingPanel.userHasSeenFullSheetVoiceoverChange {
-                topmostPresentedController.present(floatingPanel.fullSheetVoiceoverAlert(), animated: true)
+                topmostPresentedController.present(OBAFloatingPanelController.fullSheetVoiceoverAlert(), animated: true)
                 floatingPanel.userHasSeenFullSheetVoiceoverChange = true
             }
         }
@@ -1147,8 +1149,7 @@ class MapViewController: UIViewController,
 
     public func dismissModalController(_ controller: UIViewController) {
         // Check if it's the map item controller
-        if controller == semiModalMapItemController?.contentViewController,
-           let panel = semiModalMapItemController {
+        if controller == semiModalMapItemController?.contentViewController {
             // Only deselect user-dropped pin annotations — other annotation types
             // (stops, bookmarks) manage their own selection state.
             mapRegionManager.mapView.selectedAnnotations.forEach { annotation in
@@ -1157,43 +1158,79 @@ class MapViewController: UIViewController,
                 }
             }
 
-            removeSemiModalPanel(panel, animated: true)
-            semiModalMapItemController = nil
+            dismissExistingMapItemController(animated: true)
         }
         // Check if it's the semi modal panel
         else if controller == semiModalPanel?.contentViewController {
-            mapRegionManager.cancelSearch()
-            semiModalPanel?.removePanelFromParent(animated: true)
+            dismissExistingSemiModalPanel(animated: true, forceCancelRouteSearch: true)
         }
         else {
             controller.dismiss(animated: true, completion: nil)
+            updateOnDemandDockContext()
         }
-        updateOnDemandDockContext()
     }
 
     // MARK: - Map Item Controller
 
-    private var semiModalMapItemController: FloatingPanelController?
+    private(set) var semiModalMapItemController: FloatingPanelController?
+
+    private func dismissSemiModalPanel(_ panel: FloatingPanelController?, animated: Bool, clear: () -> Void) {
+        if let panel {
+            removeSemiModalPanel(panel, animated: animated)
+            clear()
+        }
+        updateOnDemandDockContext()
+    }
+
+    /// Dismisses the currently displayed route-stops semi-modal panel, if one exists.
+    /// - Parameters:
+    ///   - animated: Whether to animate the dismissal.
+    ///   - forceCancelRouteSearch: Clear the search when the rider presses Close, even if the active result has changed.
+    func dismissExistingSemiModalPanel(animated: Bool = false, forceCancelRouteSearch: Bool = false) {
+        // A new search may have published its result before replacing this panel.
+        if let routeController = semiModalPanel?.contentViewController as? RouteStopsViewController {
+            let routeStops = routeController.stopsForRoute
+            let activeRoute = mapRegionManager.searchResponse?.results.first as? StopsForRoute
+
+            if forceCancelRouteSearch || routeStops === activeRoute {
+                mapRegionManager.cancelSearch()
+            } else {
+                // Do not call `cancelSearch()` here: `searchResponse` may now
+                // hold a newer place search (or already be cleared on the next
+                // run loop), and `cancelSearch()` would erase that result. But
+                // `displaySearchResult(mapItem:)` does not remove this route's
+                // overlays, and route mode removed
+                // its stop annotations when it appeared. Remove only route-owned
+                // content while preserving the newly presented search.
+                let mapView = mapRegionManager.mapView
+                mapView.removeOverlays(routeStops.polylines)
+                mapView.removeAnnotations(routeStops.stops ?? [])
+            }
+        }
+
+        dismissSemiModalPanel(semiModalPanel, animated: animated) {
+            semiModalPanel = nil
+        }
+    }
 
     /// Dismisses the currently displayed map item controller panel, if one exists.
     /// Ensures proper cleanup before displaying a new map item or when the associated pin is removed.
     /// - Parameter animated: Whether to animate the dismissal. Use `false` for immediate replacement,
     ///   `true` for user-initiated actions like pin removal.
-    private func dismissExistingMapItemController(animated: Bool = false) {
-        if let existingController = semiModalMapItemController {
-            removeSemiModalPanel(existingController, animated: animated)
+    func dismissExistingMapItemController(animated: Bool = false) {
+        dismissSemiModalPanel(semiModalMapItemController, animated: animated) {
             semiModalMapItemController = nil
         }
-        updateOnDemandDockContext()
     }
 
     /// Presents a `MapItemController` with the provided `MKMapItem` as a semi-modal panel.
     /// - Parameters:
     ///   - mapItem: The map item to display
     ///   - userPin: Optional user-dropped pin associated with this map item (for removal functionality)
-    private func displayMapItemController(_ mapItem: MKMapItem, userPin: UserDroppedPin? = nil) {
+    func displayMapItemController(_ mapItem: MKMapItem, userPin: UserDroppedPin? = nil) {
         dismissStopSheetForReplacement()
         dismissExistingMapItemController()
+        dismissExistingSemiModalPanel()
         // Create remove pin handler if this is a user-dropped pin
         let removePinHandler: (() -> Void)?
         if let pin = userPin {
@@ -1215,7 +1252,6 @@ class MapViewController: UIViewController,
                 guard let self else { return }
                 self.dismissExistingMapItemController(animated: true)
                 self.showTripPlanner(destination: mapItem)
-                self.semiModalPanel?.move(to: .tip, animated: false)
             },
             coverageProbe: onDemandCoverageProbe,
             openOnDemandDetail: { [weak self] match, check in self?.openOnDemandDetail(match, check: check) }
@@ -1267,161 +1303,6 @@ class MapViewController: UIViewController,
         floatingPanel.move(to: state, animated: animated)
     }
 
-    // MARK: - MapRegionDelegate
-
-    func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
-        // Layer-owned annotations (rental vehicles, rental clusters) present
-        // their own detail sheets.
-        if let annotation = view.annotation, presentLayerDetail(for: annotation, in: mapView) {
-            return
-        }
-
-        if let vehicleAnnotation = view.annotation as? StopVehicleAnnotation {
-            // The layer decides what a marker tap means — focus the route, or
-            // clear it. Which one depends on whether this is the marker focus is
-            // already standing on, so it needs the annotation, not just its route.
-            (mapRegionManager.mapLayer(id: StopRouteFocusMapLayer.layerID) as? StopRouteFocusMapLayer)?
-                .didSelectVehicle(vehicleAnnotation)
-            return
-        }
-
-        if let cluster = view.annotation as? MKClusterAnnotation, StopCluster.isStopCluster(cluster) {
-            selectStopCluster(cluster, view: view, in: mapView)
-            return
-        }
-
-        if let region = view.annotation as? Region {
-            let title = OBALoc("map_controller.change_region_alert.title", value: "Change Region?", comment: "Title of the alert that appears when the user is updating their current region manually.")
-            let messageFmt = OBALoc("map_controller.change_region_alert.message_fmt", value: "Would you like to change your region to %@?", comment: "Body of the alert that appears when the user is updating their current region manually.")
-            let alert = UIAlertController(title: title, message: String(format: messageFmt, region.name), preferredStyle: .alert)
-            alert.addAction(UIAlertAction.cancelAction)
-            alert.addAction(UIAlertAction(title: OBALoc("map_controller.change_region_alert.button", value: "Change Region", comment: "Change Region button on the alert that appears when the user is updating their current region manually."), style: .default, handler: { _ in
-                self.application.regionsService.automaticallySelectRegion = false
-                self.application.regionsService.currentRegion = region
-            }))
-
-            topmostPresentedController.present(alert, animated: true) {
-                mapView.deselectAnnotation(view.annotation, animated: true)
-            }
-        } else if !view.canShowCallout, let stop = selectableStop(for: view.annotation) {
-            // No callout means there is no chevron to tap, so selection is the open gesture.
-            // `StopAnnotationView.updateCalloutVisibility()` owns that decision — don't duplicate
-            // its reasoning here, or the two will drift and leave annotations that select but
-            // never open.
-            application.analytics?.reportEvent(pageURL: "app://localhost/map", label: AnalyticsLabels.mapStopAnnotationTapped, value: nil)
-            show(stop: stop, deselecting: view.annotation)
-        } else if let annotation = view.annotation as? UserDroppedPin {
-            // Sheet presentation for user-dropped pins is handled via
-            // mapRegionManager(_:didSelectUserAnnotation:) delegate callback.
-            // Early return here prevents falling through to the MKPlacemark case.
-            mapView.setCenter(annotation.coordinate, animated: true)
-            return
-        } else if let placemark = view.annotation as? MKPlacemark {
-            let mapItem = MKMapItem(placemark: placemark)
-            displayMapItemController(mapItem)
-            mapView.deselectAnnotation(view.annotation, animated: true)
-        }
-    }
-
-    public func mapRegionManager(_ manager: MapRegionManager, didSelectUserAnnotation annotation: UserDroppedPin) {
-        presentMapItem(for: annotation)
-    }
-
-    private func presentMapItem(for userPin: UserDroppedPin) {
-        if let storedMapItem = mapRegionManager.mapItem(for: userPin) {
-            displayMapItemController(storedMapItem, userPin: userPin)
-        } else {
-            let placemark = MKPlacemark(coordinate: userPin.coordinate)
-            let mapItem = MKMapItem(placemark: placemark)
-            mapItem.name = userPin.title ?? UserDroppedPin.defaultTitle
-            displayMapItemController(mapItem, userPin: userPin)
-        }
-    }
-
-    func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView) {
-        // nop.
-    }
-
-    func mapRegionManager(_ manager: MapRegionManager, customize stopAnnotationView: StopAnnotationView) {
-        if stopAnnotationView.interactions.count == 0 {
-            let interaction = UIContextMenuInteraction(delegate: self)
-            stopAnnotationView.addInteraction(interaction)
-        }
-    }
-
-    func mapView(_ mapView: MKMapView, annotationView view: MKAnnotationView, calloutAccessoryControlTapped control: UIControl) {
-        guard let stop = selectableStop(for: view.annotation) else { return }
-        application.analytics?.reportEvent(pageURL: "app://localhost/map", label: AnalyticsLabels.mapStopAnnotationTapped, value: nil)
-        show(stop: stop, deselecting: view.annotation)
-    }
-
-    /// The stop an annotation opens, for the two annotation types that render as a
-    /// `StopAnnotationView`. Bookmarked stops appear on the map as `Bookmark` rather than `Stop`
-    /// (see `MapRegionManager.displayUniqueStopAnnotations`), so anything that opens stops from
-    /// the map has to handle both or bookmarked stops quietly stop responding to taps.
-    private func selectableStop(for annotation: MKAnnotation?) -> Stop? {
-        switch annotation {
-        case let stop as Stop: return stop
-        case let bookmark as Bookmark: return bookmark.stop
-        default: return nil
-        }
-    }
-
-    public func mapRegionManager(_ manager: MapRegionManager, noSearchResults response: SearchResponse) {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            await AlertPresenter.show(errorMessage: OBALoc("map_controller.no_search_results_found", value: "No search results were found.", comment: "A generic message shown when the user's search query produces no search results."), presentingController: topmostPresentedController)
-        }
-    }
-
-    public func mapRegionManager(_ manager: MapRegionManager, disambiguateSearch response: SearchResponse) {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let searchResults = SearchResultsController(searchResponse: response, application: application, delegate: self)
-            let nav = UINavigationController(rootViewController: searchResults)
-            application.viewRouter.present(nav, from: topmostPresentedController, isModal: true)
-        }
-    }
-
-    public func mapRegionManager(_ manager: MapRegionManager, showSearchResult response: SearchResponse) {
-        Task { @MainActor [weak self] in
-            guard let self, let result = response.results.first else { return }
-
-            switch result {
-            case let result as MKMapItem:
-                // Check if this MapItem is associated with a user-dropped pin
-                let userPin = manager.findUserPin(for: result)
-                displayMapItemController(result, userPin: userPin)
-            case let result as StopsForRoute:
-                let routeStopController = RouteStopsViewController(application: application, stopsForRoute: result, delegate: self)
-                showSemiModalPanel(childController: routeStopController)
-            case let result as Stop:
-                show(stop: result)
-            case let result as VehicleStatus:
-                if let convertible = TripConvertible(vehicleStatus: result) {
-                    let tripController = TripViewController(application: application, tripConvertible: convertible)
-                    application.viewRouter.navigate(to: tripController, from: self)
-                }
-                else {
-                    let msg = OBALoc("map_controller.vehicle_not_on_trip_error", value: "The vehicle you chose doesn't appear to be on a trip right now, which means we don't know how to show it to you.", comment: "This message appears when a searched-for vehicle doesn't have an assigned trip.")
-                    await AlertPresenter.show(errorMessage: msg, presentingController: topmostPresentedController)
-                }
-            default:
-                fatalError()
-            }
-        }
-    }
-
-    public func mapRegionManager(_ manager: MapRegionManager, didRemoveUserAnnotation annotation: UserDroppedPin) {
-        // Dismiss any open map item controller when a pin is removed
-        dismissExistingMapItemController(animated: true)
-    }
-
-    @objc public func mapRegionManagerShowZoomInStatus(_ manager: MapRegionManager, showStatus: Bool) {
-        // EC6: Update ViewModel so both UIKit and future SwiftUI consumers share the same state.
-        viewModel.updateZoomWarnings(stops: showStatus, rentals: manager.rentalZoomHintStatus)
-    }
-
     // MARK: Loading Indicator
 
     lazy var loadingIndicator: UIActivityIndicatorView = {
@@ -1437,6 +1318,11 @@ class MapViewController: UIViewController,
     var loadingIndicatorTimer: Timer?
 
     public func mapRegionManagerDataLoadingStarted(_ manager: MapRegionManager) {
+        // Overlapping loads would otherwise orphan an earlier timer, which
+        // could show the spinner after all loads have finished.
+        loadingIndicatorTimer?.invalidate()
+        loadingIndicatorTimer = nil
+
         // If loading takes more than a second, show the activity indicator.
         loadingIndicatorTimer = Timer.scheduledMainActorTimer(withTimeInterval: 1, repeats: false) { [weak self] in
             guard let self = self else { return }
@@ -1467,7 +1353,13 @@ class MapViewController: UIViewController,
     /// camera must not be yanked to the device by the next GPS fix.
     var initialMapChangeMade = false
 
-    private var promptUserOnRegionMismatch = true
+    private(set) var promptUserOnRegionMismatch = true
+
+    /// Whether `applyLaunchCamera` has had a usable fix. Only the first fix is a
+    /// launch: a rider who opened the map in the region and later walks out of
+    /// it isn't asked to change region mid-session, whether the next look comes
+    /// from a location update or from the map reappearing.
+    private var hasAppliedLaunchFix = false
 
     private static let programmaticRadiusInMeters = 200.0
 
@@ -1483,7 +1375,11 @@ class MapViewController: UIViewController,
     /// to call `programmaticallyUpdateVisibleMapRegion` unconditionally, which
     /// is why a Taipei GPS with Puget Sound selected opened on Taipei (#615).
     private func applyLaunchCamera(userLocation: CLLocation?) {
-        guard let currentRegion = application.regionsService.currentRegion else { return }
+        guard !hasAppliedLaunchFix,
+              let currentRegion = application.regionsService.currentRegion else { return }
+        if LaunchMapCamera.isValidLocation(userLocation) {
+            hasAppliedLaunchFix = true
+        }
 
         switch LaunchMapCamera.target(
             selectedRegion: currentRegion,
@@ -1531,6 +1427,152 @@ class MapViewController: UIViewController,
 
 }
 
+// MARK: - MapRegionDelegate
+
+extension MapViewController {
+    func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+        // Layer-owned annotations (rental vehicles, rental clusters) present
+        // their own detail sheets.
+        if let annotation = view.annotation, presentLayerDetail(for: annotation, in: mapView) {
+            return
+        }
+
+        if let vehicleAnnotation = view.annotation as? StopVehicleAnnotation {
+            // The layer decides what a marker tap means — focus the route, or
+            // clear it. Which one depends on whether this is the marker focus is
+            // already standing on, so it needs the annotation, not just its route.
+            (mapRegionManager.mapLayer(id: StopRouteFocusMapLayer.layerID) as? StopRouteFocusMapLayer)?
+                .didSelectVehicle(vehicleAnnotation)
+            return
+        }
+
+        if let cluster = view.annotation as? MKClusterAnnotation, StopCluster.isStopCluster(cluster) {
+            selectStopCluster(cluster, view: view, in: mapView)
+            return
+        }
+
+        if let region = view.annotation as? Region {
+            let title = OBALoc("map_controller.change_region_alert.title", value: "Change Region?", comment: "Title of the alert that appears when the user is updating their current region manually.")
+            let messageFmt = OBALoc("map_controller.change_region_alert.message_fmt", value: "Would you like to change your region to %@?", comment: "Body of the alert that appears when the user is updating their current region manually.")
+            let alert = UIAlertController(title: title, message: String(format: messageFmt, region.name), preferredStyle: .alert)
+            alert.addAction(UIAlertAction.cancelAction)
+            alert.addAction(UIAlertAction(title: OBALoc("map_controller.change_region_alert.button", value: "Change Region", comment: "Change Region button on the alert that appears when the user is updating their current region manually."), style: .default, handler: { _ in
+                self.application.regionsService.automaticallySelectRegion = false
+                self.application.regionsService.currentRegion = region
+            }))
+
+            topmostPresentedController.present(alert, animated: true) {
+                mapView.deselectAnnotation(view.annotation, animated: true)
+            }
+        } else if let stop = selectableStop(for: view.annotation) {
+            application.analytics?.reportEvent(pageURL: "app://localhost/map", label: AnalyticsLabels.mapStopAnnotationTapped, value: nil)
+            show(stop: stop, deselecting: view.annotation)
+        } else if let annotation = view.annotation as? UserDroppedPin {
+            // Sheet presentation for user-dropped pins is handled via
+            // mapRegionManager(_:didSelectUserAnnotation:) delegate callback.
+            // Early return here prevents falling through to the MKPlacemark case.
+            mapView.setCenter(annotation.coordinate, animated: true)
+            return
+        } else if let placemark = view.annotation as? MKPlacemark {
+            let mapItem = MKMapItem(placemark: placemark)
+            displayMapItemController(mapItem)
+            mapView.deselectAnnotation(view.annotation, animated: true)
+        }
+    }
+
+    public func mapRegionManager(_ manager: MapRegionManager, didSelectUserAnnotation annotation: UserDroppedPin) {
+        presentMapItem(for: annotation)
+    }
+
+    private func presentMapItem(for userPin: UserDroppedPin) {
+        if let storedMapItem = mapRegionManager.mapItem(for: userPin) {
+            displayMapItemController(storedMapItem, userPin: userPin)
+        } else {
+            let placemark = MKPlacemark(coordinate: userPin.coordinate)
+            let mapItem = MKMapItem(placemark: placemark)
+            mapItem.name = userPin.title ?? UserDroppedPin.defaultTitle
+            displayMapItemController(mapItem, userPin: userPin)
+        }
+    }
+
+    func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView) {
+        // nop.
+    }
+
+    func mapRegionManager(_ manager: MapRegionManager, customize stopAnnotationView: StopAnnotationView) {
+        if stopAnnotationView.interactions.count == 0 {
+            let interaction = UIContextMenuInteraction(delegate: self)
+            stopAnnotationView.addInteraction(interaction)
+        }
+    }
+
+    /// The stop an annotation opens, for the two annotation types that render as a
+    /// `StopAnnotationView`. Bookmarked stops appear on the map as `Bookmark` rather than `Stop`
+    /// (see `MapRegionManager.displayUniqueStopAnnotations`), so anything that opens stops from
+    /// the map has to handle both or bookmarked stops quietly stop responding to taps.
+    private func selectableStop(for annotation: MKAnnotation?) -> Stop? {
+        switch annotation {
+        case let stop as Stop: return stop
+        case let bookmark as Bookmark: return bookmark.stop
+        default: return nil
+        }
+    }
+
+    public func mapRegionManager(_ manager: MapRegionManager, noSearchResults response: SearchResponse) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await AlertPresenter.show(errorMessage: OBALoc("map_controller.no_search_results_found", value: "No search results were found.", comment: "A generic message shown when the user's search query produces no search results."), presentingController: topmostPresentedController)
+        }
+    }
+
+    public func mapRegionManager(_ manager: MapRegionManager, disambiguateSearch response: SearchResponse) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let searchResults = SearchResultsController(searchResponse: response, application: application, delegate: self)
+            let nav = UINavigationController(rootViewController: searchResults)
+            application.viewRouter.present(nav, from: topmostPresentedController, isModal: true)
+        }
+    }
+
+    public func mapRegionManager(_ manager: MapRegionManager, showSearchResult response: SearchResponse) {
+        Task { @MainActor [weak self] in
+            guard let self, let result = response.results.first else { return }
+
+            switch result {
+            case let result as MKMapItem:
+                // Check if this MapItem is associated with a user-dropped pin
+                let userPin = manager.findUserPin(for: result)
+                displayMapItemController(result, userPin: userPin)
+            case let result as StopsForRoute:
+                let routeStopController = RouteStopsViewController(application: application, stopsForRoute: result, delegate: self)
+                showSemiModalPanel(childController: routeStopController)
+            case let result as Stop:
+                show(stop: result)
+            case let result as VehicleStatus:
+                if let convertible = TripConvertible(vehicleStatus: result) {
+                    let tripController = application.viewRouter.makeTripController(tripConvertible: convertible)
+                    application.viewRouter.navigate(to: tripController, from: self)
+                }
+                else {
+                    let msg = OBALoc("map_controller.vehicle_not_on_trip_error", value: "The vehicle you chose doesn't appear to be on a trip right now, which means we don't know how to show it to you.", comment: "This message appears when a searched-for vehicle doesn't have an assigned trip.")
+                    await AlertPresenter.show(errorMessage: msg, presentingController: topmostPresentedController)
+                }
+            default:
+                fatalError()
+            }
+        }
+    }
+
+    public func mapRegionManager(_ manager: MapRegionManager, didRemoveUserAnnotation annotation: UserDroppedPin) {
+        // Dismiss any open map item controller when a pin is removed
+        dismissExistingMapItemController(animated: true)
+    }
+
+    @objc public func mapRegionManagerShowZoomInStatus(_ manager: MapRegionManager, showStatus: Bool) {
+        viewModel.updateZoomWarnings(stops: showStatus, rentals: manager.rentalZoomHintStatus)
+    }
+}
+
 // MARK: - Context Menus
 
 extension MapViewController {
@@ -1541,8 +1583,9 @@ extension MapViewController {
         else { return nil }
 
         let previewController = { () -> UIViewController in
-            // Built for the sheet, because that's where committing the peek lands it. The
-            // toolbar stays suppressed until `exitPreviewMode()`, so the glance itself is bare.
+            // Built for the sheet, because that's where committing the peek lands it unless
+            // VoiceOver is on. The toolbar stays suppressed until `exitPreviewMode()`, so the
+            // glance itself is bare.
             let stopController = self.application.viewRouter.makeStopController(stop: stop, showToolbarOnBottom: true)
             (stopController as? Previewable)?.enterPreviewMode()
             return stopController
@@ -1555,21 +1598,21 @@ extension MapViewController {
         guard let viewController = animator.previewViewController else { return }
 
         animator.addCompletion {
-            if let previewable = viewController as? Previewable {
-                previewable.exitPreviewMode()
-            }
-
             // The preview controller was built by `makeStopController`, so it lands in the same
             // sheet a tap would produce — peek-and-pop and tap shouldn't disagree about what
-            // opening a stop looks like.
+            // opening a stop looks like. With VoiceOver on, a tap pushes the stop page
+            // instead, and the preview was built for the sheet, so `show(stop:)` builds the
+            // pushed one.
             let annotation = (interaction.view as? MKAnnotationView)?.annotation
+            if self.prefersPushedStopPage, let stop = annotation as? Stop {
+                // The preview is discarded, so it stays in preview mode: leaving it
+                // would donate `OpenStopIntent` once its stop loads, on top of the
+                // pushed page's own donation.
+                self.show(stop: stop, deselecting: annotation)
+                return
+            }
+            (viewController as? Previewable)?.exitPreviewMode()
             self.present(stopController: viewController, deselecting: annotation)
-        }
-    }
-
-    public func largeContentViewerInteraction(_ interaction: UILargeContentViewerInteraction, didEndOn item: UILargeContentViewerItem?, at point: CGPoint) {
-        if mapStatusView.frame.contains(point) {
-            didTapMapStatus(interaction)
         }
     }
 }
@@ -1584,26 +1627,17 @@ private extension MapViewController {
     }
 
     func bindMapStatus() {
-        // EC6: Observe zoom-warning state from ViewModel so UIKit and future SwiftUI share the same source of truth.
-        viewModel.$showZoomWarning
-            .sink { [weak self] _  in
-                guard let self else { return }
-                self.renderMapStatus()
-            }
-            .store(in: &cancellables)
-
-        viewModel.$locationAuthStatus
-            .sink { [weak self] _ in
-                guard let self else { return }
-                self.renderMapStatus()
-            }
-            .store(in: &cancellables)
-
-        viewModel.$showRentalZoomHint
-            .sink { [weak self] _ in
-                guard let self else { return }
-                self.renderMapStatus()
-            }
+        // Redrawn on the next main-queue turn, not inside the change (#1547), for two
+        // reasons. `objectWillChange` fires before the new state lands, so a redraw
+        // from inside it draws the value being replaced. And drawing lays the map
+        // out, which can settle its region and update the warning again from inside
+        // the send, where Combine drops the nested value. Either way "Zoom in for
+        // stops" stayed up at street level with stops on screen. A redraw after the
+        // change reads the settled state, however many changes led to it, and
+        // `objectWillChange` covers every input without a list to keep in step.
+        viewModel.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.renderMapStatus() }
             .store(in: &cancellables)
 
         // Not a status binding, but `viewDidLoad`'s other observers live in the class
@@ -1641,12 +1675,18 @@ private extension MapViewController {
         // stops they are no longer looking for. Location warnings still surface —
         // those are actionable, and tapping the pill is how you act on them.
         // The rental hint follows the same rule, for the same reason.
+        //
+        // Both stay down in route mode too. The warnings describe the main map,
+        // which is hidden behind the trip planner's then, and tapping one would zoom
+        // that hidden map.
+        let showsZoomHints = stopSheetStopID == nil && !isShowingTripPlannerMap
         mapStatusView.configure(
             for: locationState,
-            zoomInStatus: viewModel.showZoomWarning && stopSheetStopID == nil,
-            rentalZoomInStatus: viewModel.showRentalZoomHint && stopSheetStopID == nil
+            zoomInStatus: viewModel.showZoomWarning && showsZoomHints,
+            rentalZoomInStatus: viewModel.showRentalZoomHint && showsZoomHints
         )
         locationButton.isHidden = !application.locationService.isLocationUseAuthorized
+        verticalBarItems.setLocationAvailable(application.locationService.isLocationUseAuthorized)
         layoutMapMargins()
     }
 }

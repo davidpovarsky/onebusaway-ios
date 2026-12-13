@@ -9,6 +9,7 @@
 
 import Foundation
 import Testing
+import UIKit
 @testable import OBAKit
 @testable import OBAKitCore
 
@@ -96,6 +97,33 @@ final class BookmarksSheetViewTests: OBATestCase {
         #expect(!unpinned.isPinned)
     }
 
+    @Test @MainActor func `Toggling a pin updates the sheet view model sections`() throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let bookmark = try seedBookmark(application: application)
+        let viewModel = BookmarksViewModel(application: application)
+        viewModel.rebuildSections()
+        try #require(viewModel.sections.first?.rows.first?.isPinned == false)
+
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let handler = BookmarksSheetView.makeNavigationHandler(
+            application: application,
+            viewModel: viewModel,
+            actions: BookmarkActions(application: application),
+            coordinator: coordinator,
+            feedback: DataLoadFeedbackGenerator(application: application),
+            onEdit: { _ in },
+            onTrackFailure: {}
+        )
+
+        handler.togglePin(bookmark)
+        #expect(viewModel.sections.first?.rows.first?.isPinned == true)
+
+        let updatedBookmark = try #require(viewModel.sections.first?.rows.first?.bookmark)
+        handler.togglePin(updatedBookmark)
+        #expect(viewModel.sections.first?.rows.first?.isPinned == false)
+    }
+
     /// Deleting removes the bookmark from the store.
     @Test @MainActor func `Deleting a bookmark removes it from the store`() throws {
         let dataLoader = MockDataLoader(testName: name)
@@ -151,5 +179,106 @@ final class BookmarksSheetViewTests: OBATestCase {
         handler.trackBookmark(bookmark)
 
         #expect(failed)
+    }
+
+    // MARK: - Manage Bookmarks and Groups
+
+    /// Reordering bookmarks and editing groups had no way in from the panel,
+    /// which has no Bookmarks tab with an Edit button.
+    @Test @MainActor func `Edit opens the tab's bookmark and group manager`() {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        var changes = 0
+        var closes = 0
+        let coordinator = ManageBookmarksHost.Coordinator(onChange: { changes += 1 }, onClose: { closes += 1 })
+
+        let navigation = ManageBookmarksHost.makeNavigationController(application: application, delegate: coordinator)
+        let manager = navigation.viewControllers.first as? ManageBookmarksAndGroupsViewController
+        #expect(manager != nil)
+
+        coordinator.manageBookmarksReloadData(manager!)
+        coordinator.dismissModalController(navigation)
+        #expect(changes == 1)
+        #expect(closes == 1)
+    }
+
+    /// Toggling a bookmark pin from the sheet writes to the store, which triggers
+    /// a widget refresh that must reload widget timelines.
+    @Test @MainActor func `Toggling pin from sheet reloads widget`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let bookmark = try seedBookmark(application: application)
+        var reloadedKinds: [String] = []
+        let refresher = BookmarkWidgetRefresher(reloadKind: { reloadedKinds.append($0) })
+
+        let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+        let handler = makeHandler(application: application, coordinator: coordinator)
+        handler.togglePin(bookmark)
+
+        await drainMainActor()
+
+        #expect(reloadedKinds == WidgetKinds.timelineKinds)
+        withExtendedLifetime(refresher) {}
+    }
+
+    @Test @MainActor func `Refresh prepares feedback before awaiting completion`() async {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplication(queue: queue, dataLoader: dataLoader)
+        let viewModel = BookmarksViewModel(application: application)
+        let selectionSpy = RefreshSelectionFeedbackSpy()
+        let notificationSpy = RefreshNotificationFeedbackSpy()
+        let feedback = DataLoadFeedbackGenerator(
+            userDefaults: userDefaults,
+            makeSelectionFeedback: { selectionSpy },
+            makeNotificationFeedback: { notificationSpy }
+        )
+
+        let handler = BookmarksSheetView.makeNavigationHandler(
+            application: application,
+            viewModel: viewModel,
+            actions: BookmarkActions(application: application),
+            coordinator: SheetCoordinator<AppSheetRoute>(root: .home),
+            feedback: feedback,
+            onEdit: { _ in },
+            onTrackFailure: {}
+        )
+
+        await handler.refresh()
+
+        #expect(selectionSpy.events == [.prepare, .selectionChanged])
+        #expect(notificationSpy.events == [.prepare])
+    }
+}
+
+private final class RefreshSelectionFeedbackSpy: SelectionFeedbackGenerating {
+    enum Event: Equatable {
+        case prepare
+        case selectionChanged
+    }
+
+    private(set) var events: [Event] = []
+
+    func prepare() {
+        events.append(.prepare)
+    }
+
+    func selectionChanged() {
+        events.append(.selectionChanged)
+    }
+}
+
+private final class RefreshNotificationFeedbackSpy: NotificationFeedbackGenerating {
+    enum Event: Equatable {
+        case prepare
+        case notificationOccurred(UINotificationFeedbackGenerator.FeedbackType)
+    }
+
+    private(set) var events: [Event] = []
+
+    func prepare() {
+        events.append(.prepare)
+    }
+
+    func notificationOccurred(_ notificationType: UINotificationFeedbackGenerator.FeedbackType) {
+        events.append(.notificationOccurred(notificationType))
     }
 }

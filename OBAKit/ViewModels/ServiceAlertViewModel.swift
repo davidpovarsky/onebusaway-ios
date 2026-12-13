@@ -29,8 +29,7 @@ final class ServiceAlertViewModel: ObservableObject {
     private let application: Application
     private let buildQueue = DispatchQueue(
         label: "servicealert_detail_html_builder",
-        qos: .userInitiated,
-        attributes: .concurrent
+        qos: .userInitiated
     )
     private var hasMarkedRead = false
     private var isBuilding = false
@@ -85,7 +84,7 @@ final class ServiceAlertViewModel: ObservableObject {
     }
 
     // swiftlint:disable:next function_body_length
-    private nonisolated static func buildDocument(
+    nonisolated static func buildDocument(
         alert: ServiceAlert,
         dateTimeFormatter: DateFormatter,
         activeWindows: [String]
@@ -173,7 +172,7 @@ final class ServiceAlertViewModel: ObservableObject {
     }
 }
 
-nonisolated fileprivate struct HTMLBuilder {
+nonisolated struct HTMLBuilder {
     private(set) var HTML = String()
 
     enum Tag: String {
@@ -197,4 +196,3 @@ nonisolated fileprivate struct HTMLBuilder {
         HTML.append(tag.closing)
     }
 }
-

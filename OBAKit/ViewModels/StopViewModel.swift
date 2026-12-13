@@ -7,6 +7,8 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+// swiftlint:disable file_length
+
 import Foundation
 import Combine
 import CoreLocation
@@ -16,8 +18,8 @@ import OBAKitCore
 
 /// Shared ViewModel for the stop arrivals/departures screen.
 ///
-/// Consumed by `StopViewController` (UIKit, via Combine `sink`) and by
-/// future `StopDetailSheet` (SwiftUI, via `@StateObject`).
+/// Consumed by the SwiftUI stop page and the map panel's stop sheet, and by
+/// `StopPageViewController` (UIKit, via Combine `sink`).
 /// Contains no UIKit or SwiftUI imports.
 @MainActor
 class StopViewModel: ObservableObject {
@@ -64,8 +66,18 @@ class StopViewModel: ObservableObject {
         let stopLocation: CLLocationCoordinate2D?
     }
 
+    /// The server clock the latest arrivals carried, for vehicle position
+    /// estimation's skew correction. Set before `stopArrivals`, so a sink on that
+    /// can read it.
+    @Published private(set) var arrivalsServerClock: ServerClockSample?
+
     /// The arrivals/departures fetched from the server.
     @Published private(set) var stopArrivals: StopArrivals?
+
+    /// What was saved for this stop, shown in place of `stopArrivals` while the
+    /// device can't reach the server and nothing live has loaded yet; `nil`
+    /// otherwise. Only bookmarked stops are saved (see `SavedArrivalsStore`).
+    @Published private(set) var savedArrivals: SavedArrivalsFallback?
 
     /// On-demand services this stop references, for the on-demand card; see `StopOnDemandServicesLoader`.
     @Published private(set) var onDemandServices: [OnDemandService] = []
@@ -87,8 +99,8 @@ class StopViewModel: ObservableObject {
 
     /// User-facing copy for `operationError`. Run through `ErrorClassifier` so a
     /// raw decoding/URL error becomes region-named, actionable text instead of a
-    /// developer-facing Foundation string — the same pass `StopViewController`
-    /// applies at display time. `operationError` stays raw for logging.
+    /// developer-facing Foundation string. `operationError` stays raw for
+    /// logging.
     var operationErrorMessage: String? {
         guard let operationError else { return nil }
         return ErrorClassifier.classify(
@@ -185,9 +197,16 @@ class StopViewModel: ObservableObject {
     /// so a plain `Set` needs no further synchronization).
     private var alarmSetsInFlight: Set<String> = []
 
+    /// The notification permission `setAlarm` checks before asking for a push ID.
+    /// Tests replace it, since the simulator remembers the test host's real answer.
+    var notificationAuthorizationStatus: () async -> UNAuthorizationStatus = {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
     /// Cache for trip-panel approach timelines, invalidated on each refresh.
 
     private var alarmFiredCancellable: AnyCancellable?
+    private var alarmRemovedCancellable: AnyCancellable?
     private var userDefaultsCancellable: AnyCancellable?
     private var formattersTimeZoneCancellable: AnyCancellable?
     private var proximityAlertsCancellable: AnyCancellable?
@@ -225,6 +244,24 @@ class StopViewModel: ObservableObject {
     private var refreshTimer: Timer?
     private var statusTimer: Timer?
 
+    /// Coalesces concurrent `refresh()` callers onto a single in-flight network
+    /// request so pull-to-refresh and auto-refresh cannot issue duplicate requests.
+    private var activeRefreshTask: Task<Void, Never>?
+
+    /// Waiters awaiting `activeRefreshTask` whose tasks have not been cancelled;
+    /// cancelling the last remaining waiter cancels the underlying request.
+    private var activeRefreshWaiterIDs: Set<UUID> = []
+
+    /// Monotonic token bumped on each refresh start and on `deactivate()` so an
+    /// unwinding cancelled or superseded request cannot overwrite newer state.
+    private var refreshGeneration: UInt = 0
+
+    /// Monotonic counter incremented on every successful fetch, paired with
+    /// `lastAnnouncedRefreshCount` so overlapping rider-initiated refreshes
+    /// announce completion at most once.
+    private var successfulRefreshCount: UInt = 0
+    private var lastAnnouncedRefreshCount: UInt = 0
+
     /// Gates one-shot work that should run only on the first successful fetch per VM lifetime:
     /// analytics, recent-stops recording, and the "all routes hidden" filter invariant.
     private var hasPerformedInitialStopSetup = false
@@ -250,8 +287,10 @@ class StopViewModel: ObservableObject {
         self.transferContext = transferContext
         self.minutesAfter = StopViewModel.defaultMinutesAfter
         self.arrivalDepartureFilter = environment.effectiveArrivalDepartureFilter
+        // Resolve `surveyService` lazily: `CoreApplication.refreshServices()`
+        // replaces it on region refresh/change; don't pin a stale instance.
         self.surveyOrchestrator = SurveyOrchestrator(
-            surveyService: environment.surveyService,
+            surveyServiceProvider: { [environment] in environment.surveyService },
             promptCoordinator: environment.promptCoordinator
         )
 
@@ -265,6 +304,15 @@ class StopViewModel: ObservableObject {
             .publisher(for: .alarmFired)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.rebuildAlarmIndex() }
+
+        // Another screen, such as the trip page, removed an alarm. Posted on the
+        // main actor, so the bell goes at once.
+        alarmRemovedCancellable = environment.notificationCenter
+            .publisher(for: .alarmRemoved)
+            .sink { [weak self] notification in
+                guard let url = notification.userInfo?[AlarmRemover.alarmURLKey] as? URL else { return }
+                self?.dropAlarm(url: url)
+            }
 
         // Settings is presented modally from More, so this VM can outlive a
         // filter change. Re-read the persisted value; skip the write path so
@@ -316,6 +364,7 @@ class StopViewModel: ObservableObject {
     isolated deinit {
         refreshTimer?.invalidate()
         statusTimer?.invalidate()
+        activeRefreshTask?.cancel()
         surveyRefreshTask?.cancel()
         transientToastDismissTask?.cancel()
     }
@@ -334,94 +383,203 @@ class StopViewModel: ObservableObject {
     func deactivate() {
         stopAutoRefresh()
         stopStatusTimer()
+        cancelInFlightRefresh()
     }
 
     // MARK: - Data Loading
 
-    /// Fetches fresh arrivals/departures from the server.
+    /// Fetches fresh arrivals/departures from the server, coalescing concurrent
+    /// callers (auto-refresh, pull-to-refresh, `start()`) onto a single
+    /// in-flight request.
     ///
-    /// When the response is empty and the time window has room to grow, `refresh()`
-    /// recurses linearly via `loadMore(minutes:)` after clearing `isLoading`, walking
-    /// the window upward until arrivals appear or the 12 h cap is hit. The recursion
-    /// is intentionally in-scope so the `!isLoading` ordering is expressed in code,
-    /// not in a comment.
+    /// When the response is empty and the time window has room to grow,
+    /// `performRefreshLoop` advances the window iteratively inside the same
+    /// coalesced refresh until arrivals appear or the 12 h cap is hit.
     func refresh() async {
-        guard !isLoading, let apiService = environment.apiService else { return }
-        isLoading = true
+        guard !Task.isCancelled else { return }
 
-        var pendingExtensionMinutes: UInt?
+        let task: Task<Void, Never>
+        if let activeRefreshTask {
+            task = activeRefreshTask
+        } else {
+            guard let apiService = environment.apiService else { return }
 
-        do {
-            let result = try await apiService.getArrivalsAndDeparturesForStop(
-                id: stopID,
-                minutesBefore: minutesBefore,
-                minutesAfter: minutesAfter
-            ).entry
+            refreshGeneration &+= 1
+            let generation = refreshGeneration
+            isLoading = true
 
-            if let loadedStop = result.stop {
-                applySuccessfulFetch(stop: loadedStop, arrivals: result)
-                performInitialStopSetupIfNeeded(for: loadedStop)
+            let newTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                await self.performRefreshLoop(apiService: apiService, generation: generation)
+            }
+            activeRefreshTask = newTask
+            task = newTask
+        }
 
-                if result.arrivalsAndDepartures.isEmpty {
-                    pendingExtensionMinutes = pendingAutoExtensionAmount()
+        let waiterID = UUID()
+        activeRefreshWaiterIDs.insert(waiterID)
+        defer { activeRefreshWaiterIDs.remove(waiterID) }
+
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.activeRefreshWaiterIDs.remove(waiterID)
+                if self.activeRefreshWaiterIDs.isEmpty {
+                    self.activeRefreshTask?.cancel()
                 }
             }
-        } catch let error as APIError where error.indicatesMissingStop {
-            operationError = nil
-            isBrokenBookmark = bookmarkContext != nil
-            stopIsMissing = true
+        }
+    }
 
-            // A stop the server no longer has cannot have departures. Drop whatever an
-            // earlier refresh left behind so the page doesn't keep counting down to a
-            // bus that isn't coming — the same thing `BookmarkDataLoader` does for the
-            // card — and so the freshness label stops claiming a successful update.
-            stopArrivals = nil
-            lastUpdated = nil
-            updateStatus()
-            onDemandLoader.clear()
+    /// Runs a rider-initiated refresh (pull-to-refresh or toolbar Refresh button),
+    /// coalescing with any in-flight refresh. Returns `true` for at most one
+    /// uncancelled caller when the refresh completes with newly fetched data so
+    /// VoiceOver announces the update once.
+    @discardableResult
+    func refreshFromUserAction() async -> Bool {
+        let countBefore = successfulRefreshCount
+        await refresh()
+        guard !Task.isCancelled,
+              successfulRefreshCount != countBefore,
+              lastAnnouncedRefreshCount != successfulRefreshCount
+        else {
+            return false
+        }
+        lastAnnouncedRefreshCount = successfulRefreshCount
+        return true
+    }
 
-            // With a bookmark behind it, a server that has no stop at this ID is the
-            // broken-bookmark path: the page explains itself and offers a way out, and
-            // it isn't a failure the rider watched happen. Without one — a deep link, a
-            // search result, a map pin — there is no bookmark to repair, so the page
-            // says the stop is gone and the miss still counts against the prompt.
-            //
-            // `indicatesMissingStop` covers both shapes the servers use — a literal 404
-            // and HTTP 200 with body `null` — so this agrees with the Bookmarks tab
-            // (#1336). An empty HTTP 200 is not one of them; it falls through to the
-            // general catch as the transient error it is.
-            if bookmarkContext == nil {
-                environment.noteStopLoadFailed()
+    private func cancelInFlightRefresh() {
+        refreshGeneration &+= 1
+        activeRefreshTask?.cancel()
+        activeRefreshTask = nil
+        activeRefreshWaiterIDs.removeAll()
+        isLoading = false
+    }
+
+    #if DEBUG
+    /// `cancelInFlightRefresh()` without the cancel: the in-flight refresh keeps
+    /// running, so a test can show the refresh generation alone keeps its
+    /// response from landing.
+    func supersedeInFlightRefreshForTesting() {
+        refreshGeneration &+= 1
+        activeRefreshTask = nil
+        activeRefreshWaiterIDs.removeAll()
+        isLoading = false
+    }
+    #endif
+
+    private func performRefreshLoop(apiService: RESTAPIService, generation: UInt) async {
+        defer {
+            if generation == refreshGeneration {
+                isLoading = false
+                activeRefreshTask = nil
             }
-        } catch {
-            operationError = error
+        }
 
+        while !Task.isCancelled, generation == refreshGeneration {
+            let pendingExtensionMinutes = await executeSingleFetch(apiService: apiService, generation: generation)
+            guard !Task.isCancelled, generation == refreshGeneration, let additionalMinutes = pendingExtensionMinutes else {
+                return
+            }
+            applyLoadMoreWindow(minutes: additionalMinutes)
+        }
+    }
+
+    private func executeSingleFetch(apiService: RESTAPIService, generation: UInt) async -> UInt? {
+        do {
+            let response = try await apiService.getArrivalsAndDeparturesForStop(
+                id: stopID,
+                minutesBefore: minutesBefore,
+                minutesAfter: minutesAfter,
+                cachePolicy: FeatureFlags.realtimeCachePolicy(userDefaults: environment.userDefaults)
+            )
+            guard !Task.isCancelled, generation == refreshGeneration else { return nil }
+
+            let result = response.entry
+            guard let loadedStop = result.stop else { return nil }
+
+            arrivalsServerClock = response.serverClock
+            applySuccessfulFetch(stop: loadedStop, arrivals: result)
+            performInitialStopSetupIfNeeded(for: loadedStop)
+
+            return result.arrivalsAndDepartures.isEmpty ? pendingAutoExtensionAmount() : nil
+        } catch let error as APIError where error.indicatesMissingStop {
+            guard !Task.isCancelled, generation == refreshGeneration else { return nil }
+            handleMissingStop()
+            return nil
+        } catch {
+            guard !Task.isCancelled, generation == refreshGeneration else { return nil }
             // A cancellation isn't a failure the rider watched happen: SwiftUI cancels
             // the `.task` when the stop sheet goes away, which is the same instant the
             // feedback prompt is armed. Counting it would suppress the prompt for the
             // whole session every time someone dismissed a stop mid-load.
             if !error.isCancellation {
+                operationError = error
                 environment.noteStopLoadFailed()
+                showSavedArrivalsIfOffline(after: error, apiService: apiService)
             }
+            return nil
         }
+    }
 
-        isLoading = false
+    private func handleMissingStop() {
+        operationError = nil
+        isBrokenBookmark = bookmarkContext != nil
+        stopIsMissing = true
 
-        if let additionalMinutes = pendingExtensionMinutes {
-            await loadMore(minutes: additionalMinutes)
+        // A stop the server no longer has cannot have departures. Drop whatever an
+        // earlier refresh left behind so the page doesn't keep counting down to a
+        // bus that isn't coming — the same thing `BookmarkDataLoader` does for the
+        // card — and so the freshness label stops claiming a successful update.
+        stopArrivals = nil
+        savedArrivals = nil
+        lastUpdated = nil
+        updateStatus()
+        onDemandLoader.clear()
+
+        // With a bookmark behind it, a server that has no stop at this ID is the
+        // broken-bookmark path: the page explains itself and offers a way out, and
+        // it isn't a failure the rider watched happen. Without one — a deep link, a
+        // search result, a map pin — there is no bookmark to repair, so the page
+        // says the stop is gone and the miss still counts against the prompt.
+        //
+        // `indicatesMissingStop` covers both shapes the servers use — a literal 404
+        // and HTTP 200 with body `null` — so this agrees with the Bookmarks tab
+        // (#1336). An empty HTTP 200 is not one of them; it falls through to the
+        // general catch as the transient error it is.
+        if bookmarkContext == nil {
+            environment.noteStopLoadFailed()
         }
+    }
+
+    /// Shows what was saved for the stop when `error` means the device
+    /// couldn't reach the server, as the bookmark cards do. Only while nothing
+    /// live has loaded: departures this page already fetched are at least as
+    /// fresh, and stay under the stale-arrivals notice. Nor while the server
+    /// has said the stop is gone: saved departures for a stop that no longer
+    /// exists would come back the moment the phone drops offline.
+    private func showSavedArrivalsIfOffline(after error: Error, apiService: RESTAPIService) {
+        guard !stopIsMissing, stopArrivals == nil, let store = environment.savedArrivals else { return }
+        savedArrivals = BookmarkArrivalsLoader(savedArrivals: store)
+            .savedArrivalsFallback(stopID: stopID, error: error, using: apiService)
+        updateStatus()
     }
 
     private func applySuccessfulFetch(stop: Stop, arrivals: StopArrivals) {
         operationError = nil
         isBrokenBookmark = false
         stopIsMissing = false
+        savedArrivals = nil
         lastUpdated = Date()
+        successfulRefreshCount &+= 1
         updateStatus()
         // Guard the @Published re-emit. The same VM is bound to a single stopID for
         // its lifetime, so `stop` only meaningfully changes when the server returns
-        // new routes/wheelchair info — re-emitting on every refresh would re-run
-        // the VC's title/applyData/configureTabBarButtons sink for no reason.
+        // new routes/wheelchair info — re-emitting on every refresh would rebuild
+        // `StopPageViewController`'s bar items and user activity for no reason.
         if self.stop != stop {
             self.stop = stop
         }
@@ -682,14 +840,22 @@ class StopViewModel: ObservableObject {
     // MARK: - Private Helpers
 
     private func loadMore(minutes: UInt) async {
+        if let activeRefreshTask {
+            await activeRefreshTask.value
+        }
+        let previousMinutesAfter = minutesAfter
+        applyLoadMoreWindow(minutes: minutes)
+        guard minutesAfter > previousMinutesAfter else { return }
+        await refresh()
+    }
+
+    private func applyLoadMoreWindow(minutes: UInt) {
         let cappedMinutes = min(minutesAfter + minutes, 720)
         minutesAfter = cappedMinutes
 
         if cappedMinutes >= 720 {
             isLoadMoreExhausted = true
         }
-
-        await refresh()
     }
 
     /// Returns the next time-window increment for empty-result auto-extension,
@@ -757,10 +923,17 @@ class StopViewModel: ObservableObject {
         guard refreshTimer == nil else { return }
         refreshTimer = Timer.scheduledTimer(withTimeInterval: StopViewModel.timerInterval, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, self.shouldRefresh else { return }
-                await self.refresh()
+                guard let self, self.refreshTimer != nil else { return }
+                await self.handleAutoRefreshTimerTick()
             }
         }
+    }
+
+    /// Runs one auto-refresh poller tick. Exposed internally so tests can
+    /// trigger timer ticks deterministically without waiting `timerInterval`.
+    func handleAutoRefreshTimerTick() async {
+        guard shouldRefresh else { return }
+        await refresh()
     }
 
     private func stopAutoRefresh() {
@@ -792,11 +965,21 @@ class StopViewModel: ObservableObject {
     }
 
     private func updateStatus() {
+        if let savedArrivals {
+            // "Offline, scheduled times" once the saved departures have all
+            // left and only the timetable has any to show.
+            statusText = environment.formatters.savedArrivalsText(
+                savedAt: savedArrivals.savedAt,
+                isShowingTimetable: savedArrivals.arrivals.allSatisfy { $0.temporalState == .past }
+                    && savedArrivals.scheduledDepartures.contains { $0.minutes >= 0 }
+            )
+            return
+        }
         guard let lastUpdated else {
             statusText = ""
             return
         }
-        statusText = String(format: Strings.updatedAtFormat, environment.formatters.timeAgoInWords(date: lastUpdated))
+        statusText = environment.formatters.updatedText(since: lastUpdated)
     }
 
     // MARK: - Stop Page: Walk Time
@@ -874,55 +1057,69 @@ class StopViewModel: ObservableObject {
         // alarms: pushID() can't yield a deliverable id. Surface Settings
         // guidance instead. (.notDetermined falls through so pushID() triggers
         // the first-time system prompt.)
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        if settings.authorizationStatus == .denied {
+        if await notificationAuthorizationStatus() == .denied {
             alarmPermissionDenied = true
             return
         }
 
         do {
-            let userPushID = await pushService.pushID()
+            let userPushID = try await pushService.pushID()
             let alarm = try await obacoService.postAlarm(minutesBefore: minutes, arrivalDeparture: arrivalDeparture, userPushID: userPushID)
             alarm.deepLink = ArrivalDepartureDeepLink(arrivalDeparture: arrivalDeparture, regionID: region.regionIdentifier)
             alarm.set(tripDate: arrivalDeparture.arrivalDepartureDate, alarmOffset: minutes)
             recordAlarmCreated(alarm)
             alarmsByDepartureID[arrivalDeparture.id] = alarm
             alarmError = nil
+        } catch PushErrors.authorizationDenied {
+            // The rider answered "Don't Allow" to the first-time prompt that
+            // `pushID()` raised. Same dead end as the `.denied` pre-check above,
+            // so surface Settings guidance instead of a generic alarm error.
+            alarmPermissionDenied = true
         } catch {
             Logger.error("Alarm create failed for \(arrivalDeparture.id): \(error)")
             alarmError = error
         }
     }
 
-    func cancelAlarm(for arrivalDeparture: ArrivalDeparture) async {
-        guard let alarm = alarm(for: arrivalDeparture) else { return }
+    /// - Returns: Whether the alarm is gone, so the caller can tell the rider.
+    @discardableResult
+    func cancelAlarm(for arrivalDeparture: ArrivalDeparture) async -> Bool {
+        guard let alarm = alarm(for: arrivalDeparture) else { return false }
         // Optimistic removal; restore on failure.
         alarmsByDepartureID[arrivalDeparture.id] = nil
         do {
-            guard let obacoService = environment.obacoService else {
-                // The alarm lives on the server and will still fire. Deleting only
-                // the local copy would leave the rider with a notification they can
-                // no longer see or cancel, so fail loudly instead.
-                throw AlarmCancellationError.serviceUnavailable
-            }
-            try await obacoService.deleteAlarm(url: alarm.url)
-            environment.deleteAlarm(alarm)
+            // Without an Obaco service this throws rather than delete only the
+            // local copy: the server alarm would still fire, and the rider could
+            // no longer see or cancel it. One that already fired counts as deleted,
+            // with no error banner.
+            try await alarmRemover.remove(alarm)
             // A refresh that landed mid-await could have re-inserted this entry
             // (rebuildAlarmIndex ran while the persisted alarm was still present);
             // re-assert the removal now that the alarm is actually deleted.
             alarmsByDepartureID[arrivalDeparture.id] = nil
             alarmError = nil
-        } catch APIError.requestNotFound {
-            // The alarm already fired and was deleted server-side. The optimistic
-            // removal already cleared the UI — just clean up the local store and
-            // stay silent (no error banner).
-            environment.deleteAlarm(alarm)
-            alarmError = nil
+            return true
         } catch {
             Logger.error("Alarm cancel failed for \(arrivalDeparture.id): \(error)")
             alarmsByDepartureID[arrivalDeparture.id] = alarm
             alarmError = error
+            return false
         }
+    }
+
+    private var alarmRemover: AlarmRemover {
+        AlarmRemover(
+            obacoService: environment.obacoService,
+            deleteLocalCopy: { [environment] in environment.deleteAlarm($0) },
+            notificationCenter: environment.notificationCenter
+        )
+    }
+
+    /// Drops the bell for an alarm another screen removed.
+    private func dropAlarm(url: URL) {
+        let remaining = alarmsByDepartureID.filter { $0.value.url != url }
+        guard remaining.count != alarmsByDepartureID.count else { return }
+        alarmsByDepartureID = remaining
     }
 
     /// Why an alarm couldn't be cancelled. Surfaced through `alarmError`, which the
@@ -1067,33 +1264,10 @@ class StopViewModel: ObservableObject {
 
         var index: [String: Alarm] = [:]
         for departure in departures {
-            let candidate = ArrivalDepartureDeepLink(arrivalDeparture: departure, regionID: region.regionIdentifier)
-            if let match = alarmsByVisit[AlarmVisitIdentity(candidate)] {
+            if let match = alarmsByVisit[AlarmVisitIdentity(departure, regionID: region.regionIdentifier)] {
                 index[departure.id] = match
             }
         }
         alarmsByDepartureID = index
-    }
-
-    /// The trip visit an alarm was armed on. Deliberately narrower than
-    /// `ArrivalDepartureDeepLink`'s own equality, which also compares `vehicleID`
-    /// and `title`: both change the moment a scheduled trip goes real-time and the
-    /// feed assigns it a coach, which would drop a live alarm out of the index —
-    /// flipping the row back to "Set an alarm" and letting the rider arm a second,
-    /// uncancellable alarm on the same departure.
-    private struct AlarmVisitIdentity: Hashable {
-        let regionID: Int
-        let stopID: StopID
-        let tripID: TripIdentifier
-        let serviceDate: Date
-        let stopSequence: Int
-
-        init(_ deepLink: ArrivalDepartureDeepLink) {
-            self.regionID = deepLink.regionID
-            self.stopID = deepLink.stopID
-            self.tripID = deepLink.tripID
-            self.serviceDate = deepLink.serviceDate
-            self.stopSequence = deepLink.stopSequence
-        }
     }
 }

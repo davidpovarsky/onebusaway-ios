@@ -40,8 +40,7 @@ struct MarqueeLabelTests {
     /// Shows `label` in a window. The label needs a rendered window to get a
     /// presentation layer, which `awayFromHome` and `animationPosition` read.
     private func show(_ label: MarqueeLabel) throws -> UIWindow {
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
+        let window = UIWindow(windowScene: try testWindowScene())
         window.frame = CGRect(x: 0, y: 0, width: 320, height: 100)
         window.addSubview(label)
         window.isHidden = false
@@ -82,8 +81,7 @@ struct MarqueeLabelTests {
     /// Upstream measured the text with `UIFont(name:size:)` at 0 pt when
     /// `minimumScaleFactor` was 0 (UILabel's default, meaning "don't shrink"). That
     /// returns 0 pt Helvetica, which measures negative, so a label with
-    /// `adjustsFontSizeToFitWidth` never scrolled. `StackedMarqueeTitleView`
-    /// configures its labels exactly this way.
+    /// `adjustsFontSizeToFitWidth` never scrolled.
     @Test(.reduceMotionOff) func `Auto-shrinking label with a zero scale factor scrolls`() {
         let label = makeLabel()
         label.adjustsFontSizeToFitWidth = true

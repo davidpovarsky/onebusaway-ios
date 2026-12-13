@@ -225,7 +225,11 @@ struct RegionCustomForm: View {
         if let editingRegion {
             regionName = editingRegion.name
             baseURLString = displayString(for: editingRegion.OBABaseURL)
-            serviceArea = editingRegion.serviceRect
+            if let validRect = LaunchMapCamera.validServiceRect(for: editingRegion) {
+                serviceArea = validRect
+            } else if let location = regionProvider.currentLocation {
+                serviceArea = MKMapRect(MKCoordinateRegion(center: location.coordinate, latitudinalMeters: 2000, longitudinalMeters: 2000))
+            }
             if let sidecarBaseURL = editingRegion.sidecarBaseURL {
                 sidecarURLString = displayString(for: sidecarBaseURL)
             }
@@ -283,23 +287,53 @@ struct RegionCustomForm: View {
             disableForm = false
         }
 
+        do {
+            try await Self.save(
+                name: regionName,
+                baseURL: baseURL,
+                serviceArea: serviceArea,
+                sidecarURL: normalizedSidecarURL,
+                umamiURL: normalizedUmamiURL,
+                umamiID: umamiIDString,
+                editing: editingRegion,
+                to: regionProvider
+            )
+            self.dismiss()
+        } catch {
+            self.error = error
+        }
+    }
+
+    /// Checks that `baseURL` is a working OneBusAway server, builds the region
+    /// from the form's values, and adds it to `regionProvider`. Throws
+    /// `RegionCustomFormError.serverValidationFailed` when the server check
+    /// fails, without adding anything.
+    static func save(
+        name: String,
+        baseURL: URL,
+        serviceArea: MKMapRect,
+        sidecarURL: URL?,
+        umamiURL: URL?,
+        umamiID: String,
+        editing editingRegion: Region?,
+        to regionProvider: any RegionProvider
+    ) async throws {
         // Confirm that the Base URL points at a working OneBusAway server before
         // saving, and use its agency list to name the region if the user didn't.
         let agencies: [AgencyWithCoverage]
         do {
             agencies = try await regionProvider.fetchAgenciesWithCoverage(baseURL: baseURL)
         } catch {
-            self.error = RegionCustomFormError.serverValidationFailed(baseURL: baseURL, underlyingError: error)
-            return
+            throw RegionCustomFormError.serverValidationFailed(baseURL: baseURL, underlyingError: error)
         }
 
-        var name = regionName.strip()
+        var name = name.strip()
         if name.isEmpty {
             name = agencies.first?.agency?.name ?? Self.defaultRegionName
         }
 
-        // openTripPlannerURL isn't editable in this form, so editing must carry
-        // the existing value forward rather than silently dropping it.
+        // The trip planner settings aren't editable in this form, so editing must
+        // carry the existing values forward rather than silently dropping them.
         let region = Region(
             name: name,
             OBABaseURL: baseURL,
@@ -307,16 +341,13 @@ struct RegionCustomForm: View {
             contactEmail: editingRegion?.contactEmail ?? Self.placeholderContactEmail,
             regionIdentifier: editingRegion?.regionIdentifier,
             openTripPlannerURL: editingRegion?.openTripPlannerURL,
-            sidecarBaseURL: normalizedSidecarURL,
-            umamiAnalytics: UmamiAnalyticsConfig(url: normalizedUmamiURL, id: umamiIDString)
+            openTripPlannerGraphQLURL: editingRegion?.openTripPlannerGraphQLURL,
+            supportsOTPGraphQLBikeshare: editingRegion?.supportsOTPGraphQLBikeshare ?? false,
+            sidecarBaseURL: sidecarURL,
+            umamiAnalytics: UmamiAnalyticsConfig(url: umamiURL, id: umamiID)
         )
 
-        do {
-            try await regionProvider.add(customRegion: region)
-            self.dismiss()
-        } catch {
-            self.error = error
-        }
+        try await regionProvider.add(customRegion: region)
     }
 }
 

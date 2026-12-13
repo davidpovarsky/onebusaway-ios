@@ -10,7 +10,6 @@
 import SwiftUI
 import MessageUI
 import OBAKitCore
-import SafariServices
 
 /// Provides access to OneBusAway Settings (Region configuration, etc.)
 @objc(OBAMoreViewController)
@@ -30,20 +29,36 @@ public class MoreViewController: UIViewController,
     // MARK: - UI elements
     var listView = OBAListView()
 
+    /// Leaves the screen's backgrounds clear on iOS 26 and later, so the
+    /// hosting sheet's own background shows through: its Liquid Glass in light
+    /// mode, its opaque fill in dark (`ColorScheme.showsSheetGlass`); see
+    /// `MoreSheetHost`. The cells keep their own fills, which read against
+    /// either. Set before the view loads; earlier systems ignore it.
+    var clearsBackgrounds = false
+
     // MARK: - Init
     public init(application: Application) {
         self.application = application
         super.init(nibName: nil, bundle: nil)
 
-        title = OBALoc("more_controller.title", value: "More", comment: "Title of the More tab / accessibility label for the map-panel more button.")
+        title = Strings.moreTabTitle
         tabBarItem.image = Icons.moreTabIcon
         tabBarItem.selectedImage = Icons.moreSelectedTabIcon
+        tabBarItem.accessibilityIdentifier = "tab_more"
 
         let contactUs = OBALoc("more_controller.contact_us", value: "Contact Us", comment: "A button to contact transit agency/developers.")
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: contactUs, style: .plain, target: self, action: #selector(showContactUsDialog(_:)))
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: Strings.settings, style: .plain, target: self, action: #selector(showSettings))
 
         application.regionsService.addDelegate(self)
+        application.notificationCenter.addObserver(self, selector: #selector(donationsEligibilityDidChange), name: .donationsEligibilityDidChange, object: nil)
+    }
+
+    /// The storefront answer can arrive after this screen is built (first launch)
+    /// or change while it is up; show or hide the donate section to match.
+    @objc private func donationsEligibilityDidChange() {
+        guard isViewLoaded else { return }
+        listView.applyData()
     }
 
     required init?(coder: NSCoder) {
@@ -58,7 +73,12 @@ public class MoreViewController: UIViewController,
         view.addSubview(listView)
         listView.pinToSuperview(.edges)
 
-        view.backgroundColor = ThemeColors.shared.systemBackground
+        if #available(iOS 26.0, *), clearsBackgrounds {
+            view.backgroundColor = .clear
+            listView.backgroundColor = .clear
+        } else {
+            view.backgroundColor = ThemeColors.shared.systemBackground
+        }
 
         self.listView.register(listViewItem: MoreHeaderItem.self)
         self.listView.applyData(animated: false)
@@ -120,13 +140,16 @@ public class MoreViewController: UIViewController,
                 onSelectAction: { [weak self] _ in
                     guard
                         let self,
+                        self.application.donationsManager.donationsEnabled,
                         let donationManagementPortal = self.application.applicationBundle.donationManagementPortal
                     else {
                         return
                     }
 
-                    let safari = SFSafariViewController(url: donationManagementPortal)
-                    self.application.viewRouter.present(safari, from: self)
+                    // The default browser, never an in-app Safari sheet: App Review treats a
+                    // payment page shown inside the app as an in-app purchase mechanism
+                    // (guideline 3.1.1). Only links out to the browser are allowed.
+                    self.application.open(donationManagementPortal, options: [:], completionHandler: nil)
                 }
             )
         ])
@@ -241,8 +264,7 @@ public class MoreViewController: UIViewController,
                 comment: "A link to the app's Privacy Policy"),
             onSelectAction: { [weak self] _ in
                 guard let self, let url = Bundle.main.privacyPolicyURL else { return }
-                let safari = SFSafariViewController(url: url)
-                self.application.viewRouter.present(safari, from: self)
+                self.application.viewRouter.openURL(url, from: self)
             }).typeErased)
 
         contents.append(OBAListRowView.DefaultViewModel(
@@ -376,9 +398,7 @@ public class MoreViewController: UIViewController,
     // MARK: - Actions
 
     @objc func showSettings() {
-        let settingsController = SettingsViewController(application: application)
-        let navigation = application.viewRouter.buildNavigation(controller: settingsController)
-        application.viewRouter.present(navigation, from: self)
+        application.viewRouter.presentSettings(from: self)
     }
 
     // MARK: - Contact Us Button
@@ -427,7 +447,7 @@ public class MoreViewController: UIViewController,
         application.viewRouter.present(
             sheet,
             from: self,
-            isPopover: traitCollection.userInterfaceIdiom == .pad,
+            isPopover: traitCollection.horizontalSizeClass == .regular,
             popoverBarButtonItem: sender
         )
     }

@@ -46,6 +46,12 @@
 /* Toggle label that starts a Live Activity widget on the Lock Screen when an alarm is set. */
 "alarm_time_picker.track_on_lock_screen" = "I-track sa Lock Screen";
 
+/* VoiceOver announcement after the rider removes a departure alarm. */
+"alarms.a11y_removed" = "Naalis ang paalala";
+
+/* Shown on transit alert sheet when the requested alert cannot be found */
+"app_sheet.transit_alert_not_found" = "Hindi nahanap ang alerto";
+
 /* Placeholder shown when a sheet route is pushed but its screen has not been built yet. */
 "app_sheet.unimplemented_route.placeholder" = "Paparating na ang screen na ito.";
 
@@ -61,11 +67,35 @@
 /* Filter option to show only departures with scheduled data and no real-time information */
 "arrival_departure_filter.scheduled_only" = "Nakaiskedyul Lang";
 
+/* Shown on a trip bookmark card with the estimated arrival time at the bookmark's destination stop, based on real-time data. 1st placeholder is the destination stop's name, 2nd is the time, e.g. 'Arrives 5:41 PM · Pine St'. */
+"bookmark_card.destination.arrives_fmt" = "Darating %2$@ · %1$@";
+
+/* Shown on a trip bookmark card with the scheduled arrival time at the bookmark's destination stop, when no real-time data is available. 1st placeholder is the destination stop's name, 2nd is the time. */
+"bookmark_card.destination.arrives_scheduled_fmt" = "Darating %2$@ (nakaiskedyul) · %1$@";
+
+/* VoiceOver sentence for a trip bookmark's scheduled arrival time at its destination stop, when no real-time data is available. 1st placeholder is the destination stop's name, 2nd is the time. */
+"bookmark_card.destination.arrives_scheduled_spoken_fmt" = "Darating sa %1$@ nang %2$@ (nakaiskedyul)";
+
+/* VoiceOver sentence for a trip bookmark's estimated arrival time at its destination stop, based on real-time data. 1st placeholder is the destination stop's name, 2nd is the time, e.g. 'Arrives Pine St at 5:41 PM'. */
+"bookmark_card.destination.arrives_spoken_fmt" = "Darating sa %1$@ nang %2$@";
+
+/* Shown on a trip bookmark card while the arrival time at the bookmark's destination stop is loading. The placeholder is the destination stop's name. */
+"bookmark_card.destination.loading_fmt" = "Nilo-load ang pagdating sa %@…";
+
+/* Shown on a trip bookmark card when none of the upcoming trips on the route stop at the bookmark's destination stop. The placeholder is the destination stop's name. */
+"bookmark_card.destination.not_served_fmt" = "Hindi humihinto sa %@ ang mga paparating na biyahe";
+
+/* Shown on a bookmark card when the device is offline and the departures shown are the last ones the app saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"bookmark_card.offline_saved_fmt" = "Offline, na-save nang %@";
+
+/* Shown on a bookmark card when the device is offline, the departures the app saved have all left, and the times shown come from the stop's saved timetable instead. */
+"bookmark_card.offline_timetable" = "Offline, nakatakdang oras";
+
 /* Context menu action that pins a bookmark to the top of the home sheet's bookmarks section. */
 "bookmarks_controller.context_menu.pin" = "I-pin";
 
-/* Action to start a Live Activity for a specific bookmark */
-"bookmarks_controller.context_menu.track_live_activity" = "I-track";
+/* Action to start a Live Activity, which follows the next arrival for a specific bookmark on the Lock Screen */
+"bookmarks_controller.context_menu.track_live_activity" = "I-track sa Lock Screen";
 
 /* Context menu action that removes a bookmark's pin, returning it to the normal ordering. */
 "bookmarks_controller.context_menu.unpin" = "I-unpin";
@@ -94,6 +124,9 @@
 /* Title of the Bookmarks tab */
 "bookmarks_controller.title" = "Mga Bookmark";
 
+/* Header of the Bookmarks list section holding bookmarks that aren't in a group, shown below the user's bookmark groups. */
+"bookmarks_controller.other_bookmarks_section.title" = "Iba pa";
+
 /* The title for the bookmarks controller section that shows bookmarks that aren't in a group. */
 "bookmarks_controller.ungrouped_bookmarks_section.title" = "Mga Bookmark";
 
@@ -120,33 +153,6 @@
 
 /* Title of the Credits controller */
 "credits_controller.title" = "Mga Credit";
-
-/* Loading message while searching for the user's vehicle. */
-"current_trip_controller.detecting" = "Hinahanap ang iyong sasakyan…";
-
-/* Distance from user to vehicle. e.g. '0.2 mi away' */
-"current_trip_controller.distance_fmt" = "%@ ang layo";
-
-/* Error when the API service is unavailable. */
-"current_trip_controller.error_no_service" = "Hindi makakonekta sa serbisyo ng transit.";
-
-/* Error message when the user's location is not available. */
-"current_trip_controller.location_unavailable" = "Hindi available ang lokasyon. Paki-enable ang mga serbisyo ng lokasyon.";
-
-/* Section header when multiple vehicles are found on the selected route. */
-"current_trip_controller.multiple_vehicles" = "Maraming sasakyan ang natagpuan";
-
-/* Title for the current trip screen. */
-"current_trip_controller.my_trip" = "Aking Biyahe";
-
-/* Message when the route has no real-time tracking data. */
-"current_trip_controller.no_realtime" = "Walang real-time na pagsubaybay para sa rutang ito";
-
-/* Message when no active vehicle is found near the user on the selected route. */
-"current_trip_controller.no_results" = "Walang aktibong sasakyan na natagpuan sa rutang ito malapit sa iyo";
-
-/* Button to retry finding the user's vehicle. */
-"current_trip_controller.retry" = "Subukang Muli";
 
 /* An explanation of what the Base URL field of a custom region requires. */
 "custom_region_builder_controller.base_url_section.explanation" = "Ang root address ng API server ng rehiyon, nang walang \"/api/where\" na bahagi — awtomatiko itong idadagdag. Ipinapalagay na \"https://\".";
@@ -265,6 +271,21 @@
 /* Title of the donation widget that appears on the stop view controller. %@ is the app name. */
 "donation_cell.title" = "🚨 Kailangan ng %@ app ang tulong mo";
 
+/* Button at the bottom of the donation explanation screen that opens the donation page on the project's website. */
+"donation_learn_more.donate_button" = "Mag-donate sa aming Website";
+
+/* Full explanation on the donation explanation screen. %1$@ is the app name and appears four times. $27.50 is an amount in US dollars; keep it in dollars. 501(c)(3) is a US tax status; keep it unchanged. */
+"donation_learn_more.explanation_fmt" = "Marami kaming plano para pagandahin ang %1$@, pero hindi namin ito magagawa nang wala ang tulong mo. Ang app na ito ay kasalukuyang ginagawa nang 100%% boluntaryo, at kailangan namin ang tulong mo para pondohan ang susunod na development.\n\nBilang pangunahing proyekto ng Open Transit Software Foundation, isang 501(c)(3) na non-profit, umaasa kami sa kabutihang-loob ng mga user na tulad mo para patuloy na tumakbo at mapabuti ang software na ito.\n\nBawat taon, maliit na bahagi lang ng aming mga user ang nagdo-donate, pero bawat ambag, malaki man o maliit, ay tumutulong para manatiling libre, updated, at accessible sa lahat ang %1$@. Ang isang maliit na donasyon, kahit ang halaga lang ng isang linggong pamasahe, $27.50, ay malaking tulong na.\n\nTinitiyak ng iyong tax-deductible na ambag na mananatiling libre at accessible para sa lahat ang %1$@. Sama-sama nating hubugin ang kinabukasan ng transit!\n\nSalamat,\nAng %1$@ Team";
+
+/* Heading above the explanation on the donation explanation screen. */
+"donation_learn_more.header" = "Ito ang dahilan kung bakit kailangan namin ang tulong mo";
+
+/* Credit for the header photo on the donation explanation screen. Keep the photographer's name, the license name and the URL unchanged. */
+"donation_learn_more.photo_credit" = "Larawan ni Timothy Neesam / Lisensya CC-BY-ND 2.0 (https://flickr.com/photos/neesam)";
+
+/* Button on the donation explanation screen that expands the truncated explanation to its full length. */
+"donation_learn_more.read_more" = "Magbasa Pa...";
+
 /* Button on the donation-dismiss alert that permanently stops donation requests. */
 "donations.donations_dismiss_alert.button_dismiss" = "Ayoko Munang Tumulong Ngayon";
 
@@ -279,6 +300,21 @@
 
 /* Title of the button that lets the user add a new Bookmark Group. */
 "edit_bookmark_controller.add_group_button_title" = "Magdagdag ng Grupo ng Bookmark";
+
+/* Default name for a trip bookmark with a destination stop. 1st placeholder is the boarding stop's name, 2nd is the destination stop's name, 3rd is the route's short name, e.g. 'Pine St → Main St (10)'. */
+"edit_bookmark_controller.destination_default_name_fmt" = "%1$@ → %2$@ (%3$@)";
+
+/* Value of the Destination Stop row on the Add Bookmark screen when no destination stop has been chosen. */
+"edit_bookmark_controller.destination_row.none" = "Wala";
+
+/* Title of the row on the Add Bookmark screen that opens the list of stops to choose the trip's destination from. */
+"edit_bookmark_controller.destination_row.title" = "Hintuan ng Destinasyon";
+
+/* Footer under the destination stop row on the Add Bookmark screen. */
+"edit_bookmark_controller.destination_section.footer" = "Opsyonal. Piliin kung saan ka bababa para makita rin kung kailan darating doon ang biyaheng ito.";
+
+/* Header above the destination stop on the Add/Edit Bookmark screen. */
+"edit_bookmark_controller.destination_section.header_title" = "Destinasyon";
 
 /* Indicates that the user wants to create a duplicate bookmark. */
 "edit_bookmark_controller.duplicate_alert.affirmative_button" = "Gumawa ng Duplicate";
@@ -295,6 +331,8 @@
 /* Title of the Bookmark Name header. */
 "edit_bookmark_controller.name_section.header_title" = "Pangalan ng Bookmark";
 
+/* Button on the Add Bookmark screen that clears the chosen destination stop. */
+"edit_bookmark_controller.remove_destination_button" = "Alisin ang Destinasyon";
 
 /* Header above the read-only Stop ID on the Edit Bookmark screen. */
 "edit_bookmark_controller.stop_id_section.header_title" = "Stop ID";
@@ -308,7 +346,6 @@
 /* VoiceOver hint for the read-only Stop ID row on the Edit Bookmark screen. Activating the row copies the stop ID. */
 "edit_bookmark_controller.stop_id_row.accessibility_hint" = "Kinokopya ang Stop ID.";
 
-
 /* Don't add this bookmark to a group. */
 "edit_bookmark_controller.no_group_row" = "(Walang Grupo)";
 
@@ -317,6 +354,12 @@
 
 /* Title of an alert shown when a bookmark cannot be saved because the current region is unavailable. */
 "edit_bookmark_controller.region_error.title" = "Hindi Ma-save";
+
+/* Body of an alert shown when a bookmark cannot be saved because the arrival's stop reference did not resolve. */
+"edit_bookmark_controller.stop_error.body" = "Hindi available ang hintuan para sa biyaheng ito. Pakisubukang muli.";
+
+/* Title of an alert shown when a bookmark cannot be saved because the arrival's stop is unavailable. */
+"edit_bookmark_controller.stop_error.title" = "Hindi Ma-save";
 
 /* Title next to the switch that toggles whether a bookmark will appear in the today view. */
 "edit_bookmark_controller.show_in_today_view_switch_title" = "Ipakita sa Today View widget";
@@ -381,8 +424,35 @@
 /* Title for the home sheet's empty state, shown when there are no nearby stops, no recent stops, and no bookmarks. */
 "home_sheet.empty_set.title" = "Wala Pa Rito";
 
+/* Title of a shortcut on the map panel's home sheet that opens the trip planner. Short: it sits under a small round icon. */
+"home_sheet.explore.plan_trip" = "Magplano ng Biyahe";
+
+/* Title of a shortcut on the map panel's home sheet that shows or hides rental bikes and scooters on the map. Short: it sits under a small round icon. */
+"home_sheet.explore.rentals" = "Mga Bisikleta at Scooter";
+
+/* Header of a section on the map panel's home sheet that holds shortcuts to other features: the trip planner, bikes and scooters on the map, and alarms. */
+"home_sheet.explore.title" = "Tuklasin";
+
 /* VoiceOver hint for a home sheet section header, which opens that section's full list. */
 "home_sheet.section_header.a11y_hint" = "Ipinapakita ang lahat ng item sa seksyong ito.";
+
+/* Subtitle of the Customize Map row on the map panel's home sheet. */
+"home_sheet.settings.customize_map.subtitle" = "Baguhin ang mga opsyon sa pagpapakita ng mapa";
+
+/* Title of a row on the map panel's home sheet that opens the map display options: basemap, routes and layers. */
+"home_sheet.settings.customize_map.title" = "I-customize ang Mapa";
+
+/* Subtitle of the More row on the map panel's home sheet, listing some of what the More screen holds. */
+"home_sheet.settings.more.subtitle" = "Mag-donate, Magpalit ng Rehiyon, Magbigay ng Feedback, at higit pa";
+
+/* Subtitle of the More row on the map panel's home sheet, in an app without donations, listing some of what the More screen holds. */
+"home_sheet.settings.more.subtitle_no_donations" = "Magpalit ng Rehiyon, Magbigay ng Feedback, at higit pa";
+
+/* Subtitle of the Settings row on the map panel's home sheet. */
+"home_sheet.settings.settings.subtitle" = "Baguhin ang mga setting ng app";
+
+/* Header of the last section on the map panel's home sheet, which holds rows for map display options, app settings, and the More screen. */
+"home_sheet.settings.title" = "Mga Setting at Higit Pa";
 
 /* Alert message for Live Activity error. \"Settings\" is the iOS Settings app. */
 "live_activity.error.message" = "Pakisuri ang iyong mga setting ng Live Activities sa Mga Setting.";
@@ -399,22 +469,11 @@
 /* Description of why we need location services */
 "location_permission_bulletin.description_text" = "Pakipayagan ang app na ma-access ang iyong lokasyon para mas madaling mahanap ang mga hintuan ng transit.";
 
-
 /* Title of the alert that appears to request your location. */
 "location_permission_bulletin.title" = "Maligayang Pagdating!";
 
-
 /* No comment provided by engineer. */
 "locationservices_alert_gotosettings.button" = "I-on sa Mga Setting";
-
-/* Body of the alert prompting the user to grant precise location. */
-"locationservices_alert_imprecise.message" = "Makikita mo kung nasaan ka sa mapa at ang mga kalapit na hintuan, para mas madali kang makarating sa pupuntahan mo.";
-
-/* Title of the alert prompting the user to upgrade from approximate to precise location. %@ is the app name. */
-"locationservices_alert_imprecise.title" = "Pinakamahusay gumagana ang %@ app gamit ang iyong tumpak na lokasyon";
-
-/* No comment provided by engineer. */
-"locationservices_alert_keep_precise_location_off.button" = "Panatilihing Naka-off ang Tumpak na Lokasyon";
 
 /* No comment provided by engineer. */
 "locationservices_alert_keepoff.button" = "Panatilihing Naka-off ang Lokasyon";
@@ -424,9 +483,6 @@
 
 /* Title of the alert prompting the user to turn on location services. %@ is the app name. */
 "locationservices_alert_off.title" = "Pinakamahusay gumagana ang %@ app gamit ang iyong lokasyon.";
-
-/* No comment provided by engineer. */
-"locationservices_alert_request_precise_location_once.button" = "Payagan Nang Isang Beses";
 
 /* Message shown when there are no logs to display */
 "log_viewer_controller.no_logs" = "Walang available na log.";
@@ -458,11 +514,11 @@
 /* Placeholder text for Bookmark Group. */
 "manage_groups_controller.text_field_placeholder" = "Pangalan ng grupo";
 
-/* Manage Groups controller title */
-"manage_groups_controller.title" = "I-edit ang Mga Bookmark";
-
 /* Map controller for centering the map on the user's current location. */
 "map_controller.center_user_location" = "I-center ang mapa sa kasalukuyang lokasyon";
+
+/* Subtitle of a pin the user dropped on the map when looking up its address failed. */
+"map_controller.dropped_pin_no_details" = "Hindi makuha ang mga detalye ng lokasyon";
 
 /* Name given to a pin the user dropped on the map by long-pressing it, when the location has no better name. Also read by VoiceOver. */
 "map_controller.dropped_pin_title" = "Inilagay na Pin";
@@ -479,9 +535,6 @@
 /* Voiceover text for the button that opens the Map settings sheet, which covers the base map, points of interest, transit layers and other travel modes. */
 "map_controller.map_settings.accessibility_label" = "Mga setting ng mapa";
 
-/* Voiceover text indicating that this button toggles the base map type. */
-"map_controller.map_type.accessibility_label" = "Uri ng mapa";
-
 /* Voiceover value combining the base map type with the number of enabled map layers. %1$@ is the base map type, %2$d is the layer count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
 "map_controller.map_type.accessibility_value_with_layers_fmt" = "%1$@, %2$d na layer ang naka-on";
 
@@ -494,9 +547,6 @@
 /* Voiceover text indicating the current map type as the standard base map. */
 "map_controller.map_type.standard.accessibility_value" = "standard";
 
-/* Accessibility label for the My Trip button on the map toolbar. */
-"map_controller.my_trip_button" = "Aking Biyahe";
-
 /* A generic message shown when the user's search query produces no search results. */
 "map_controller.no_search_results_found" = "Walang nahanap na resulta ng paghahanap.";
 
@@ -508,6 +558,9 @@
 
 /* VoiceOver hint for a map pin that groups several nearby stops. Activating it opens a list of those stops to choose from. */
 "map_controller.stop_cluster.accessibility_hint" = "Inililista ang mga hintuan dito.";
+
+/* VoiceOver hint for a map stop pin. Activating it opens the stop's departures. */
+"map_controller.stop_annotation.accessibility_hint" = "Ipinapakita ang mga pag-alis para sa hintuang ito.";
 
 /* This message appears when a searched-for vehicle doesn't have an assigned trip. */
 "map_controller.vehicle_not_on_trip_error" = "Mukhang wala sa biyahe ngayon ang sasakyang pinili mo, kaya hindi namin alam kung paano ito ipapakita sa iyo.";
@@ -561,6 +614,9 @@
 /* Accessibility label for website button */
 "map_item_controller.website_accessibility" = "Buksan ang website";
 
+/* VoiceOver hint on a vehicle marker drawn for an open stop on the map panel. Tapping it opens the vehicle's trip. */
+"map_panel.stop_vehicle.hint" = "Ipinapakita ang biyaheng ito.";
+
 /* Displayed in the map status view at the top of the map when the user has declined to give the app access to their location */
 "map_status_view.location_services_unavailable" = "Hindi available ang mga serbisyo ng lokasyon";
 
@@ -574,9 +630,6 @@
 
 /* Title of the alert shown when location services are disabled for the app. */
 "map_status_alert.location_services_off.title" = "Naka-off ang Location Services";
-
-/* Title of the alert shown when the user has restricted the app to reduced-accuracy location. */
-"map_status_alert.precise_location_off.title" = "Naka-off ang Precise Location";
 
 /* Header for a section that shows the user information about this app. */
 "more_controller.about_app" = "Tungkol sa App na Ito";
@@ -669,6 +722,9 @@
 /* Title for the empty set indicator on the Nearby controller */
 "nearby_controller.empty_set.title" = "Walang Kalapit na Hintuan";
 
+/* How far a nearby stop is from the rider, read by VoiceOver after the stop's name. e.g. '500 feet away' */
+"nearby_stops.accessibility_distance_fmt" = "%@ ang layo";
+
 /* Body for the empty set indicator on the Nearby Stops controller. */
 "nearby_stops_controller.empty_set.body" = "Walang ibang hintuan sa paligid.";
 
@@ -683,6 +739,12 @@
 
 /* Body shown on the Nearby Stops index sheet when no map viewport, device location, or region is available to search around. */
 "nearby_stops_sheet.no_location.body" = "Igalaw ang mapa o i-on ang location services para makita ang mga hintuan malapit sa iyo.";
+
+/* Siri asks which stop to report departures for when the user didn't name one. */
+"next_departures_at_stop_intent.choose_stop" = "Aling hintuan?";
+
+/* Short button on the Next Departures card that starts a Live Activity for the bookmark */
+"next_departures_card.track_button" = "I-track";
 
 /* Siri response when the requested bookmark was deleted or belongs to a different region. */
 "next_departures_intent.bookmark_unavailable" = "Hindi available ang bookmark na iyan sa kasalukuyan mong rehiyon.";
@@ -699,7 +761,7 @@
 /* Siri response listing the departures after the next one. {List of 'in X minutes'} */
 "next_departures_intent.later_departures_fmt" = "Pagkatapos, %@.";
 
-/* Siri response when departures could not be fetched. {Bookmark name} */
+/* Siri response when departures could not be fetched. {Bookmark or stop name} */
 "next_departures_intent.load_failed_fmt" = "Hindi ma-load ang mga pag-alis para sa %@. Tingnan ang iyong koneksyon at subukang muli.";
 
 /* Siri response when the user asks for their next departures but has no trip bookmarks in the current region. */
@@ -717,6 +779,21 @@
 /* Joins two complete Siri sentences: {first departure sentence} {later departures sentence}. Use the language's separator between sentences; Chinese uses none. */
 "next_departures_intent.sentences_join_fmt" = "%1$@ %2$@";
 
+/* Siri response: one departure from a stop. {Route short name} to {Headsign} {'now' or 'in X minutes'}, for example '8 to Downtown in 4 minutes'. */
+"next_departures_intent.stop_departure_fmt" = "%1$@ papuntang %2$@ %3$@";
+
+/* Siri response: one departure from a stop whose trip has no destination name. {Route short name} {'now' or 'in X minutes'}, for example '8 in 4 minutes'. */
+"next_departures_intent.stop_departure_no_headsign_fmt" = "%1$@ %2$@";
+
+/* Siri response listing the next departures from a stop. {Stop name}: {list of departures, such as '8 to Downtown in 4 minutes and 49 to Capitol Hill in 12 minutes'}. */
+"next_departures_intent.stop_departures_fmt" = "Susunod sa %1$@: %2$@.";
+
+/* Siri response when nothing leaves a stop in the next hour. {Stop name} */
+"next_departures_intent.stop_no_departures_fmt" = "Walang aalis mula sa %@ sa susunod na oras.";
+
+/* Siri response when the requested stop belongs to a different region than the one the app is using. */
+"next_departures_intent.stop_unavailable" = "Wala sa kasalukuyan mong rehiyon ang hintuang iyan.";
+
 /* Vehicle occupancy is very high */
 "occupancy_status.crushed_standing_room_only" = "Sobrang siksikan, tayuan na lang";
 
@@ -731,6 +808,10 @@
 
 /* A format string that denotes that the associated occupancy status is historical data. e.g. 'Historical: Standing room only' */
 "occupancy_status.historical_fmt" = "Batay sa nakaraang data: %@";
+/* VoiceOver label for historical vehicle occupancy status */
+"occupancy_status.accessibility_historical_fmt" = "Ocupasyon: %@, makasaysayan";
+/* VoiceOver label for real-time vehicle occupancy status */
+"occupancy_status.accessibility_realtime_fmt" = "Ocupasyon: %@, real-time";
 
 /* Vehicle occupancy is low */
 "occupancy_status.many_seats_available" = "Maraming upuan";
@@ -805,16 +886,25 @@
 "onboarding.location.benefit_nearby_title" = "Tingnan ang malapit na mga hintuan";
 
 /* Footnote of the location onboarding screen; the argument is the app name */
-"onboarding.location.footnote_fmt" = "Ginagamit lang ng %@ ang iyong lokasyon habang bukas ang app. Puwede mong baguhin ito anumang oras sa Settings.";
-
-/* Button the user taps to grant access to their location. */
-"onboarding.location.primary_button" = "Gamitin ang Aking Lokasyon";
-
-/* Button the user can tap on to decline access to their location. */
-"onboarding.location.secondary_button" = "Hindi Ngayon";
+"onboarding.location.footnote_fmt" = "Ginagamit lang ng %@ ang iyong lokasyon habang bukas ang app, maliban kung i-on mo ang mga abiso kapag malapit. Puwede mong baguhin ito anumang oras sa Settings.";
 
 /* Title of the location onboarding screen */
 "onboarding.location.title" = "Tingnan ang transportasyon sa paligid mo";
+
+/* Body of the screen that introduces the app's new map layout, on iPhone. 'Home', 'Settings' and 'More' name items in the app. */
+"onboarding.map_panel_intro.body" = "Sakop na ng mapa ang buong screen, at nasa panel na hinihila pataas ang mga hintuan, bookmark, at paghahanap. Nasa ibaba ng listahan ng Home ang Mga Setting at Higit Pa.";
+
+/* Body of the screen that introduces the app's new map layout, on iPad and other wide screens. 'Settings' and 'More' name items in the app. */
+"onboarding.map_panel_intro.body_regular" = "Sakop na ng mapa ang buong screen, at nasa isang panel ang mga hintuan, bookmark, at paghahanap. Nasa ibaba ng panel ang Mga Setting, at button sa mapa ang Higit Pa.";
+
+/* Footnote of the screen that introduces the app's new map layout. 'Classic tab bar layout' is the name of the switch in Settings and must match its translation (settings_controller.layout_section.classic_tab_bar). */
+"onboarding.map_panel_intro.footnote" = "Mas gusto ang tab bar? I-on ang Klasikong layout na may tab bar sa Mga Setting.";
+
+/* Badge on the screen that introduces the app's new map layout to people who used the previous one */
+"onboarding.map_panel_intro.new_badge" = "BAGO";
+
+/* Title of the screen that introduces the app's new map layout to people who used the previous tab bar layout */
+"onboarding.map_panel_intro.title" = "Bagong itsura";
 
 /* Body of the notifications onboarding screen */
 "onboarding.notifications.body" = "Makatanggap ng abiso tungkol sa mga alerto ng serbisyo sa buong rehiyon — mga bagyong yelo, pagbaha, at mga malalaking pangyayaring nagbabago sa takbo ng transportasyon.";
@@ -831,17 +921,8 @@
 /* Footnote of the notifications onboarding screen */
 "onboarding.notifications.footnote" = "Mahahalagang alerto lang sa buong rehiyon. Walang spam — ikaw ang kumokontrol sa iba pa sa Settings.";
 
-/* Decline button when the notifications step appears alone */
-"onboarding.notifications.maybe_later_button" = "Sa Ibang Pagkakataon";
-
 /* Badge shown when the notifications step appears alone for existing users */
 "onboarding.notifications.new_badge" = "BAGO";
-
-/* Decline button on the notifications onboarding screen */
-"onboarding.notifications.not_now_button" = "Hindi Ngayon";
-
-/* Primary button on the notifications onboarding screen */
-"onboarding.notifications.primary_button" = "I-on ang mga Notification";
 
 /* Title of the notifications onboarding screen */
 "onboarding.notifications.title" = "Manatiling nangunguna sa mga abala";
@@ -857,6 +938,9 @@
 
 /* Body of the region onboarding screen prompting the rider to choose a transit network */
 "onboarding.region.body_choose" = "Piliin ang transit network na ginagamit mo.";
+
+/* Header above the regions list when no region has been detected or selected yet */
+"onboarding.region.choose_header" = "Pumili ng iyong rehiyon";
 
 /* Label on the region card when the region was already selected by app configuration or an earlier launch rather than detected from the rider's location */
 "onboarding.region.current_label" = "Kasalukuyang rehiyon";
@@ -894,20 +978,8 @@
 /* Title of the notification shown when the rider nears the stop they set a destination alert on. */
 "proximity_alert.notification.title" = "Papalapit ka na sa iyong hintuan";
 
-/* Reachability bulletin shown when the user has disabled cellular data for this app in iOS Settings. Both substituted values are the app name. */
-"reachability_bulletin.description.cellular_data_restricted_fmt" = "Kasalukuyang hindi pinapayagan ang %1$@ app na ma-access ang cellular data. Para ayusin ito, pumunta sa Settings > Cellular at i-enable ang cellular data para sa %2$@ app, o kumonekta sa isang WiFi network.";
-
-/* Reachability bulletin for a cellular connection that can't access the Internet. */
-"reachability_bulletin.description.cellular_no_internet" = "Hindi kami maka-access sa Internet gamit ang iyong cellular na koneksyon.\r\n\r\nSubukang kumonekta sa WiFi o lumipat sa ibang lugar.";
-
-/* Reachability bulletin for a phone with no connection. */
-"reachability_bulletin.description.not_connected" = "Hindi kami maka-access sa Internet. Subukang kumonekta gamit ang WiFi o cellular data.";
-
-/* Reachability bulletin for a WiFi network that can't access the Internet. */
-"reachability_bulletin.description.wifi_no_internet" = "Hindi kami maka-access sa Internet gamit ang iyong WiFi na koneksyon.\r\n\r\nSubukang i-off ang WiFi o kumonekta sa ibang network.";
-
-/* Title of the alert that appears when the app can't connect to the server. */
-"reachability_bulletin.title" = "Walang Internet";
+/* A button below the list of recent stops that deletes all of them, after asking. */
+"recent_stops.clear_all" = "I-clear ang Mga Kamakailang Hintuan";
 
 /* Title for a confirmation alert displayed before the user deletes all of their recent stops. */
 "recent_stops.confirmation_alert.title" = "Sigurado ka bang gusto mong i-delete ang lahat ng iyong kamakailang hintuan?";
@@ -923,6 +995,12 @@
 
 /* Title for the empty set indicator on the Recent Stops controller. */
 "recent_stops.empty_set.title" = "Walang Kamakailang Hintuan";
+
+/* Alert message directing the user to the Bookmarks tab when a stop has multiple bookmarks. */
+"recent_stops.multiple_bookmarks.body" = "May maraming bookmark ang hintuang ito. Gamitin ang tab na Mga Bookmark para pamahalaan ang mga ito.";
+
+/* Alert title shown when quick-unbookmarking a stop that has more than one stop bookmark. */
+"recent_stops.multiple_bookmarks.title" = "Maraming Bookmark";
 
 /* Title of the Alarms section of the Recents controller */
 "recent_stops_controller.alarms_section.title" = "Mga Paalala";
@@ -950,6 +1028,9 @@
 
 /* Help text displayed on an inactive region. */
 "region_picker.inactive_region_help_text" = "Hindi aktibong rehiyon";
+
+/* Title of the menu on the region picker that holds the New Custom Region button and the Show Inactive and Show Experimental toggles. */
+"region_picker.more_options_button" = "Higit Pang Opsyon";
 
 /* Title of a button that shows a region creation view controller. */
 "region_picker.new_custom_region_button" = "Bagong Custom na Rehiyon";
@@ -980,24 +1061,6 @@
 
 /* A table header in the 'Report Problem' view controller. */
 "report_problem_controller.trip_problem.header" = "Problema sa Biyahe";
-
-/* Error when location is unavailable in the route picker. */
-"route_picker.error_no_location" = "Hindi available ang lokasyon. Paki-enable ang mga serbisyo ng lokasyon para makahanap ng mga kalapit na ruta.";
-
-/* Error when the API service is unavailable in the route picker. */
-"route_picker.error_no_service" = "Hindi makakonekta sa serbisyo ng transit.";
-
-/* Loading message while fetching nearby routes. */
-"route_picker.loading" = "Naglo-load ng mga ruta…";
-
-/* Message when no routes are found near the user's location. */
-"route_picker.no_routes" = "Walang nahanap na ruta sa malapit.";
-
-/* Placeholder text in the route search field. */
-"route_picker.search_placeholder" = "Maghanap ng ruta…";
-
-/* Title for the route picker screen where the user selects their transit route. */
-"route_picker.title" = "Piliin ang Iyong Ruta";
 
 /* Title shown when a route's stop list could not be loaded or is empty. */
 "route_stops_sheet.empty.title" = "Walang mga hintuan";
@@ -1065,11 +1128,17 @@
 /* Quick search prefix for Vehicle. */
 "search_interactor.quick_search.vehicle_prefix" = "Sasakyan:";
 
+/* Title shown when a search query returns no results. %@ is the search query. */
+"search_results_controller.empty_set.title_fmt" = "Walang nahanap na resulta para sa '%@'";
+
 /* Error shown when vehicle search is attempted with no API service configured (e.g. no region selected). */
 "search_results_controller.no_api_service_error" = "Walang available na serbisyo ng data ng transit. Pakipili ng rehiyon sa Mga Setting.";
 
 /* Error message shown when a vehicle has no trips available. */
 "search_results_controller.no_trips_available" = "Ang sasakyang ito ay kasalukuyang wala sa anumang biyahe.";
+
+/* Title shown when a search found results but none of them can be displayed in the list. */
+"search_results_controller.results_unavailable.title" = "Hindi maipakita ang mga resulta";
 
 /* A format string for address searches. In English, this is just the address itself without any adornment. */
 "search_results_controller.subtitle.address_fmt" = "%@";
@@ -1095,8 +1164,14 @@
 /* Error shown when a tapped search result cannot be turned into something to display. */
 "search_results_sheet.unresolvable_result" = "Hindi mabuksan ang resultang ito ng paghahanap.";
 
-/* Accessibility label for the button that clears the search query. */
-"search_sheet.clear_query" = "I-clear";
+/* Search scope tag showing all search result types. */
+"search_scope.all" = "Lahat";
+
+/* Search scope tag filtering results to places and addresses. */
+"search_scope.places" = "Mga Lugar";
+
+/* Search scope tag filtering results to transit routes. */
+"search_scope.routes" = "Mga Ruta";
 
 /* The transit agencies affected by this service alert. */
 "service_alert_controller.affected_agencies" = "Mga Apektadong Ahensya";
@@ -1140,17 +1215,14 @@
 /* Settings section title for controlling which arrivals/departures are shown */
 "settings_controller.arrival_display_section.title" = "Display ng Pagdating at Pag-alis";
 
-/* Settings > Arrival Display > Toggle that shows the Arriving at XX:XX via route banner when opening a stop from a trip */
-"settings_controller.arrival_display_section.transfer_banner" = "Ipakita ang banner ng pagdating sa transfer";
+/* Settings > Arrival & Departure Display > Toggle that highlights the rider's trip in a stop's departures when they open that stop from the trip */
+"settings_controller.arrival_display_section.highlight_trip" = "I-highlight ang biyahe mo sa mga page ng hintuan";
 
-/* Settings > Arrival & Departure Display > Footer describing the transfer banner and region time zone toggles */
-"settings_controller.arrival_display_section.footer" = "Banner ng transfer: kapag magbubukas ng hintuan mula sa biyahe, ang oras ay relative sa pagdating mo. Time zone ng rehiyon: gumagamit ang orasan ng time zone ng rehiyon ng transit, na may maikling badge kapag naiiba ang telepono mo. Parehong independyente.";
+/* Settings > Arrival & Departure Display > Footer describing the trip highlight and region time zone toggles */
+"settings_controller.arrival_display_section.footer" = "Highlight ng biyahe: kapag binuksan mo ang hintuan mula sa biyahe, naka-highlight ang pag-alis ng biyaheng iyon sa page ng hintuan. Time zone ng rehiyon: gumagamit ang orasan ng time zone ng rehiyon ng transit, na may maikling badge kapag naiiba ang telepono mo. Parehong independyente.";
 
 /* Settings > Arrival & Departure Display > Opt-in toggle for displaying arrival clocks in the transit region's time zone */
 "settings_controller.arrival_display_section.region_time_zone" = "Ipakita ang oras sa time zone ng rehiyon";
-
-/* Title for the departure filter selection alert */
-"settings_controller.arrival_filter.selector_title" = "Ipakita ang mga Pag-alis";
 
 /* Title for the departure filter setting row */
 "settings_controller.arrival_filter.title" = "Ipakita ang mga Pag-alis";
@@ -1164,29 +1236,23 @@
 /* Settings > Bike Mode > on/off toggle */
 "settings_controller.bike_mode.title" = "Mode ng Bisikleta";
 
-/* Settings > Bike Mode section > HealthKit toggle */
-"settings_controller.bike_mode.use_healthkit" = "Gamitin ang data ng Health app";
-
-/* Settings > Bike Mode > HealthKit denial or no-data toast */
-"settings_controller.bike_mode.healthkit_unavailable" = "Hindi ma-sync ang bilis ng pagbibisikleta mula sa Health. Gagamit na lang ng karaniwang bilis ng bisikleta.";
-
 /* Settings > Debug section > Refresh regions on every launch */
 "settings_controller.debug_section.always_refresh_regions" = "I-refresh ang mga rehiyon sa bawat paglunsad";
 
 /* Settings > Debug section > Debug mode */
 "settings_controller.debug_section.debug_mode" = "Debug Mode";
 
+/* Settings > Debug section > Toggle that draws a vehicle's last reported GPS position and the server's position beside its estimated marker */
+"settings_controller.debug_section.show_raw_vehicle_fix" = "Ipakita ang iniulat na posisyon ng mga sasakyan";
+
 /* Settings > Debug section title */
 "settings_controller.debug_section.title" = "Debug";
 
-/* Settings > Experimental section > Map panel toggle */
-"settings_controller.experimental_section.map_panel" = "Gamitin ang map panel";
+/* Settings > Experimental section > Toggle that merges overlapping stop pins on the map into a single numbered pin */
+"settings_controller.experimental_section.cluster_stops" = "Pagsamahin ang magkakalapit na hintuan sa mapa";
 
-/* Settings > Experimental section > Footer indicating changes apply on relaunch */
-"settings_controller.experimental_section.map_panel.footer" = "I-restart ang app para maipatupad.";
-
-/* Settings > Experimental section > New stop page toggle */
-"settings_controller.experimental_section.new_stop_page" = "Gamitin ang bagong pahina ng hintuan";
+/* Settings > Experimental section > Toggle that moves a followed trip's vehicle along its route between real-time updates, instead of showing it where it last reported */
+"settings_controller.experimental_section.estimate_vehicle_positions" = "Tantyahin kung nasaan na ang mga sasakyan";
 
 /* Settings > Experimental section title */
 "settings_controller.experimental_section.title" = "Eksperimental";
@@ -1202,6 +1268,15 @@
 
 /* Settings > Feedback section title */
 "settings_controller.feedback_section.title" = "Feedback";
+
+/* Settings > Layout section > Toggle that replaces the full-screen map and sliding panel with the tab bar layout from earlier versions of the app */
+"settings_controller.layout_section.classic_tab_bar" = "Klasikong layout na may tab bar";
+
+/* Settings > Layout section footer explaining the Classic tab bar layout toggle */
+"settings_controller.layout_section.footer" = "Ginagamit ang tab bar mula sa mga naunang bersyon sa halip na ang buong-screen na mapa na may slide-up na panel.";
+
+/* Settings > Layout section title. The section chooses how the app's main screen is arranged. */
+"settings_controller.layout_section.title" = "Pagkakaayos";
 
 /* Settings > Map section > Show my current heading */
 "settings_controller.map_section.shows_heading" = "Ipakita ang kasalukuyan kong direksyon";
@@ -1227,14 +1302,23 @@
 /* Settings > Surveys section title */
 "settings_controller.survey_section.title" = "Mga Survey";
 
+/* Apple Maps walking directions provider option */
+"settings_controller.walking_directions.apple" = "Apple Maps";
+
+/* Walking directions provider option that keeps the maps app chooser */
+"settings_controller.walking_directions.ask" = "Magtanong sa bawat pagkakataon";
+
+/* Google Maps walking directions provider option */
+"settings_controller.walking_directions.google" = "Google Maps";
+
+/* Settings picker for the default external walking directions provider */
+"settings_controller.walking_directions.title" = "Direksyon sa paglalakad";
+
 /* Settings > Walking Speed > Average preset label */
 "settings_controller.walking_speed.avg" = "Katamtaman (~5 km/h)";
 
 /* Settings > Walking Speed > Fast preset label */
 "settings_controller.walking_speed.fast" = "Mabilis (~6.5 km/h)";
-
-/* Settings > Walking Speed > HealthKit denial or no-data toast */
-"settings_controller.walking_speed.healthkit_unavailable" = "Hindi ma-sync ang bilis ng paglalakad mula sa Health. Tingnan ang Settings > Privacy & Security > Health para payagan ang access.";
 
 /* Settings > Walking Speed > Slow preset label */
 "settings_controller.walking_speed.slow" = "Mabagal (~3 km/h)";
@@ -1242,29 +1326,17 @@
 /* Settings > Walking Speed section > Speed picker */
 "settings_controller.walking_speed.title" = "Bilis ng paglalakad";
 
-/* Settings > Walking Speed section > HealthKit toggle */
-"settings_controller.walking_speed.use_healthkit" = "Gamitin ang data ng Health app";
-
 /* Settings > Walking Speed section title */
 "settings_controller.walking_speed_section.title" = "Bilis ng Paglalakad";
 
 /* A message that appears when a user's alarm is created. */
 "stop_controller.alarm_created_message" = "Nagawa ang paalala";
 
-/* A header for the arrivals and departures section of the stop controller. */
-"stop_controller.arrival_departure_header" = "Mga Pagdating at Pag-alis";
-
 /* Title for the menu that filters departures by data type */
 "stop_controller.arrival_filter.menu_title" = "Uri ng Pag-alis";
 
-/* Message shown when the Departure Type filter hides every departure at a stop */
-"stop_controller.arrival_filter.no_results" = "Walang pag-alis na tumutugma sa kasalukuyang filter. Baguhin ang Uri ng Pag-alis sa ⋯ na menu.";
-
 /* An error message displayed when a stop is shown by tapping on a bookmark—and the bookmark doesn't seem to point to a valid stop any longer. This problem will occur when a transit agency changes its stop IDs, perhaps as part of an annual transit system realignment. */
 "stop_controller.bad_bookmark_error_message" = "Maaaring hindi na gumagana ang bookmark na ito. May binago ba ang iyong ahensya ng transit? Paki-delete at gawin muli ang bookmark.";
-
-/* Title of the error shown when a stop is opened from a bookmark that no longer points to a valid stop. */
-"stop_controller.bad_bookmark_error_title" = "Sirang Bookmark";
 
 /* A string listing the data providers (agencies) for this stop's data. It contains one or more providers separated by commas. e.g. Data provided by King County Metro, Sound Transit */
 "stop_controller.data_attribution_format" = "Data mula sa %@";
@@ -1275,23 +1347,8 @@
 /* Title shown when an external survey link cannot be opened */
 "stop_controller.external_survey_error.title" = "Hindi Mabuksan ang Survey";
 
-/* Load More button */
-"stop_controller.load_more_button" = "Mag-load Pa";
-
-/* A header for the past arrivals and departures section of the stop controller. */
-"stop_controller.past_departures_header" = "Mga Nakaraang Pag-alis";
-
-/* Header for past departures of a specific route */
-"stop_controller.past_departures_route_header" = "Mga Nakaraang Pag-alis - %@";
-
-/* This is an instruction given to the user the first time they look at a stop view instructing them on how to access more options, including the ability to add alarms. */
-"stop_controller.swipe_spotlight_text.with_alarm" = "Mag-swipe sa isang row para makita ang higit pang opsyon, kasama ang pagdaragdag ng mga paalala.";
-
-/* This is an instruction given to the user the first time they look at a stop view instructing them on how to access more options, EXCLUDING the ability to add alarms. */
-"stop_controller.swipe_spotlight_text.without_alarm" = "Mag-swipe sa isang row para makita ang higit pang opsyon.";
-
-/* Button to reveal departures that leave before the rider's transfer arrival. Parameter is the count of hidden departures. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
-"stop_controller.transfer_show_earlier_departures_fmt" = "Ipakita ang %d mas maagang pag-alis";
+/* Title of a transit stop in Shortcuts and Siri when the app has no name for it. The parameter is the stop's ID, such as 1_75403. */
+"stop_entity.fallback_title_fmt" = "Hintuan %@";
 
 /* Spoken suffix on the currently-focused route chip. */
 "stop_header.chip.highlighted" = "naka-highlight sa mapa";
@@ -1311,9 +1368,6 @@
 /* Title of the alert shown when the user tries to set a departure alarm but notifications are denied in Settings. */
 "stop_page.alarm_permission_denied.title" = "Naka-off ang Mga Notification";
 
-/* Divider between departures you'd miss on a bike and ones you can still catch. %d is the bike time in minutes. */
-"stop_page.bike_divider_fmt" = "%d MIN BISIKLETA — ABUTAN SA IBABA";
-
 /* VoiceOver description of the bike divider. %d is bike minutes. */
 "stop_page.bike_divider_a11y_fmt" = "Ang mga pag-alis sa itaas ng puntong ito ay aalis nang mas maaga kaysa sa %d minutong pagbibisikleta mo papunta sa hintuan";
 
@@ -1322,6 +1376,27 @@
 
 /* Shown in place of the minutes countdown when the vehicle is departing now */
 "stop_page.countdown.now" = "NGAYON";
+
+/* VoiceOver hint on the stop page's bike-time buttons (header pill and departures divider) when the region has a trip planner. */
+"stop_page.directions.bike_a11y_hint" = "Nag-aalok ng direksyon sa pagbibisikleta papunta sa hintuang ito.";
+
+/* Title of the sheet shown when the rider taps a bike time on the stop page. */
+"stop_page.directions.bike_sheet_title" = "Magbisikleta papunta sa hintuang ito";
+
+/* Action that hands walking directions to this stop to a maps app. */
+"stop_page.directions.open_in_maps" = "Buksan sa Maps";
+
+/* Action that plans a bike trip to this stop in the app's trip planner. */
+"stop_page.directions.show_bike_directions" = "Ipakita ang Direksyon sa Pagbibisikleta";
+
+/* Action that plans a walk to this stop in the app's trip planner. */
+"stop_page.directions.show_walking_directions" = "Ipakita ang Direksyon sa Paglalakad";
+
+/* VoiceOver hint on the stop page's walk-time buttons (header pill and departures divider) when the region has a trip planner. */
+"stop_page.directions.walk_a11y_hint" = "Nag-aalok ng direksyon sa paglalakad papunta sa hintuang ito.";
+
+/* Title of the sheet shown when the rider taps a walk time on the stop page. */
+"stop_page.directions.walk_sheet_title" = "Maglakad papunta sa hintuang ito";
 
 /* Empty state shown when every route at the stop is hidden by the user's filter. */
 "stop_page.empty.all_filtered" = "Na-filter ang lahat ng ruta sa hintuang ito";
@@ -1363,15 +1438,11 @@
 /* VoiceOver custom action on a grouped route card's header that creates an alarm for the next departure. */
 "stop_page.grouped.a11y_set_alarm" = "Magtakda ng paalala";
 
-
 /* Caption above the upcoming-departure minute chips on a grouped route card at accessibility text sizes. */
 "stop_page.grouped.next_departures" = "Mga susunod na pag-alis";
 
 /* VoiceOver hint on the header card's walk-time button. */
 "stop_page.header.walk_a11y_hint" = "Bubuksan ang mga direksyon sa paglalakad papunta sa hintuang ito.";
-
-/* Button in the trip panel to start a Live Activity for this departure on the Lock Screen and Dynamic Island */
-"stop_page.live_activity.track" = "I-track";
 
 /* Extends the departure time window */
 "stop_page.load_more" = "Mag-load pa";
@@ -1384,13 +1455,6 @@
 
 /* Stop page mode toggle: grouped by route */
 "stop_page.mode.route" = "Ruta";
-
-
-
-
-
-/* Button revealing recently departed trips. %d is the count. */
-"stop_page.past_toggle_fmt" = "Nakaraan · %d";
 
 /* Button hiding recently departed trips */
 "stop_page.past_toggle_hide" = "Itago ang nakaraan";
@@ -1440,8 +1504,14 @@
 /* Title of the alert shown when iOS will not monitor another region because the app is already at its limit. */
 "stop_page.proximity_alert.region_limit.title" = "Masyadong maraming abiso";
 
+/* Toast shown when the rider's nearby alert for this stop couldn't be taken down. The alert stays set. */
+"stop_page.proximity_alert.toast.cancel_failed" = "Hindi makansela ang abiso kapag malapit";
+
 /* Toast confirming the rider's nearby alert for this stop was taken down. */
 "stop_page.proximity_alert.toast.cancelled" = "Kinansela ang abiso kapag malapit";
+
+/* Toast shown when a nearby alert couldn't be saved, so none was set. */
+"stop_page.proximity_alert.toast.set_failed" = "Hindi maitakda ang abiso kapag malapit";
 
 /* Toast confirming a nearby alert was set. %@ is the name of the stop. */
 "stop_page.proximity_alert.toast.set_fmt" = "Aabisuhan ka namin kapag malapit ka na sa %@";
@@ -1482,6 +1552,9 @@
 /* Collapsed summary row for the service alerts section. %d is the number of alerts. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
 "stop_page.service_alerts.summary_fmt" = "%d alerto sa serbisyo";
 
+/* Title of the card shown above a stop's departures when refreshing them failed, so the times on screen are from the last successful update. */
+"stop_page.stale.title" = "Hindi ma-update ang mga pag-alis";
+
 /* VoiceOver status suffix for a live departure. %@ is the adherence label. */
 "stop_page.status.a11y_live_fmt" = "live na pagsubaybay, %@";
 
@@ -1500,29 +1573,21 @@
 /* Adherence label for a departure with no real-time signal; deliberately avoids claiming the bus is on time. */
 "stop_page.status.schedule_data" = "data ng iskedyul";
 
-
-
-
 /* Walk chip on the header card. %d is the walk time in minutes. */
 "stop_page.walk_chip_minutes_fmt" = "%d min lakad";
+
+/* Second half of the walk divider: when the rider would reach the stop if they left now. %@ is a clock time, e.g. 8:20 PM. */
+"stop_page.walk_divider.at_stop_fmt" = "nasa hintuan nang %@";
 
 /* VoiceOver description of the walk divider. %d is walk minutes. */
 "stop_page.walk_divider_a11y_fmt" = "Ang mga pag-alis sa itaas ng puntong ito ay aalis nang mas maaga kaysa sa %d minutong lakad mo papunta sa hintuan";
 
-/* Divider between departures you'd miss on foot and ones you can still catch. %d is the walk time in minutes. */
-"stop_page.walk_divider_fmt" = "%d MIN LAKAD — ABUTAN SA IBABA";
-
-/* Title of the Sorting section */
-"stop_preferences_controller.sorting_section.header_title" = "I-sort Ayon Sa";
-
-/* Sort by route option */
-"stop_preferences_controller.sorting_section.sort_by_route" = "I-sort ayon sa ruta";
-
-/* Sort by time option */
-"stop_preferences_controller.sorting_section.sort_by_time" = "I-sort ayon sa oras";
-
 /* Title of the Edit Stop preferences controller */
 "stop_preferences_controller.title" = "I-filter ang Mga Ruta";
+/* Button title to select all routes at a stop */
+"stop_preferences_controller.select_all" = "Piliin lahat";
+/* Button title to deselect all routes at a stop */
+"stop_preferences_controller.deselect_all" = "Alisin ang pagpili sa lahat";
 
 /* The section header to a free-form comments field that the user does not have to add text to in order to submit this form. */
 "stop_problem_controller.comments_section.section_title" = "Karagdagang komento (opsyonal)";
@@ -1621,7 +1686,13 @@
 "survey_cell.next_button" = "Susunod";
 
 /* Button that opens an external survey in the browser */
-"survey_cell.open_external_survey_button" = "Buksan ang Survey";
+"external_survey_button.open_survey" = "Buksan ang Survey";
+
+/* Button that opens an external feedback form in the browser */
+"external_survey_button.share_feedback" = "Magbahagi ng Feedback";
+
+/* Button that opens an external sign-up form in the browser */
+"external_survey_button.sign_up" = "Mag-sign Up";
 
 /* Message shown when an external survey link cannot be opened */
 "survey_launcher.external_survey_error.message" = "Hindi mabuksan ang link ng survey na ito. Pakisubukang muli mamaya.";
@@ -1634,9 +1705,6 @@
 
 /* Primary button on the survey launcher card; opens the survey. */
 "survey_launcher.take_survey_button" = "Sagutan ang survey";
-
-/* Title of the survey launcher card on the stop screen. */
-"survey_launcher.title" = "Tumulong na mapahusay ang transit";
 
 /* Message shown when an external survey link cannot be opened */
 "survey_vc.external_survey_error.message" = "Hindi mabuksan ang link ng survey na ito. Pakisubukang muli mamaya.";
@@ -1652,9 +1720,6 @@
 
 /* OK button on survey alerts */
 "survey_vc.ok_button" = "OK";
-
-/* Button that opens an external survey in the browser */
-"survey_vc.open_external_survey_button" = "Buksan ang Survey";
 
 /* Section header for survey questions */
 "survey_vc.questions_section_title" = "Mga Tanong";
@@ -1680,20 +1745,11 @@
 /* A notice when a transit alert doesn't have body text. */
 "transit_alert.no_additional_details.body" = "Walang karagdagang detalyeng available.";
 
-/* Describes the next trip of this vehicle. e.g. Continues as 10 - Downtown Seattle */
-"trip_details_controller.continues_as_fmt" = "Magpapatuloy bilang %@";
+/* How stale the vehicle's last reported position is, when the map shows where the vehicle is estimated to be now rather than where it last reported. %@ is a relative time like '12s ago'. */
+"trip_page.position_estimated_fmt" = "tinatayang posisyon, na-update %@";
 
-/* Last report: <TIME> */
-"trip_details_controller.last_report_fmt" = "Huling ulat: %@";
-
-/* Service alerts header in the trip details controller. */
-"trip_details_controller.service_alerts_footer" = "Mga Detalye ng Biyahe";
-
-/* Button that moves the map to focus on the selected stop */
-"trip_details_controller.show_on_map" = "Ipakita sa Mapa";
-
-/* Describes the previous trip of this vehicle. e.g. Starts as 10 - Downtown Seattle */
-"trip_details_controller.starts_as_fmt" = "Magsisimula bilang %@";
+/* Shown beside a Retry button when loading the trip's stop list failed. */
+"trip_page.stops_failed" = "Hindi ma-load ang mga hintuan ng biyaheng ito.";
 
 /* Alert message when trip sharing fails. */
 "trip_sharing.share_error.message" = "May naganap na problema sa paghahanda ng link ng biyahe. Pakisubukang muli.";
@@ -1712,12 +1768,6 @@
 
 /* Voiceover text explaining that this stop is not part of the shared ride */
 "trip_stop.outside_ride.accessibility_label" = "Hindi bahagi ng ibinahaging biyahe";
-
-/* Voiceover text explaining that this stop is the user's destination */
-"trip_stop.user_destination.accessibility_label" = "Ang iyong destinasyon";
-
-/* Voiceover text explaining that the vehicle is currently at this stop */
-"trip_stop.vehicle_location.accessibility_label" = "Nandito ang sasakyan";
 
 /* Suggested invocation phrase for Siri Shortcut */
 "user_activity_builder.show_me_my_bus" = "Ipakita ang bus ko";
@@ -1797,24 +1847,6 @@
 /* Voiceover text describing no departures in the near-future. */
 "voiceover.bookmarkarrivaldata.value.noupcomingdepartures_fmt" = "Walang paparating na pag-alis";
 
-/* A label for blind or low-vision users on the UI element that describes how long it takes to walk to the stop. */
-"walk_time_view.accessibility_label" = "Oras ng paglalakad papunta sa hintuan";
-
-/* A label for blind or low-vision users on the UI element that describes how long it takes to bike to the stop. */
-"walk_time_view.accessibility_label_bike" = "Oras ng pagbibisikleta papunta sa hintuan";
-
-/* Accessibility string with placeholders for distance from stop, walking time to stop, and predicted arrival time. e.g. 1.2 miles. Takes 17 minutes to walk, arriving at 9:41 am */
-"walk_time_view.accessibility_value" = "%1$@. Aabutin ng %2$@ ang paglalakad, darating sa %3$@";
-
-/* Accessibility string with placeholders for distance from stop, biking time to stop, and predicted arrival time. e.g. 1.2 miles. Takes 6 minutes to bike, arriving at 9:41 am */
-"walk_time_view.accessibility_value_bike" = "%1$@. Aabutin ng %2$@ ang pagbibisikleta, darating sa %3$@";
-
-/* Format string with placeholders for distance from stop, travel time to stop, and predicted arrival time. e.g. 1.2 miles, 17m: arriving at 09:41 A.M. */
-"walk_time_view.distance_time_fmt" = "%1$@, %2$@: darating sa %3$@";
-
-/* Accessibility label for the transfer arrival banner shown when navigating to a connecting stop. */
-"walk_time_view.transfer_accessibility_label" = "Oras ng pagdating ng transfer";
-
 /* Spoken value for the map weather control. First %@ is the temperature, second is the weather condition. */
 "weather.button_accessibility_value_format" = "%1$@, %2$@";
 
@@ -1866,8 +1898,6 @@
 "ghost_bus_report.context.vehicle" = "Sasakyan";
 /* Error message when the server rejects a duplicate ghost bus report. */
 "ghost_bus_report.error.already_reported" = "Mukhang naiulat na ang biyaheng ito mula sa device na ito.";
-/* Title of the ghost bus submission error alert. */
-"ghost_bus_report.error.title" = "Hindi Maisumite";
 /* Footer under the submit button on the ghost bus form. Says who receives the report, and that location goes with it only when the rider shares it. %@ is the app name. Must not call the report anonymous: it carries the app's persistent user identifier. */
 "ghost_bus_report.footer_recipients_fmt" = "Ipapadala ang iyong ulat, at ang iyong lokasyon kung pipiliin mong ibahagi ito, sa %@ at sa ahensya ng transit para makatulong na mapabuti ang serbisyo.";
 /* Toggle on the ghost bus form for including the rider's location with the report. */
@@ -1884,8 +1914,6 @@
 "ghost_bus_report.wait.minutes_fmt" = "%d min";
 /* Longest wait-duration choice on the ghost bus form. */
 "ghost_bus_report.wait.thirty_plus" = "30+ min";
-/* Title of the alert asking the user to enable location services. */
-"locationservices_alert_notdetermined.title" = "I-on ang Mga Serbisyo ng Lokasyon";
 /* Map sheet row for the rental bikes layer */
 "map_layers.bikes" = "Mga bisikleta";
 /* Map sheet row for the transit stops layer */
@@ -1906,14 +1934,8 @@
 "map_sheet.basemap_satellite" = "Satellite";
 /* Basemap style: standard street map */
 "map_sheet.basemap_standard" = "Standard";
-/* Map sheet section for display options like Points of Interest */
-"map_sheet.display_group" = "Display ng mapa";
-/* Map sheet row label for the rental minimum-range filter */
-"map_sheet.minimum_range" = "Pinakamababang range";
 /* Range filter menu option imposing no minimum range */
 "map_sheet.minimum_range_any" = "Kahit ano";
-/* Map sheet group header for non-transit mobility layers */
-"map_sheet.other_modes_group" = "Iba pang paraan ng pagbiyahe";
 /* Button restoring the default map layer configuration */
 "map_sheet.reset" = "I-reset";
 /* Map sheet row, and the title of the screen it opens, listing the routes that serve the stops currently loaded on the map. */
@@ -1930,8 +1952,6 @@
 "map_sheet.shows_points_of_interest" = "Mga Points of Interest";
 /* Title of the Map sheet */
 "map_sheet.title" = "Mapa";
-/* Map sheet group header for transit layers */
-"map_sheet.transit_group" = "Transit";
 /* Header for More-tab rows that open tutorial, phone, or text links configured by the agency. */
 "more_controller.agency_contact.header" = "Contact at Tulong";
 /* Opens a tel: link to call the transit agency from the More tab. */
@@ -1990,10 +2010,10 @@
 "settings_controller.debug_section.test_device_description.placeholder" = "hal. iPhone ni Aaron";
 /* Settings > Map section > Show Apple MapKit Points of Interest */
 "settings_controller.map_section.shows_points_of_interest" = "Mga Points of Interest";
-/* Title of the message shown when the server has no stop at the requested ID. */
-"stop_controller.stop_not_found_title" = "Hindi Nahanap ang Hintuan";
 /* VoiceOver announcement posted when the Departure Type filter changes which departures are visible. */
 "stop_page.a11y.filter_changed" = "Nabago ang filter ng pag-alis";
+/* VoiceOver announcement posted when a modal sheet presented from the stop page is dismissed. */
+"stop_page.a11y.modal_dismissed" = "Bumalik sa hintuan";
 /* VoiceOver announcement when the Past disclosure is closed. */
 "stop_page.a11y.past_hidden" = "Nakatago ang mga nakaraang pag-alis";
 /* VoiceOver announcement when the Past disclosure is opened. %d is the count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
@@ -2004,6 +2024,8 @@
 "stop_page.a11y.routes_all" = "Ipinapakita ang lahat ng ruta";
 /* VoiceOver announcement posted when the route filter is turned on. */
 "stop_page.a11y.routes_filtered" = "Ipinapakita ang mga na-filter na ruta";
+/* VoiceOver announcement posted when the stop sheet is dismissed. */
+"stop_page.a11y.sheet_dismissed" = "Isinara ang sheet ng hintuan";
 /* VoiceOver-only heading that anchors the departures list in the Headings rotor, and the title of the rotor itself; not shown on screen. */
 "stop_page.departures_heading" = "Mga Pag-alis";
 /* Empty state shown when the server has no stop at the requested ID and there is no bookmark to repair — the rider arrived from a deep link, a search result or a map pin. */
@@ -2018,6 +2040,10 @@
 "stops_controller.directions_to_here" = "Direksyon Papunta Rito";
 /* Header above the trip's full stop list. %d is the number of stops. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
 "trip_page.all_stops_fmt" = "Lahat ng %d hintuan";
+/* VoiceOver label for the trip page's back button. %@ is the name of the screen it goes back to, usually a stop, e.g. 'Back to 3rd Ave & Pike St'. */
+"trip_page.back_to_fmt" = "Bumalik sa %@";
+/* Short caption on the trip page button that bookmarks this trip. Keep it to one short word: it shares a row with three other buttons. */
+"trip_page.bookmark" = "Bookmark";
 /* VoiceOver label for the trip page's header card: route, headsign, minutes until arrival, status. */
 "trip_page.card.a11y_fmt" = "Ruta %1$@ papuntang %2$@, darating sa loob ng %3$d minuto, %4$@";
 /* VoiceOver label for the trip page's header card when the trip was reached without a stop, so there is no arrival time. */
@@ -2028,11 +2054,15 @@
 "trip_page.card.distance_stops_a11y_fmt" = "%1$@ ang layo, %2$d na hintuan ang layo";
 /* Trip card line: how far the vehicle is from the rider's stop. %1$@ is a distance like '1.2 mi', %2$d the number of stops in between. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
 "trip_page.card.distance_stops_fmt" = "%1$@ ang layo · %2$d na hintuan";
+/* Row on the trip page naming the trip the same vehicle runs next, which a rider who stays on board rides into. %@ is that trip's route and headsign, e.g. 'Continues as 10 - Downtown Seattle'. */
+"trip_page.continues_as_fmt" = "Magpapatuloy bilang %@";
+/* Confirmation shown after a ghost bus report (a scheduled bus that never came) is submitted. */
+"trip_page.ghost_bus_report_sent" = "Salamat! Naipadala na ang iyong ulat.";
 /* Error shown when a ghost bus report can't be submitted because the region's Obaco service is unreachable. */
 "trip_page.ghost_bus_report_unavailable" = "Hindi maisumite ang ulat na ito dahil hindi available ngayon ang serbisyo ng pag-uulat. Pakisubukang muli mamaya.";
-/* Trip page button that starts a Live Activity for this trip. */
-"trip_page.live_activity_start" = "Live Activity — i-track sa Lock Screen";
-/* Trip page button state once a Live Activity is running for this trip. */
+/* Trip page button that starts a Live Activity, which follows this trip's arrival on the Lock Screen and Dynamic Island. */
+"trip_page.live_activity_start" = "I-track sa Lock Screen";
+/* Shown in place of the trip page's Track on Lock Screen button once a Live Activity is running for this trip. */
 "trip_page.live_activity_tracking" = "Sinusubaybayan sa Lock Screen";
 /* How stale the vehicle's reported position is. %@ is a relative time like '12s ago'. */
 "trip_page.position_updated_fmt" = "na-update ang posisyon %@";
@@ -2040,36 +2070,42 @@
 "trip_page.remove_alarm" = "Alisin ang paalala";
 /* Trip page menu item for reporting a scheduled vehicle that never arrived. */
 "trip_page.report_ghost_bus" = "Mag-ulat ng Ghost Bus";
-/* Trip page button that lowers the sheet to reveal the trip's route on the map behind it. */
-"trip_page.show_on_map" = "Ipakita sa Mapa";
+/* Short caption on the trip page button opening the route's schedule. Keep it to one short word: it shares a row with three other buttons. */
+"trip_page.schedule" = "Iskedyul";
+/* Row on the trip page naming the trip the same vehicle runs just before this one. %@ is that trip's route and headsign, e.g. 'Starts as 10 - Downtown Seattle'. */
+"trip_page.starts_as_fmt" = "Magsisimula bilang %@";
 /* VoiceOver clause on a stop the vehicle has already served. */
 "trip_page.stop_list.a11y_passed" = "nadaanan na";
+/* VoiceOver label for a collapsed run of stops between the vehicle and the rider's stop, e.g. '5 stops before your stop'. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.stop_list.a11y_run_approaching_fmt" = "%d na hintuan bago ang hintuan mo";
+/* VoiceOver label for a collapsed run of stops the vehicle has passed, e.g. '12 passed stops'. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.stop_list.a11y_run_passed_fmt" = "%d na nadaanang hintuan";
+/* VoiceOver time range of a collapsed run of stops. %1$@ is the first stop's time, %2$@ the last's, e.g. '9:52 AM to 10:22 AM'. */
+"trip_page.stop_list.a11y_run_time_range_fmt" = "%1$@ hanggang %2$@";
 /* VoiceOver clause on the final stop of the trip. */
 "trip_page.stop_list.a11y_terminal" = "huling hintuan";
 /* VoiceOver clause on the stop the vehicle is currently at. */
 "trip_page.stop_list.a11y_vehicle_here" = "nandito ang sasakyan";
 /* VoiceOver clause on the rider's own stop. */
 "trip_page.stop_list.a11y_your_stop" = "ang hintuan mo";
+/* Count in a collapsed run of stops on the trip page, e.g. '12 stops'. %d is the number of stops. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"trip_page.stop_list.run_count_fmt" = "%d na hintuan";
+/* A collapsed run of stops on the trip page: %1$@ is the count ('12 stops'), %2$@ the time range ('9:52 AM – 10:22 AM'). */
+"trip_page.stop_list.run_summary_fmt" = "%1$@ • %2$@";
+/* Time range of a collapsed run of stops on the trip page. %1$@ is the first stop's time, %2$@ the last's. */
+"trip_page.stop_list.run_time_range_fmt" = "%1$@ – %2$@";
 /* Header above the trip's stop list before the stops are known. */
 "trip_page.stops_header" = "Mga Hintuan";
 /* Shown while the trip's stop list is being fetched. */
 "trip_page.stops_loading" = "Nilo-load ang mga hintuan ng biyaheng ito…";
-/* Shown when the trip's stop list could not be loaded. */
+/* Shown when the trip's details came back with no stops in them. */
 "trip_page.stops_unavailable" = "Hindi available ngayon ang listahan ng mga hintuan ng biyaheng ito.";
+/* Identifies a trip by its public short name on the trip page, such as a commuter rail train number, e.g. 'Trip 1519'. */
+"trip_page.trip_short_name_fmt" = "Biyahe %@";
 /* Identifies a vehicle by its ID on the trip page, e.g. 'Vehicle 6821'. */
 "trip_page.vehicle_label_fmt" = "Sasakyan %@";
-/* Trip page button opening the route's schedule. */
+/* VoiceOver label for the trip page button opening the route's schedule. */
 "trip_page.view_schedule" = "Tingnan ang iskedyul";
-/* Shown when the vehicle is arriving at the user's stop */
-"trip_progress.arriving_now" = "Darating na";
-/* Estimated time of arrival to the user's stop. e.g. ~8 min to your stop */
-"trip_progress.eta_to_stop_fmt" = "~%d min papunta sa hintuan mo";
-/* Shown when the vehicle has already passed the user's destination stop */
-"trip_progress.passed_your_stop" = "Nadaanan na ang hintuan mo";
-/* Shows the current stop position. e.g. Stop 5 of 18 */
-"trip_progress.stop_count_fmt" = "Hintuan %1$d sa %2$d";
-/* Voiceover text explaining that the vehicle has already passed this stop */
-"trip_stop.passed_stop.accessibility_label" = "Nadaanang hintuan";
 
 /* Accessibility label for the mic button that starts voice search. */
 "search_sheet.voice_search.start" = "Voice search";
@@ -2079,6 +2115,10 @@
 "voice_search.permission_denied" = "Kailangan ang access sa microphone o speech recognition para sa voice search.";
 /* Shown when SFSpeechRecognizer cannot run. */
 "voice_search.unavailable" = "Hindi available ang voice search sa device na ito.";
+/* Shown when the audio input hardware has no valid sample rate or channels. */
+"voice_search.audio_unavailable" = "Hindi available ang audio input ngayon. Pakisubukan muli.";
+/* Shown when an audio interruption or route change stops voice search. */
+"voice_search.audio_interrupted" = "Naantala ang voice search. Pakisubukan muli.";
 
 /* Action on the agency action sheet that opens the agency's on-demand services */
 "agencies_controller.on_demand_services" = "Mga serbisyong on-demand";
@@ -2334,6 +2374,53 @@
 
 /* Map item line when the place is outside the nearest zone. %@ is the service name */
 "on_demand.address.outside" = "Sa labas ng %@";
+/* Explanation when a service is currently eligible for booking */
+"on_demand.eligibility.eligible" = "Puwedeng i-book";
+
+/* Explanation when a service is eligible until a cutoff deadline. %@ is a relative date/time */
+"on_demand.eligibility.eligible_until_fmt" = "Puwedeng i-book · bago %@";
+
+/* Explanation when booking is too early. %@ is a relative date/time */
+"on_demand.eligibility.too_early_fmt" = "Hindi pa bukas ang booking · magbubukas %@";
+
+/* Explanation when booking is too late. %@ is a relative date/time */
+"on_demand.eligibility.too_late_fmt" = "Lumipas na ang deadline ng booking · noong %@";
+
+/* Explanation when trip origin is outside service zone */
+"on_demand.eligibility.outside_zone_origin" = "Nasa labas ng service area ang pinagmulan ng biyahe";
+
+/* Explanation when trip destination is outside service zone */
+"on_demand.eligibility.outside_zone_destination" = "Nasa labas ng service area ang destinasyon ng biyahe";
+
+/* Explanation when service rules do not connect origin and destination zones */
+"on_demand.eligibility.outside_zone_disconnected" = "Hindi kinokonekta ng serbisyo ang mga zone na ito";
+
+/* Explanation when location point is outside service zone */
+"on_demand.eligibility.outside_zone_point" = "Nasa labas ng service area ang lokasyon";
+
+/* Explanation when origin is missing */
+"on_demand.eligibility.missing_endpoint_origin" = "Kailangan ang lokasyon ng pinagmulan ng biyahe";
+
+/* Explanation when destination is missing */
+"on_demand.eligibility.missing_endpoint_destination" = "Kailangan ang lokasyon ng destinasyon ng biyahe";
+
+/* Explanation when both endpoints are missing */
+"on_demand.eligibility.missing_endpoint_both" = "Kailangan ang mga lokasyon ng pinagmulan at destinasyon";
+
+/* Explanation when service timezone is missing */
+"on_demand.eligibility.unavailable_timezone" = "Hindi available ang iskedyul";
+
+/* Explanation when service does not run on selected date */
+"on_demand.eligibility.unavailable_no_service_date" = "Walang nakaiskedyul na serbisyo sa petsang ito";
+
+/* Explanation when service calendar period has expired */
+"on_demand.eligibility.unavailable_service_ended" = "Natapos na ang serbisyo";
+
+/* Explanation when service requires rider eligibility certification */
+"on_demand.eligibility.unavailable_certification" = "Kailangan ang sertipikasyon ng pasahero";
+
+/* Explanation when booking rules cannot be resolved or service cannot be booked */
+"on_demand.eligibility.unavailable_general" = "Hindi available ang booking";
 
 /* Layers sheet group header */
 "map_layers.group.transit" = "Transportasyon";
@@ -2349,3 +2436,135 @@
 
 /* Label before the rental range chips */
 "map_layers.min_range" = "Min. na range";
+
+/* Button on an error notice that opens a page explaining the problem. */
+"error_toast.details" = "Mga Detalye";
+
+/* Button that starts an email to the app's support team about an error. */
+"problem_details.contact_support" = "Makipag-ugnayan sa Support";
+
+/* Button that copies the technical details of an error to the clipboard. */
+"problem_details.copy_details" = "Kopyahin ang Mga Detalye";
+
+/* Subject of a support email about an error. The first value is the app name, the second a short reference code like 7F3K-Q2. */
+"problem_details.email_subject_fmt" = "Ulat ng problema sa %1$@ %2$@";
+
+/* Section header above technical details meant for the support team. */
+"problem_details.for_support" = "Para sa Support";
+
+/* Row label: app version, iOS version and device model. */
+"problem_details.row.app" = "App";
+
+/* Row label: the technical error code. */
+"problem_details.row.error" = "Error";
+
+/* Row label: a short reference code for this error that the rider can quote to support. Abbreviation of 'Reference'. */
+"problem_details.row.reference" = "Ref";
+
+/* Row label: the transit region in use. */
+"problem_details.row.region" = "Rehiyon";
+
+/* Row label: the web address of the request that failed. */
+"problem_details.row.request" = "Kahilingan";
+
+/* Row label: when the error happened. */
+"problem_details.row.time" = "Oras";
+
+/* Footer under the technical details on the problem details page. */
+"problem_details.support_footer" = "Nasa screenshot ng page na ito ang lahat ng kailangan ng support. Walang kasamang personal na impormasyon o ang kasalukuyan mong lokasyon.";
+
+/* Title of the page that explains an error in detail. */
+"problem_details.title" = "Mga Detalye ng Problema";
+
+/* VoiceOver hint for an actionable search result row. */
+"search_controller.accessibility.open_result" = "Binubuksan ang resultang ito.";
+
+/* VoiceOver hint for a quick search row, which runs a search and keeps the search field open. */
+"search_controller.accessibility.quick_search" = "Hinahanap ito.";
+
+/* The stop number in the stop sheet header's subtitle, followed by " · " and the direction. %@ is the stop's code. */
+"stop_header.stop_code_fmt" = "Hintuan %@";
+
+/* Visible text of the walk and bike pills in the stop sheet header; the icon says which. %d is the time in minutes. */
+"stop_header.travel_minutes_fmt" = "%d min";
+
+/* Button on the stop page revealing recently departed trips. %d is the count. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
+"stop_page.past_toggle_earlier_fmt" = "%d mas maaga";
+
+/* Title of the first tab on the map panel's home sheet: the mixed view of the rider's bookmarks, departures from nearby stops, and recent stops. Short: it is one of three tabs, under an icon. */
+"home_sheet.tab.home" = "Home";
+
+"stop_page.toolbar.bookmark.hint" = "Nagdaragdag ng bookmark para sa hintuang ito.";
+"stop_page.toolbar.more.hint" = "Ipinapakita ang higit pang mga opsyon.";
+"stop_page.toolbar.refresh.hint" = "Nire-refresh ang mga oras ng pagdating.";
+"stop_page.toolbar.refresh.updating_hint" = "Kasalukuyang ina-update ang mga oras ng pagdating.";
+"stop_page.toolbar.schedules.hint" = "Ipinapakita ang mga iskedyul para sa hintuang ito.";
+
+/* Map sheet switch that lets the app offer to track the trip the rider seems to be riding. */
+"map_sheet.trip_suggestions" = "Mga Mungkahing Biyahe";
+
+/* Footer under the Trip Suggestions switch in the Map sheet. */
+"map_sheet.trip_suggestions_footer" = "Mag-alok na subaybayan ang biyahe mo kapag nakasakay ka sa bus. Kailangan ang Tumpak na Lokasyon.";
+
+/* Title of the map card that asks whether the rider is on a particular bus route. %@ is the route's short name, e.g. 'On Route 10?' */
+"trip_suggestion.title_one_fmt" = "Nasa Ruta %@?";
+
+/* Title of the map card shown when the rider seems to be on one of several buses moving with them. */
+"trip_suggestion.title_several_buses" = "Nasa bus?";
+
+/* Title of the map card shown when the rider seems to be on one of several transit vehicles of different kinds (e.g. a bus and a streetcar) moving with them. */
+"trip_suggestion.title_several_vehicles" = "Nasa sasakyan?";
+
+/* Subtitle naming where the suggested trip goes. %@ is the trip's headsign, e.g. 'To Capitol Hill'. */
+"trip_suggestion.destination_fmt" = "Papuntang %@";
+
+/* Button on the trip suggestion card that opens the suggested trip. */
+"trip_suggestion.track_trip" = "Subaybayan ang Biyahe";
+
+/* Button on the trip suggestion card that lists the buses the rider might be on. */
+"trip_suggestion.choose_bus" = "Pumili ng Bus";
+
+/* Button on the trip suggestion card that lists the vehicles, of more than one kind, the rider might be on. */
+"trip_suggestion.choose_vehicle" = "Pumili ng Sasakyan";
+
+/* Title of the sheet listing the buses the rider might be on. */
+"trip_suggestion.choose_title_bus" = "Pumili ng Bus";
+
+/* Title of the sheet listing the transit vehicles, of more than one kind, the rider might be on. */
+"trip_suggestion.choose_title_vehicle" = "Pumili ng Sasakyan";
+
+/* A route in the Choose a Bus list when its trip has no headsign. %@ is the route's short name. */
+"trip_suggestion.route_fmt" = "Ruta %@";
+
+/* A route in the Choose a Bus list. %1$@ is the route's short name, %2$@ the trip's headsign, e.g. 'Route 10 to Capitol Hill'. */
+"trip_suggestion.route_destination_fmt" = "Ruta %1$@ papuntang %2$@";
+
+/* A bus's fleet number in the Choose a Bus list, e.g. 'Bus 4521'. */
+"trip_suggestion.bus_number_fmt" = "Bus %@";
+
+/* A non-bus transit vehicle's fleet number in the Choose a Vehicle list, e.g. 'Vehicle 112'. */
+"trip_suggestion.vehicle_number_fmt" = "Sasakyan %@";
+
+/* How far the rider is from a vehicle in the Choose a Bus list. %@ is a distance, e.g. '30 m away'. */
+"trip_suggestion.distance_fmt" = "%@ ang layo";
+
+/* Title of the map card that asks whether the rider is on a particular non-bus line, such as light rail. %@ is the line's short name, e.g. 'On the 1 Line?' */
+"trip_suggestion.title_one_line_fmt" = "Nasa %@?";
+
+/* Placeholder text in the stop cluster picker's search bar. */
+"stop_cluster_picker.search_placeholder" = "I-filter ayon sa pangalan o ruta";
+
+/* Settings > Weather section title */
+"settings_controller.weather_section.title" = "Panahon";
+
+/* Settings > Weather section > Temperature unit picker */
+"settings_controller.weather_section.temperature_unit" = "Temperatura";
+
+/* Temperature unit option that follows the system's Language & Region setting */
+"settings_controller.weather_section.temperature_unit.system" = "Gamitin ang setting ng sistema";
+
+/* Temperature unit option that always shows Celsius */
+"settings_controller.weather_section.temperature_unit.celsius" = "Digri Celsius (°C)";
+
+/* Temperature unit option that always shows Fahrenheit */
+"settings_controller.weather_section.temperature_unit.fahrenheit" = "Digri Fahrenheit (°F)";

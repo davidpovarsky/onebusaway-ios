@@ -9,6 +9,7 @@
 
 import UIKit
 import OBAKitCore
+import OTPKit
 
 /// Stop-page trip-planner menu actions. Menus and toolbars can gate on
 /// `canPresent` without instantiating a view controller.
@@ -23,34 +24,33 @@ enum StopTripPlannerAction {
     /// map tab can present the planner — see `canPresent`.
     static func isAvailable(application: Application) -> Bool {
         guard application.features.tripPlanning == .running,
-              let region = application.regionsService.currentRegion
-                ?? application.currentRegion,
+              let region = application.regionsService.currentRegion,
               application.userDataStore.isTripPlanningEnabled(for: region) else {
             return false
         }
         return true
     }
 
-    /// Hide the stop-page actions unless the classic tab root can host
-    /// `MapViewController.showTripPlanner`. Map-panel mode leaves
-    /// `viewRouter.rootController` nil; showing the rows there would be a
-    /// dead button.
+    /// Whether the classic tab root can host `MapViewController.showTripPlanner`.
+    /// A host with its own planner (the map panel) doesn't need it: see
+    /// `StopPageActionPresenter.onShowTripPlannerInSheet`.
     static func canPresent(application: Application, from fromController: UIViewController? = nil) -> Bool {
         isAvailable(application: application) && application.viewRouter.rootController(from: fromController) != nil
     }
 
-    /// Pops to the map tab and opens the existing trip planner. No-ops (with
-    /// a log) when `canPresent` is false.
+    /// Pops to the map tab and opens the existing trip planner, with `mode`
+    /// preselected when given. No-ops (with a log) when `canPresent` is false.
     static func present(
         _ action: StopTripPlannerAction,
         stop: Stop,
+        mode: TransportMode? = nil,
         application: Application,
         from fromController: UIViewController? = nil
     ) {
         guard canPresent(application: application, from: fromController),
               let rootController = application.viewRouter.rootController(from: fromController) else {
             if isAvailable(application: application) {
-                Logger.error("StopTripPlannerAction: present dropped — no classic root controller (map-panel mode is active)")
+                Logger.error("StopTripPlannerAction: present dropped — no classic root controller, and the host has no planner of its own")
             }
             return
         }
@@ -63,12 +63,22 @@ enum StopTripPlannerAction {
         // as opening a map item or another panel (#883).
         mapController.dismissStopSheetForReplacement()
 
+        let request = action.request(stop: stop, mode: mode)
+        if let origin = request.origin {
+            mapController.showTripPlanner(origin: origin, destination: nil, preselectedMode: mode)
+        } else if let destination = request.destination {
+            mapController.showTripPlanner(destination: destination, preselectedMode: mode)
+        }
+    }
+
+    /// The planner's request: the stop as destination or origin, and `mode`.
+    func request(stop: Stop, mode: TransportMode?) -> TripPlannerRequest {
         let stopMapItem = TripPlannerEndpoints.mapItem(from: stop)
-        switch action {
+        switch self {
         case .directionsToStop:
-            mapController.showTripPlanner(destination: stopMapItem)
+            return TripPlannerRequest(destination: stopMapItem, transportMode: mode)
         case .directionsFromStop:
-            mapController.showTripPlanner(origin: stopMapItem, destination: nil)
+            return TripPlannerRequest(origin: stopMapItem, transportMode: mode)
         }
     }
 

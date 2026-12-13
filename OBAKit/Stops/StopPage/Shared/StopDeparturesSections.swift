@@ -32,19 +32,25 @@ struct StopDeparturesSections: View {
     /// Whether `walkMinutes` was computed at bike speed — the chronological
     /// divider's wording/icon/color has to match what actually produced it.
     var isBikeMode: Bool = false
+    /// What tapping the walk divider does; the header's walk and bike pills share it.
+    let pillDirections: StopPillDirections
     let minutesAfter: UInt
     let isBrokenBookmark: Bool
     let errorText: String?
+    /// Freshness line for the stale-arrivals notice. `nil` where the
+    /// presentation already shows freshness elsewhere (the pushed page's header
+    /// and toolbar), so it isn't said twice.
+    var staleNoticeStatusText: String?
     let showsDonation: Bool
     let isLoadMoreExhausted: Bool
     let isLoading: Bool
 
     let pastCollapsed: Bool
-    let expandedRouteID: RouteID?
+    let expandedGroupID: String?
 
-    /// Trip ID of the rider's inbound transfer trip, when this stop was opened
-    /// as a transfer destination. Matching departure rows receive a highlight.
-    let highlightedTripID: TripIdentifier?
+    /// `ArrivalDeparture.id` of the rider's inbound transfer trip at this stop,
+    /// when it was opened as a transfer destination. That row gets a highlight.
+    let highlightedDepartureID: String?
 
     let statusProvider: (ArrivalDeparture) -> DepartureStatus
     let alarmLookup: (ArrivalDeparture) -> Alarm?
@@ -61,7 +67,7 @@ struct StopDeparturesSections: View {
     let onSelectOnDemandService: (OnDemandService) -> Void
     let onChangeMode: (StopSort) -> Void
     let onTogglePast: () -> Void
-    let onToggleRoute: (RouteID) -> Void
+    let onToggleGroup: (String) -> Void
     let onSelectDeparture: (ArrivalDeparture) -> Void
     let onAlarmToggle: (ArrivalDeparture) -> Void
     let onRetry: () -> Void
@@ -155,6 +161,17 @@ struct StopDeparturesSections: View {
         // and the only ones where focus should jump to it.
         let isFilterCausedEmpty = content.isFilteredEmpty || content.isDepartureFilterEmpty
 
+        // Directly above the departures it is about, so a rider reading the
+        // countdowns sees first that they stopped updating.
+        if content.showsStaleArrivalsNotice {
+            StopStaleArrivalsNotice(
+                errorText: errorText,
+                statusText: staleNoticeStatusText,
+                isRetrying: isLoading,
+                onRetry: onRetry
+            )
+        }
+
         if content.hasLoadedArrivals {
             Section {
                 StopPageListHeaderRow(
@@ -230,8 +247,9 @@ struct StopDeparturesSections: View {
                 partition: chronologicalPartition,
                 walkMinutes: walkMinutes,
                 isBikeMode: isBikeMode,
+                pillDirections: pillDirections,
                 showPast: !pastCollapsed,
-                highlightedTripID: highlightedTripID,
+                highlightedDepartureID: highlightedDepartureID,
                 statusProvider: statusProvider,
                 alarmLookup: alarmLookup,
                 actionsProvider: actionsProvider,
@@ -240,22 +258,26 @@ struct StopDeparturesSections: View {
         } else {
             GroupedListView(
                 groups: content.routeGroups,
-                expandedRouteID: expandedRouteID,
-                highlightedTripID: highlightedTripID,
+                expandedGroupID: expandedGroupID,
+                highlightedDepartureID: highlightedDepartureID,
                 statusProvider: statusProvider,
                 alarmLookup: alarmLookup,
                 alarmLeadTime: alarmLeadTime,
                 canAlarm: canAlarm,
                 actionsProvider: actionsProvider,
-                onToggleRoute: onToggleRoute,
+                onToggleGroup: onToggleGroup,
                 onSelectDeparture: onSelectDeparture,
                 onAlarmToggle: onAlarmToggle
             )
         }
 
+        if !content.scheduledDepartures.isEmpty {
+            StopSavedTimetableSection(departures: content.scheduledDepartures)
+        }
+
         if content.hasLoadedArrivals {
             StopPageFooterSection(
-                showLoadMore: !isLoadMoreExhausted,
+                showLoadMore: !isLoadMoreExhausted && !content.showsSavedArrivals,
                 isLoading: isLoading,
                 attribution: content.attributionText,
                 onLoadMore: onLoadMore

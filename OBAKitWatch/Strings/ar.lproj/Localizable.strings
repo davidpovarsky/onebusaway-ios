@@ -4,9 +4,6 @@
 /* Progress text */
 "arrivals.loading" = "جارٍ تحميل المغادرات…";
 
-/* Arrivals cannot load without a region */
-"arrivals.no_service" = "لم يتم اختيار منطقة نقل.";
-
 /* VoiceOver: route, headsign, time until departure */
 "arrivals.row.a11y_fmt" = "%1$@ إلى %2$@، %3$@";
 
@@ -22,16 +19,13 @@
 /* Progress text */
 "nearby.locating" = "جارٍ تحديد موقعك…";
 
-/* Shown when a location fix fails or times out */
-"nearby.location_failed" = "تعذّر تحديد موقعك. حاول مرة أخرى.";
-
 /* Shown when location is denied or restricted */
 "nearby.location_denied" = "الوصول إلى الموقع متوقف. تحتاج المواقف القريبة إلى معرفة موقعك.";
 
 /* The fix is outside every supported region */
 "nearby.no_region" = "لا توجد منطقة نقل هنا.";
 
-/* Screen title before a transit region is known */
+/* Nearby screen title */
 "nearby.title" = "بالقرب منك";
 
 /* Progress text while nearby stops' departures load */
@@ -48,3 +42,27 @@
 
 /* Button: show the same route heading the other way */
 "route.switch_direction" = "تبديل الاتجاه";
+
+/* Section title for ungrouped bookmarks */
+"bookmarks.title" = "الإشارات المرجعية";
+
+/* Bookmarks tab bar item title */
+"bookmarks.tab" = "الإشارات المرجعية";
+
+/* Nearby tab bar item title */
+"nearby.tab" = "بالقرب منك";
+
+/* Empty state message when no bookmarks have been saved */
+"bookmarks.empty" = "لا توجد إشارات مرجعية بعد. أضف إشارات مرجعية على iPhone لتراها هنا.";
+
+/* Loading indicator text while bookmarks load */
+"bookmarks.loading" = "جارٍ تحميل الإشارات المرجعية…";
+
+/* Warning shown when nearby departures could not be refreshed and may be out of date */
+"nearby.stale" = "قد تكون هذه البيانات غير حديثة.";
+
+/* %@ is the time the departure was saved, e.g. 8:42 AM */
+"bookmarks.offline_saved_fmt" = "غير متصل، محفوظ في %@";
+
+/* The saved departures have left; the time is from the saved timetable */
+"bookmarks.offline_timetable" = "غير متصل، أوقات الجدول";

@@ -4,9 +4,6 @@
 /* Progress text */
 "arrivals.loading" = "Naglo-load ng mga pag-alis…";
 
-/* Arrivals cannot load without a region */
-"arrivals.no_service" = "Walang napiling rehiyon ng transit.";
-
 /* VoiceOver: route, headsign, time until departure */
 "arrivals.row.a11y_fmt" = "%1$@ papuntang %2$@, %3$@";
 
@@ -22,16 +19,13 @@
 /* Progress text */
 "nearby.locating" = "Hinahanap ang iyong lokasyon…";
 
-/* Shown when a location fix fails or times out */
-"nearby.location_failed" = "Hindi mahanap ang iyong lokasyon. Subukang muli.";
-
 /* Shown when location is denied or restricted */
 "nearby.location_denied" = "Naka-off ang access sa lokasyon. Kailangan ang iyong lokasyon para makita ang mga kalapit na hintuan.";
 
 /* The fix is outside every supported region */
 "nearby.no_region" = "Walang rehiyon ng transit dito.";
 
-/* Screen title before a transit region is known */
+/* Nearby screen title */
 "nearby.title" = "Malapit";
 
 /* Progress text while nearby stops' departures load */
@@ -48,3 +42,27 @@
 
 /* Button: show the same route heading the other way */
 "route.switch_direction" = "Palitan ang direksyon";
+
+/* Section title for ungrouped bookmarks */
+"bookmarks.title" = "Mga Bookmark";
+
+/* Bookmarks tab bar item title */
+"bookmarks.tab" = "Mga Bookmark";
+
+/* Nearby tab bar item title */
+"nearby.tab" = "Malapit";
+
+/* Empty state message when no bookmarks have been saved */
+"bookmarks.empty" = "Wala pang mga bookmark. Magdagdag ng mga bookmark sa iyong iPhone para makita ang mga ito rito.";
+
+/* Loading indicator text while bookmarks load */
+"bookmarks.loading" = "Naglo-load ng mga bookmark…";
+
+/* Warning shown when nearby departures could not be refreshed and may be out of date */
+"nearby.stale" = "Maaaring luma na ang data na ito.";
+
+/* %@ is the time the departure was saved, e.g. 8:42 AM */
+"bookmarks.offline_saved_fmt" = "Offline, na-save nang %@";
+
+/* The saved departures have left; the time is from the saved timetable */
+"bookmarks.offline_timetable" = "Offline, nakatakdang oras";

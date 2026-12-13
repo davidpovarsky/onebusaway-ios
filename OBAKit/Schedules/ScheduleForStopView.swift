@@ -53,12 +53,14 @@ struct ScheduleForStopView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(Strings.close) {
+                        SheetDismissButton(.close) {
                             dismiss()
                         }
                     }
                 }
-                .task(id: stopViewModel.selectedDate) {
+                // The generation is part of the identity so a formatter time
+                // zone change refetches the schedule in the new zone (#1978).
+                .task(id: ScheduleFetchIdentity(selectedDate: stopViewModel.selectedDate, formattersTimeZoneGeneration: stopViewModel.formattersTimeZoneGeneration)) {
                     await stopViewModel.fetchSchedule()
                     if routeViewModel?.routeID != stopViewModel.selectedRouteID {
                         updateRouteViewModel(for: stopViewModel.selectedRouteID)
@@ -80,17 +82,18 @@ struct ScheduleForStopView: View {
 
     @ViewBuilder
     private var content: some View {
-        if stopViewModel.isLoading && stopViewModel.scheduleData == nil {
+        switch stopViewModel.contentState {
+        case .loading:
             ProgressView()
-        } else if let error = stopViewModel.error {
+        case .failed(let error):
             ErrorView(headline: StopScheduleStrings.unableToLoad, error: error, regionName: application.currentRegionName) {
                 Task {
                     await stopViewModel.fetchSchedule()
                 }
             }
-        } else if stopViewModel.scheduleData != nil {
+        case .content:
             scheduleContent
-        } else {
+        case .empty:
             Text(StopScheduleStrings.noScheduleData)
                 .foregroundStyle(.secondary)
         }
@@ -131,6 +134,7 @@ struct ScheduleForStopView: View {
                     displayedComponents: [.date]
                 )
                 .labelsHidden()
+                .environment(\.timeZone, application.formatters.timeZone)
             }
             .padding(.horizontal)
 
@@ -200,7 +204,7 @@ struct ScheduleForStopView: View {
             List(departures) { departure in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(departure.time.formatted(date: .omitted, time: .shortened))
+                        Text(stopViewModel.formatTime(departure.time))
                             .font(.headline)
                         Spacer()
                     }
@@ -213,6 +217,7 @@ struct ScheduleForStopView: View {
                 .padding(.vertical, 4)
             }
             .listStyle(.plain)
+            .id(stopViewModel.formattersTimeZoneGeneration)
         }
     }
 
