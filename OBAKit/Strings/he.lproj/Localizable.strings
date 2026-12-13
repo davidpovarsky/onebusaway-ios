@@ -2510,3 +2510,8 @@
 "israel.catalog.count" = "תחנות במאגר זה";
 "israel.catalog.offline" = "מיקומי התחנות זמינים ללא רשת";
 "israel.catalog.unavailable" = "נתוני התחנות המקומיים אינם זמינים.";
+
+/* Provider-supplied MOT fare products */
+"mot_fare.product.single" = "נסיעה בודדת";
+"mot_fare.product.daily" = "חופשי יומי";
+"mot_fare.product.monthly" = "חופשי חודשי";

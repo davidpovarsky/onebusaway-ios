@@ -87,6 +87,8 @@ nonisolated public struct PriceDTO: Codable, Sendable {
     public let profileId: Int?
     public let profileName: MultiLanguageDTO?
     public let singleRidePrice: Double?
+    public let dailyPrice: Double?
+    public let monthlyPrice: Double?
 }
 
 nonisolated public struct IntermediateStopDTO: Codable, Sendable {

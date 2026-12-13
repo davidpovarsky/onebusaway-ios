@@ -194,7 +194,8 @@ nonisolated public enum MOTItineraryMapper {
             elevationLost: 0,
             elevationGained: 0,
             transfers: max(transitLegCount - 1, 0),
-            legs: legs
+            legs: legs,
+            fareQuotes: MOTFareMapper.quotes(from: dto.travelSummary?.price)
         )
     }
 

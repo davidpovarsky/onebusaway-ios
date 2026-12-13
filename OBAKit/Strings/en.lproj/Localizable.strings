@@ -2506,3 +2506,8 @@
 "israel.catalog.count" = "Stops in this catalog";
 "israel.catalog.offline" = "Stop locations are available offline";
 "israel.catalog.unavailable" = "Local stop data is unavailable.";
+
+/* Provider-supplied MOT fare products */
+"mot_fare.product.single" = "Single ride";
+"mot_fare.product.daily" = "Daily pass";
+"mot_fare.product.monthly" = "Monthly pass";
