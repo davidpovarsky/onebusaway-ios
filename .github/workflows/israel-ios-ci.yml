@@ -79,6 +79,12 @@ jobs:
             -parallel-testing-enabled NO \
             -only-testing:OBAKitTests/MOTDTODecodingTests \
             -only-testing:OBAKitTests/MOTMapperTests \
+            -only-testing:OBAKitTests/MOTFareMapperTests \
+            -only-testing:OBAKitTests/MOTServiceAlertMapperTests \
+            -only-testing:OBAKitTests/ServiceAlertTests \
+            -only-testing:OBAKitTests/ReferencesTests \
+            -only-testing:OBAKitTests/ServiceAlertViewModelTests \
+            -only-testing:OBAKitTests/ServiceAlertPresentationTests \
             -only-testing:OBAKitTests/MOTHTTPClientTests \
             -only-testing:OBAKitTests/MOTCompatibilityDataLoaderTests \
             -only-testing:OBAKitTests/MOTTripPlanningTests \

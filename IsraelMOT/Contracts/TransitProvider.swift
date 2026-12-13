@@ -108,7 +108,7 @@ nonisolated public struct TransitProviderCapabilities: Hashable, Codable, Sendab
         routePreferences: .supported,
         predictions: .supported,
         vehicleLocations: .degraded(reason: "Single-bus real-time route location when reported"),
-        serviceAlerts: .unsupported,
+        serviceAlerts: .supported,
         fares: .supported,
         accessibility: .supported
     )
