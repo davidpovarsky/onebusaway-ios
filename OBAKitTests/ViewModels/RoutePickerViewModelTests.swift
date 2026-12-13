@@ -681,4 +681,67 @@ final class RoutePickerViewModelTests: OBATestCase {
         #expect(vm.filteredRoutes.map(\.id) == ["1_10001"])
     }
 
+    /// A cached query must keep its generation and route identity when an older
+    /// response arrives. This uses fixture requests, not live MOT or UI input.
+    @Test(.timeLimit(.minutes(1))) @MainActor
+    func cachedQueryKeepsOwnershipWhenOlderResponseCompletes() async throws {
+        let loader = MockDataLoader(testName: name)
+        try stubRouteSearch(dataLoader: loader, query: "3")
+        try stubRouteSearch(dataLoader: loader, query: "31")
+        try stubRouteSearch(dataLoader: loader, query: "64")
+        let gate = GatedDataLoader(loader, gating: { request in
+            guard let url = request.url, url.path.contains("/api/where/routes-for-location.json") else { return false }
+            return URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "query" })?.value == "64"
+        }, holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let app = createApplication(dataLoader: loader, transport: gate)
+        let vm = RoutePickerViewModel(application: app)
+
+        await vm.performSearchAndWait("3")
+        #expect(vm.filteredRoutes.map(\.id) == ["1_3"])
+        #expect(vm.loadError == nil)
+        #expect(vm.didFinishLoading)
+        #expect(!vm.isSearching)
+
+        await vm.performSearchAndWait("31")
+        #expect(vm.filteredRoutes.map(\.id) == ["1_31"])
+        #expect(vm.loadError == nil)
+        #expect(vm.didFinishLoading)
+        #expect(!vm.isSearching)
+
+        let older = Task { await vm.performSearchAndWait("64") }
+        await gate.waitForRequest()
+        #expect(vm.isSearching)
+        #expect(vm.loadError == nil)
+
+        // Revisit 31 from the cache while the actual 64 fixture response is held.
+        await vm.performSearchAndWait("31")
+        #expect(vm.filteredRoutes.map(\.id) == ["1_31"])
+        #expect(vm.loadError == nil)
+        #expect(vm.didFinishLoading)
+        #expect(!vm.isSearching)
+        let queriesBeforeRelease = loader.recordedRequestURLs.filter {
+            $0.path.contains("/api/where/routes-for-location.json")
+        }.compactMap {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "query" })?.value
+        }
+        #expect(queriesBeforeRelease == ["3", "31", "64"])
+
+        gate.releaseRequest()
+        await older.value
+        #expect(vm.filteredRoutes.map(\.id) == ["1_31"])
+        #expect(vm.loadError == nil)
+        #expect(vm.didFinishLoading)
+        #expect(!vm.isSearching)
+        let queriesAfterRelease = loader.recordedRequestURLs.filter {
+            $0.path.contains("/api/where/routes-for-location.json")
+        }.compactMap {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "query" })?.value
+        }
+        #expect(queriesAfterRelease == ["3", "31", "64"])
+    }
+
 }
