@@ -28,6 +28,10 @@ final class IsraelTransitRepairUITests: XCTestCase {
             finalAttachment.name = "Final_Transit_Repair_State"
             finalAttachment.lifetime = .keepAlways
             add(finalAttachment)
+            let accessibilityAttachment = XCTAttachment(string: app.debugDescription)
+            accessibilityAttachment.name = "Final_Transit_Repair_AX"
+            accessibilityAttachment.lifetime = .keepAlways
+            add(accessibilityAttachment)
         }
         app = nil
     }
