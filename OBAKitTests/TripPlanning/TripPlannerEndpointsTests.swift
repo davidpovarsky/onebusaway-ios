@@ -23,6 +23,13 @@ final class TripPlannerEndpointsTests: OBATestCase {
 
     nonisolated private final class PlacemarkWithoutPostalAddress: CLPlacemark, @unchecked Sendable {
         override var postalAddress: CNPostalAddress? { nil }
+        override var name: String? { nil }
+        override var thoroughfare: String? { nil }
+        override var locality: String? { nil }
+    }
+
+    nonisolated private final class NamedPlacemark: CLPlacemark, @unchecked Sendable {
+        override var name: String? { "כתובת בדיקה" }
     }
 
     @Test func `Stop maps to MKMapItem with stop title and coordinate`() throws {
@@ -138,6 +145,99 @@ final class TripPlannerEndpointsTests: OBATestCase {
             #expect(mapItem.placemark.postalAddress?.country.isEmpty != false)
             #expect(mapItem.placemark.postalAddress?.isoCountryCode.isEmpty != false)
         }
+    }
+
+
+    @Test(arguments: ["missing", "empty", "unavailable", "unrelated-cancel-code", "addressless"])
+    func droppedPinRemainsUsableWithoutAnAddress(scenario: String) throws {
+        let pin = UserDroppedPin()
+        pin.coordinate = CLLocationCoordinate2D(latitude: 31.814820123, longitude: 35.199710987)
+        pin.title = "Old result"
+        pin.subtitle = "Old address"
+        let address = CNMutablePostalAddress()
+        address.street = "רחוב קודם 4"
+        address.city = "ירושלים"
+        let partialPlacemark = NamedPlacemark(placemark: MKPlacemark(
+            coordinate: CLLocationCoordinate2D(latitude: 31.8155, longitude: 35.2004),
+            postalAddress: address
+        ))
+        let placemarks: [CLPlacemark]?
+        let error: Error?
+        switch scenario {
+        case "missing":
+            placemarks = nil
+            error = nil
+        case "empty":
+            placemarks = []
+            error = nil
+        case "unavailable":
+            placemarks = [partialPlacemark]
+            error = NSError(domain: kCLErrorDomain, code: CLError.network.rawValue)
+        case "unrelated-cancel-code":
+            placemarks = nil
+            error = NSError(domain: "Fixture.Provider", code: CLError.geocodeCanceled.rawValue)
+        case "addressless":
+            placemarks = [PlacemarkWithoutPostalAddress(placemark: partialPlacemark)]
+            error = nil
+        default:
+            Issue.record("Unexpected fixture")
+            return
+        }
+
+        let mapItem = try #require(pin.resolveGeocodeResult(placemarks: placemarks, error: error))
+        let origin = try #require(TripPlannerEndpoints.origin(explicit: mapItem, currentLocation: nil))
+        let destination = try #require(TripPlannerEndpoints.destination(from: mapItem))
+
+        #expect(pin.title == UserDroppedPin.defaultTitle)
+        #expect(pin.subtitle == "31.814820123, 35.199710987")
+        #expect(mapItem.name == UserDroppedPin.defaultTitle)
+        #expect(mapItem.placemark.coordinate.latitude == 31.814820123)
+        #expect(mapItem.placemark.coordinate.longitude == 35.199710987)
+        #expect(origin.latitude == 31.814820123)
+        #expect(origin.longitude == 35.199710987)
+        #expect(destination.latitude == 31.814820123)
+        #expect(destination.longitude == 35.199710987)
+        #expect(mapItem.placemark.postalAddress?.street.isEmpty != false)
+        #expect(mapItem.placemark.postalAddress?.city.isEmpty != false)
+        #expect(mapItem.placemark.postalAddress?.country.isEmpty != false)
+        #expect(mapItem.placemark.postalAddress?.isoCountryCode.isEmpty != false)
+    }
+
+    @Test func cancelledPinGeocodeDoesNotPublishOrReplaceItsLabels() {
+        let pin = UserDroppedPin()
+        pin.coordinate = CLLocationCoordinate2D(latitude: 31.814820123, longitude: 35.199710987)
+        pin.title = "Selected point"
+        pin.subtitle = "Existing details"
+        let error = NSError(domain: kCLErrorDomain, code: CLError.geocodeCanceled.rawValue)
+
+        #expect(pin.resolveGeocodeResult(placemarks: nil, error: error) == nil)
+        #expect(pin.title == "Selected point")
+        #expect(pin.subtitle == "Existing details")
+        #expect(pin.coordinate.latitude == 31.814820123)
+        #expect(pin.coordinate.longitude == 35.199710987)
+    }
+
+    @Test func resolvedPinKeepsRealAddressAndLocalizedName() throws {
+        let pin = UserDroppedPin()
+        pin.coordinate = CLLocationCoordinate2D(latitude: 31.814820123, longitude: 35.199710987)
+        let address = CNMutablePostalAddress()
+        address.street = "רחוב בדיקה 7"
+        address.city = "ירושלים"
+        address.country = "ישראל"
+        address.isoCountryCode = "IL"
+        let placemark = NamedPlacemark(placemark: MKPlacemark(
+            coordinate: CLLocationCoordinate2D(latitude: 31.8155, longitude: 35.2004),
+            postalAddress: address
+        ))
+
+        let mapItem = try #require(pin.resolveGeocodeResult(placemarks: [placemark], error: nil))
+
+        #expect(pin.title == "כתובת בדיקה")
+        #expect(mapItem.name == "כתובת בדיקה")
+        #expect(mapItem.placemark.postalAddress?.street == "רחוב בדיקה 7")
+        #expect(mapItem.placemark.postalAddress?.city == "ירושלים")
+        #expect(mapItem.placemark.coordinate.latitude == 31.814820123)
+        #expect(mapItem.placemark.coordinate.longitude == 35.199710987)
     }
 
 }
