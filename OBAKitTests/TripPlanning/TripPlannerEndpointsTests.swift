@@ -7,6 +7,7 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import Contacts
 import CoreLocation
 import MapKit
 import Testing
@@ -88,4 +89,45 @@ final class TripPlannerEndpointsTests: OBATestCase {
         #expect(destination?.longitude == -122.35)
         #expect(TripPlannerEndpoints.destination(from: nil) == nil)
     }
+
+    @Test(arguments: [true, false])
+    func droppedPinKeepsSelectedCoordinateWhenAddressIsNearby(hasPostalAddress: Bool) {
+        let pin = UserDroppedPin()
+        pin.coordinate = CLLocationCoordinate2D(latitude: 31.814820123, longitude: 35.199710987)
+        pin.title = "מוצא בדיקה"
+        let nearbyCoordinate = CLLocationCoordinate2D(latitude: 31.8155, longitude: 35.2004)
+        let placemark: MKPlacemark
+        if hasPostalAddress {
+            let address = CNMutablePostalAddress()
+            address.street = "רחוב בדיקה 7"
+            address.city = "ירושלים"
+            address.country = "ישראל"
+            address.isoCountryCode = "IL"
+            placemark = MKPlacemark(coordinate: nearbyCoordinate, postalAddress: address)
+        } else {
+            placemark = MKPlacemark(coordinate: nearbyCoordinate)
+        }
+
+        let mapItem = pin.mapItem(addressFrom: placemark)
+        let origin = TripPlannerEndpoints.origin(explicit: mapItem, currentLocation: nil)
+        let destination = TripPlannerEndpoints.destination(from: mapItem)
+
+        #expect(mapItem.placemark.coordinate.latitude == 31.814820123)
+        #expect(mapItem.placemark.coordinate.longitude == 35.199710987)
+        #expect(origin?.latitude == 31.814820123)
+        #expect(origin?.longitude == 35.199710987)
+        #expect(destination?.latitude == 31.814820123)
+        #expect(destination?.longitude == 35.199710987)
+        #expect(mapItem.name == "מוצא בדיקה")
+        #expect(origin?.title == "מוצא בדיקה")
+        #expect(destination?.title == "מוצא בדיקה")
+        if hasPostalAddress {
+            #expect(mapItem.placemark.postalAddress?.street == "רחוב בדיקה 7")
+            #expect(mapItem.placemark.postalAddress?.city == "ירושלים")
+            #expect(mapItem.placemark.postalAddress?.isoCountryCode == "IL")
+        } else {
+            #expect(mapItem.placemark.postalAddress == nil)
+        }
+    }
+
 }

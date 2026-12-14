@@ -52,6 +52,13 @@ public class UserDroppedPin: MKPointAnnotation {
         super.init()
     }
 
+    /// Builds the map item shared by the pin card and trip-planner endpoints.
+    func mapItem(addressFrom placemark: CLPlacemark) -> MKMapItem {
+        let mapItem = MKMapItem(placemark: MKPlacemark(placemark: placemark))
+        mapItem.name = title
+        return mapItem
+    }
+
     /// The name of a pin whose location has no better one. VoiceOver reads it as
     /// the pin's label, and the map item card shows it as a title.
     nonisolated static var defaultTitle: String {
@@ -1483,8 +1490,7 @@ public class MapRegionManager: NSObject,
         self.updateAnnotation(annotation, with: placemark)
 
         // Create and Store MapItem
-        let mapItem = MKMapItem(placemark: MKPlacemark(placemark: placemark))
-        mapItem.name = annotation.title // Ensure the MapItem has the name we just generated
+        let mapItem = annotation.mapItem(addressFrom: placemark)
 
         // Store in Dictionary
         self.userMapItems[annotation] = mapItem
