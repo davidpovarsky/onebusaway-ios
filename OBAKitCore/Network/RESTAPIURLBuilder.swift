@@ -235,7 +235,10 @@ extension RESTAPIURLBuilder {
             args["vehicleId"] = vehicleID
         }
 
-        if let stopSequence, stopSequence > 0 {
+        // MOT uses zero-based stop orders. Keep the legacy OBA omission of zero
+        // while preserving a known first visit in the MOT compatibility adapter.
+        let isMOTLookup = stopID.hasPrefix("mot:stop:") || tripID.hasPrefix("mot:trip:")
+        if let stopSequence, stopSequence > 0 || (stopSequence == 0 && isMOTLookup) {
             args["stopSequence"] = stopSequence
         }
 

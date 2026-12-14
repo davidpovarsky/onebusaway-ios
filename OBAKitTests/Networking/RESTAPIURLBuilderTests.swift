@@ -160,6 +160,29 @@ final class RESTAPIURLBuilderTests {
         #expect(queryValue(url, "geometryDetail") == "none")
     }
     @Test(arguments: [nil, 0, 7] as [Int?])
+    func motArrivalLookupPreservesKnownZeroAndOmitsUnknownSequence(_ sequence: Int?) throws {
+        let url = builder.getTripArrivalDepartureAtStop(
+            stopID: "mot:stop:987654321", tripID: "mot:trip:33285_loop",
+            serviceDate: Date(timeIntervalSince1970: 1_923_264_000),
+            vehicleID: nil, stopSequence: sequence
+        )
+        #expect(queryValue(url, "stopSequence") == sequence.map(String.init))
+    }
+
+    @Test(arguments: [
+        ("mot:stop:987654321", "33285:loop"),
+        ("987654321", "mot:trip:33285_loop")
+    ])
+    func motArrivalLookupPreservesZeroForNamespacedStopOrTrip(_ stopID: String, _ tripID: String) {
+        let url = builder.getTripArrivalDepartureAtStop(
+            stopID: stopID, tripID: tripID,
+            serviceDate: Date(timeIntervalSince1970: 1_923_264_000),
+            vehicleID: nil, stopSequence: 0
+        )
+        #expect(queryValue(url, "stopSequence") == "0")
+    }
+
+    @Test(arguments: [nil, 0, 7] as [Int?])
     func arrivalLookupOmitsUnknownSequenceAndPreservesKnownWireValues(_ sequence: Int?) throws {
         let url = builder.getTripArrivalDepartureAtStop(
             stopID: "1_10020", tripID: "1_trip", serviceDate: Date(timeIntervalSince1970: 1_700_000_000),

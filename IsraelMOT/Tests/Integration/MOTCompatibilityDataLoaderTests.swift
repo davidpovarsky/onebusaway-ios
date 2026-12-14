@@ -1613,6 +1613,19 @@ struct MOTCompatibilityDataLoaderTests {
         #expect(decoded.entry.predictedArrival == Date(timeIntervalSince1970: 1_923_293_520))
     }
 
+    @Test func testKnownZeroSequenceSelectsTheFirstVisitWithinTheExactTrip() async throws {
+        let bytes = try await sequenceFixtureResponse(
+            scenario: "loop-known", tripID: "mot:trip:33285_loop", stopSequence: 0
+        )
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<ArrivalDeparture>.self, from: bytes)
+
+        #expect(decoded.entry.tripID == "mot:trip:33285_loop")
+        #expect(decoded.entry.stopSequence == 0)
+        #expect(decoded.entry.scheduledArrival == Date(timeIntervalSince1970: 1_923_292_800))
+        #expect(!decoded.entry.predicted)
+    }
+
     @Test func testUniqueExactTripDoesNotInventARequestedSequence() async throws {
         let bytes = try await sequenceFixtureResponse(
             scenario: "unique-unknown", tripID: "mot:trip:33285_1923292800", stopSequence: 9
