@@ -10,6 +10,9 @@
 import SwiftUI
 import UIKit
 import OBAKitCore
+#if DEBUG && targetEnvironment(simulator)
+import MapKit
+#endif
 
 /// UIKit root for the experimental SwiftUI map-panel experience. Hosts
 /// `MapPanelRootView` as its single child controller and surfaces nothing
@@ -25,6 +28,18 @@ public final class MapPanelRootController: UIViewController {
 
     public init(application: Application) {
         let coordinator = SheetCoordinator<AppSheetRoute>(root: .home)
+#if DEBUG && targetEnvironment(simulator)
+        // Isolate provider-options UI acceptance from the classic-only stop menu.
+        // Both explicit fixture opt-ins are required; this is not a rider entry point.
+        let processInfo = ProcessInfo.processInfo
+        if processInfo.arguments.contains("--israel-ui-planner-options"),
+           processInfo.environment["ISRAEL_UI_ROUTE_FIXTURE"] == "1",
+           let stop = IsraelRouteAcceptanceFixtureLoader.plannerOriginStop {
+            let origin = MKMapItem(placemark: MKPlacemark(coordinate: stop.location))
+            origin.name = stop.name.localizedName()
+            coordinator.push(.tripPlanner(TripPlannerRequest(origin: origin, destination: nil)))
+        }
+#endif
         let bridge = TripPresentationBridge(coordinator: coordinator)
         let displayModel = MapSearchDisplayModel()
         // Built here, not inside `MapPanelRootView`, because the factory is

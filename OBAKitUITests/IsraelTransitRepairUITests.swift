@@ -28,6 +28,10 @@ final class IsraelTransitRepairUITests: XCTestCase {
             finalAttachment.name = "Final_Transit_Repair_State"
             finalAttachment.lifetime = .keepAlways
             add(finalAttachment)
+            let accessibilityAttachment = XCTAttachment(string: app.debugDescription)
+            accessibilityAttachment.name = "Final_Transit_Repair_AX"
+            accessibilityAttachment.lifetime = .keepAlways
+            add(accessibilityAttachment)
         }
         app = nil
     }
@@ -562,9 +566,23 @@ final class IsraelTransitRepairUITests: XCTestCase {
                 "-OTPKit.TripOptions.maxWalkingDistance", "402",
                 "-OTPKit.TripOptions.routePreference", "transfers",
                 "-OTPKit.TripOptions.wheelchairAccessible", "YES"
-            ]
+            ] + (useMapPanel ? ["--israel-ui-planner-options"] : [])
         )
         XCTAssertTrue(try locateAndVerifyMap().exists)
+        if useMapPanel {
+            // This scenario accepts rendered options and persistence, not Stop -> planner navigation.
+            // The app opens its real planner sheet from the same opted-in fixture origin.
+            XCTAssertTrue(app.buttons["otp.trip_planner.options"].waitForExistence(timeout: 10))
+            let origins = app.buttons
+                .containing(.staticText, identifier: "מ-")
+                .containing(.staticText, identifier: "מוצא בדיקה")
+            let origin = origins.firstMatch
+            XCTAssertTrue(origin.exists, "The real origin control must show the fixture stop name")
+            XCTAssertEqual(origins.count, 1, "Exactly one From control must identify the fixture origin")
+            XCTAssertTrue(origin.isHittable, "The fixture origin must be visible in the active planner")
+            assertPlannerCannotSubmit()
+            return
+        }
         let search = try XCTUnwrap([
             app.buttons["oba.search_pill"], app.searchFields["oba.search_field"],
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
@@ -664,7 +682,14 @@ final class IsraelTransitRepairUITests: XCTestCase {
     }
 
     private func option(_ suffix: String) -> XCUIElement {
-        app.descendants(matching: .any)["israel.planner.options." + suffix].firstMatch
+        let row = app.descendants(matching: .any)["israel.planner.options." + suffix].firstMatch
+        if suffix == "transfers" || suffix.hasPrefix("transport.") {
+            // SwiftUI exposes the labelled row as a Switch and the actual control
+            // as its Switch child. Target the control in either layout direction;
+            // the row's midpoint can be empty space outside the switch.
+            return row.switches.firstMatch
+        }
+        return row
     }
 
     private func revealOption(_ element: XCUIElement, towardTop: Bool = false) throws -> XCUIElement {
@@ -705,7 +730,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
     private func assertPlannerCannotSubmit() {
         let findRoutes = app.buttons["otp.trip_planner.find_routes"]
         XCTAssertTrue(findRoutes.waitForExistence(timeout: 5))
-        XCTAssertFalse(findRoutes.isEnabled, "Directions from Here must leave destination empty")
+        XCTAssertFalse(findRoutes.isEnabled, "The fixture origin must leave destination empty")
     }
 
     private func assertGenericPlannerSummariesAreHidden() {
