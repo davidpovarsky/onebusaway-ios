@@ -52,9 +52,16 @@ public class UserDroppedPin: MKPointAnnotation {
         super.init()
     }
 
-    /// Builds the map item shared by the pin card and trip-planner endpoints.
+    /// Uses reverse geocoding only for the address. A nearby address must not
+    /// move the point the user selected for planning, sharing, or nearby stops.
     func mapItem(addressFrom placemark: CLPlacemark) -> MKMapItem {
-        let mapItem = MKMapItem(placemark: MKPlacemark(placemark: placemark))
+        let pinPlacemark: MKPlacemark
+        if let postalAddress = placemark.postalAddress {
+            pinPlacemark = MKPlacemark(coordinate: coordinate, postalAddress: postalAddress)
+        } else {
+            pinPlacemark = MKPlacemark(coordinate: coordinate)
+        }
+        let mapItem = MKMapItem(placemark: pinPlacemark)
         mapItem.name = title
         return mapItem
     }
