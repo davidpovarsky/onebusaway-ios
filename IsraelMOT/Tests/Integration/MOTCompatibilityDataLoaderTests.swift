@@ -1613,6 +1613,22 @@ struct MOTCompatibilityDataLoaderTests {
         #expect(decoded.entry.predictedArrival == Date(timeIntervalSince1970: 1_923_293_520))
     }
 
+    @Test func testUnknownVisitsWithEqualSchedulesRemainDistinct() async throws {
+        let bytes = try await sequenceFixtureResponse(scenario: "loop-coincident")
+        let envelope = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let data = try #require(envelope["data"] as? [String: Any])
+        let entry = try #require(data["entry"] as? [String: Any])
+        let records = try #require(entry["arrivalsAndDepartures"] as? [[String: Any]])
+        #expect(records.count == 2, "The provider and compatibility bridge supplied both observations")
+        #expect(records.allSatisfy { $0["stopSequence"] == nil })
+
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: bytes)
+        let arrivals = decoded.entry.arrivalsAndDepartures
+        #expect(arrivals.count == 2, "Equal schedules do not prove that unknown observations are one visit")
+        #expect(Set(arrivals.map(\.id)).count == 2, "Identity-keyed rows must retain both observations")
+    }
+
     @Test func testKnownZeroSequenceSelectsTheFirstVisitWithinTheExactTrip() async throws {
         let bytes = try await sequenceFixtureResponse(
             scenario: "loop-known", tripID: "mot:trip:33285_loop", stopSequence: 0
@@ -1653,7 +1669,7 @@ private nonisolated final class MOTSequenceAcceptanceProtocol: URLProtocol, @unc
         }
         let scenario = request.value(forHTTPHeaderField: "X-MOT-Sequence-Fixture") ?? ""
         let scenarios = [
-            "missing", "null", "known", "loop", "loop-known", "loop-mixed",
+            "missing", "null", "known", "loop", "loop-known", "loop-mixed", "loop-coincident",
             "unique-known", "unique-unknown", "alias"
         ]
         guard scenarios.contains(scenario) else {
@@ -1694,6 +1710,7 @@ private nonisolated final class MOTSequenceAcceptanceProtocol: URLProtocol, @unc
                 first["staticTripId"] = "loop"
                 second["staticTripId"] = "loop"
             }
+            if scenario == "loop-coincident" { second["staticArrivalTime"] = first["staticArrivalTime"] }
             if scenario == "loop-mixed" { second["stopOrder"] = 3 }
             if scenario == "unique-known" || scenario == "alias" { first["stopOrder"] = 3 }
             if scenario == "alias" { first["staticTripId"] = "12345" }
