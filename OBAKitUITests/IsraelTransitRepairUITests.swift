@@ -562,9 +562,23 @@ final class IsraelTransitRepairUITests: XCTestCase {
                 "-OTPKit.TripOptions.maxWalkingDistance", "402",
                 "-OTPKit.TripOptions.routePreference", "transfers",
                 "-OTPKit.TripOptions.wheelchairAccessible", "YES"
-            ]
+            ] + (useMapPanel ? ["--israel-ui-planner-options"] : [])
         )
         XCTAssertTrue(try locateAndVerifyMap().exists)
+        if useMapPanel {
+            // This scenario accepts rendered options and persistence, not Stop -> planner navigation.
+            // The app opens its real planner sheet from the same opted-in fixture origin.
+            XCTAssertTrue(app.buttons["otp.trip_planner.options"].waitForExistence(timeout: 10))
+            let origins = app.buttons
+                .containing(.staticText, identifier: "מ-")
+                .containing(.staticText, identifier: "מוצא בדיקה")
+            let origin = origins.firstMatch
+            XCTAssertTrue(origin.exists, "The real origin control must show the fixture stop name")
+            XCTAssertEqual(origins.count, 1, "Exactly one From control must identify the fixture origin")
+            XCTAssertTrue(origin.isHittable, "The fixture origin must be visible in the active planner")
+            assertPlannerCannotSubmit()
+            return
+        }
         let search = try XCTUnwrap([
             app.buttons["oba.search_pill"], app.searchFields["oba.search_field"],
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
@@ -705,7 +719,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
     private func assertPlannerCannotSubmit() {
         let findRoutes = app.buttons["otp.trip_planner.find_routes"]
         XCTAssertTrue(findRoutes.waitForExistence(timeout: 5))
-        XCTAssertFalse(findRoutes.isEnabled, "Directions from Here must leave destination empty")
+        XCTAssertFalse(findRoutes.isEnabled, "The fixture origin must leave destination empty")
     }
 
     private func assertGenericPlannerSummariesAreHidden() {

@@ -32,6 +32,12 @@ nonisolated final class IsraelRouteAcceptanceFixtureLoader: NSObject, URLDataLoa
         ]
     }
 
+    /// The options fixture reuses the same stop data as route/stop acceptance.
+    /// An absent origin leaves the test entry closed instead of inventing a place.
+    static var plannerOriginStop: TransitStop? {
+        IsraelRouteAcceptanceFixtureLoader().stops.first { $0.code.rawValue == 99171 }
+    }
+
     private var vehicleLocation: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: 31.793, longitude: 35.213)
     }
