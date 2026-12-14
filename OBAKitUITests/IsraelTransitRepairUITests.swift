@@ -682,7 +682,14 @@ final class IsraelTransitRepairUITests: XCTestCase {
     }
 
     private func option(_ suffix: String) -> XCUIElement {
-        app.descendants(matching: .any)["israel.planner.options." + suffix].firstMatch
+        let row = app.descendants(matching: .any)["israel.planner.options." + suffix].firstMatch
+        if suffix == "transfers" || suffix.hasPrefix("transport.") {
+            // SwiftUI exposes the labelled row as a Switch and the actual control
+            // as its Switch child. Target the control in either layout direction;
+            // the row's midpoint can be empty space outside the switch.
+            return row.switches.firstMatch
+        }
+        return row
     }
 
     private func revealOption(_ element: XCUIElement, towardTop: Bool = false) throws -> XCUIElement {
