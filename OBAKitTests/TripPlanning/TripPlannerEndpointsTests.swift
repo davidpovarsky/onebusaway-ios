@@ -21,6 +21,10 @@ import OTPKit
 @Suite(.serialized)
 final class TripPlannerEndpointsTests: OBATestCase {
 
+    private final class PlacemarkWithoutPostalAddress: CLPlacemark, @unchecked Sendable {
+        override var postalAddress: CNPostalAddress? { nil }
+    }
+
     @Test func `Stop maps to MKMapItem with stop title and coordinate`() throws {
         let stop = try #require(Fixtures.loadSomeStops().first)
         let mapItem = TripPlannerEndpoints.mapItem(from: stop)
@@ -96,7 +100,7 @@ final class TripPlannerEndpointsTests: OBATestCase {
         pin.coordinate = CLLocationCoordinate2D(latitude: 31.814820123, longitude: 35.199710987)
         pin.title = "מוצא בדיקה"
         let nearbyCoordinate = CLLocationCoordinate2D(latitude: 31.8155, longitude: 35.2004)
-        let placemark: MKPlacemark
+        let placemark: CLPlacemark
         if hasPostalAddress {
             let address = CNMutablePostalAddress()
             address.street = "רחוב בדיקה 7"
@@ -105,7 +109,8 @@ final class TripPlannerEndpointsTests: OBATestCase {
             address.isoCountryCode = "IL"
             placemark = MKPlacemark(coordinate: nearbyCoordinate, postalAddress: address)
         } else {
-            placemark = MKPlacemark(coordinate: nearbyCoordinate)
+            placemark = PlacemarkWithoutPostalAddress(placemark: MKPlacemark(coordinate: nearbyCoordinate))
+            #expect(placemark.postalAddress == nil)
         }
 
         let mapItem = pin.mapItem(addressFrom: placemark)
@@ -126,7 +131,12 @@ final class TripPlannerEndpointsTests: OBATestCase {
             #expect(mapItem.placemark.postalAddress?.city == "ירושלים")
             #expect(mapItem.placemark.postalAddress?.isoCountryCode == "IL")
         } else {
-            #expect(mapItem.placemark.postalAddress == nil)
+            // MapKit may expose an empty postal-address object for a coordinate.
+            // Missing address data must stay empty rather than gain a guessed label.
+            #expect(mapItem.placemark.postalAddress?.street.isEmpty != false)
+            #expect(mapItem.placemark.postalAddress?.city.isEmpty != false)
+            #expect(mapItem.placemark.postalAddress?.country.isEmpty != false)
+            #expect(mapItem.placemark.postalAddress?.isoCountryCode.isEmpty != false)
         }
     }
 
