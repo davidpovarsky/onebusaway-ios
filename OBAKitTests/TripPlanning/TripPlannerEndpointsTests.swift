@@ -21,7 +21,7 @@ import OTPKit
 @Suite(.serialized)
 final class TripPlannerEndpointsTests: OBATestCase {
 
-    private final class PlacemarkWithoutPostalAddress: CLPlacemark, @unchecked Sendable {
+    nonisolated private final class PlacemarkWithoutPostalAddress: CLPlacemark, @unchecked Sendable {
         override var postalAddress: CNPostalAddress? { nil }
     }
 
