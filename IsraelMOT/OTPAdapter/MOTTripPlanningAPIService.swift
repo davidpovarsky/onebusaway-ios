@@ -18,26 +18,28 @@ nonisolated public final class MOTTripPlanningAPIService: Sendable {
     private let client: MOTHTTPClient
     private let endpoints: MOTEndpoints
     private let optionsProvider: @Sendable () async -> MOTPlannerOptions
+    private let now: @Sendable () -> Date
     public let baseURL: URL
 
     public init(
         baseURL: URL = URL(string: "https://api.bus.gov.il/prod/route-planner-prod/api/")!,
         client: MOTHTTPClient = MOTHTTPClient(),
+        now: @escaping @Sendable () -> Date = { Date() },
         optionsProvider: @escaping @Sendable () async -> MOTPlannerOptions = { .default }
     ) {
         self.baseURL = baseURL
         self.endpoints = MOTEndpoints(plannerBase: baseURL)
         self.client = client
+        self.now = now
         self.optionsProvider = optionsProvider
     }
 
-    /// Formats a Date in Asia/Jerusalem wall-clock time without a trailing 'Z',
-    /// matching the format expected by the MOT RoutePlanning/GetRoutes backend.
+    /// Serializes the selected instant like the MOT passenger UI: UTC with
+    /// milliseconds. Calendar-day and clock selection remain in Israel time.
     public static func formatRequestDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "Asia/Jerusalem") ?? TimeZone(secondsFromGMT: 7200)!
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter.string(from: date)
     }
 }
@@ -82,16 +84,17 @@ nonisolated extension MOTTripPlanningAPIService: APIService {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Jerusalem") ?? TimeZone(secondsFromGMT: 7200)!
         var components = calendar.dateComponents([.year, .month, .day], from: request.date)
-        let clock = calendar.dateComponents([.hour, .minute, .second], from: request.time)
+        let clock = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: request.time)
         components.hour = clock.hour
         components.minute = clock.minute
         components.second = clock.second
+        components.nanosecond = clock.nanosecond
         guard let selectedDateTime = calendar.date(from: components) else {
             throw MOTTripPlanningError.serverError("לא ניתן לעבד את התאריך והשעה שנבחרו.")
         }
         let isoDate = Self.formatRequestDate(selectedDateTime)
 
-        let isFuture = request.arriveBy || selectedDateTime >= Date().addingTimeInterval(-60)
+        let isFuture = request.arriveBy || selectedDateTime.timeIntervalSince(now()) > 60 * 60
 
         let optionsDTO = GetRoutesOptionsDTO(
             isAccessible: request.wheelchairAccessible,

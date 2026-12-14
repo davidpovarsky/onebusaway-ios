@@ -51,6 +51,22 @@ private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unch
             Issue.record("An unsupported planner request reached the HTTP transport")
             client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
             return
+        case "time-contract":
+            guard let encoded = request.value(forHTTPHeaderField: "X-MOT-Expected-Time"),
+                  let expectedData = Data(base64Encoded: encoded),
+                  let expected = try? JSONSerialization.jsonObject(with: expectedData) as? [String: Any],
+                  let payload = requestJSON(),
+                  let route = payload["route"] as? [String: Any],
+                  let options = route["options"] as? [String: Any],
+                  let returned = payload["returnedRouteOptions"] as? [String: Any],
+                  let arriveBy = expected["arriveBy"] as? Bool,
+                  options[arriveBy ? "arrivalTime" : "departureTime"] as? String == expected["time"] as? String,
+                  options[arriveBy ? "departureTime" : "arrivalTime"] is NSNull,
+                  returned["isFutureSearch"] as? Bool == expected["isFutureSearch"] as? Bool else {
+                send(#"{"success":false,"message":"Planner time POST differs from fixture contract","data":[]}"#, url: url)
+                return
+            }
+            body = Self.validResponse
         case "options":
             guard let encoded = request.value(forHTTPHeaderField: "X-MOT-Expected-Options"),
                   let expectedData = Data(base64Encoded: encoded),
@@ -94,19 +110,19 @@ private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unch
         default:
             // Inspect the actual HTTP body produced by fetchPlan. A date-only
             // formatter or swapped ArriveBy/DepartAt field fails this reply.
-            let expectedDays = [
-                "winter": "2027-01-15",
-                "summer": "2027-07-15",
-                "spring-before": "2026-03-26",
-                "spring-after": "2026-03-27",
-                "autumn-before": "2026-10-24",
-                "autumn-after": "2026-10-25"
+            let expectedInstants = [
+                "winter": "2027-01-15T14:10:20.000Z",
+                "summer": "2027-07-15T13:10:20.000Z",
+                "spring-before": "2026-03-26T14:10:20.000Z",
+                "spring-after": "2026-03-27T13:10:20.000Z",
+                "autumn-before": "2026-10-24T13:10:20.000Z",
+                "autumn-after": "2026-10-25T14:10:20.000Z"
             ]
             let arriveBy = scenario.hasSuffix("-arrive")
             let suffix = arriveBy ? "-arrive" : "-depart"
             let season = String(scenario.dropLast(suffix.count))
-            guard let day = expectedDays[season], let options = requestOptions(),
-                  options[arriveBy ? "arrivalTime" : "departureTime"] as? String == day + "T16:10:20",
+            guard let expectedInstant = expectedInstants[season], let options = requestOptions(),
+                  options[arriveBy ? "arrivalTime" : "departureTime"] as? String == expectedInstant,
                   options[arriveBy ? "departureTime" : "arrivalTime"] is NSNull else {
                 send(#"{"success":false,"message":"Incorrect selected date/time in actual POST payload","data":[]}"#, url: url)
                 return
@@ -116,7 +132,7 @@ private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unch
         send(body, url: url)
     }
 
-    private func requestOptions() -> [String: Any]? {
+    private func requestJSON() -> [String: Any]? {
         let data: Data
         if let body = request.httpBody {
             data = body
@@ -135,8 +151,11 @@ private nonisolated final class MOTPlannerAcceptanceProtocol: URLProtocol, @unch
         } else {
             return nil
         }
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let route = json["route"] as? [String: Any] else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
+    private func requestOptions() -> [String: Any]? {
+        guard let route = requestJSON()?["route"] as? [String: Any] else { return nil }
         return route["options"] as? [String: Any]
     }
 
@@ -388,23 +407,27 @@ struct MOTTripPlanningTests {
         }
 
         let formatted = MOTTripPlanningAPIService.formatRequestDate(targetDate)
-        // Strictly wall-clock Asia/Jerusalem time without trailing 'Z'
-        #expect(formatted == "2026-10-18T16:10:00")
-        #expect(!formatted.hasSuffix("Z"))
+        // The selected Israel clock time must reach the planner as a UTC instant.
+        #expect(formatted == "2026-10-18T13:10:00.000Z")
     }
     #if canImport(OTPKit)
     private func plannerFixture(
         _ scenario: String,
         optionsProvider: @escaping @Sendable () async -> MOTPlannerOptions = { .default },
-        expectedOptionsJSON: String? = nil
+        expectedOptionsJSON: String? = nil,
+        now: Date = Date(),
+        expectedTimeJSON: String? = nil
     ) -> MOTTripPlanningAPIService {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MOTPlannerAcceptanceProtocol.self]
+        var headers: [String: String] = [:]
         if let expectedOptionsJSON {
-            config.httpAdditionalHeaders = [
-                "X-MOT-Expected-Options": Data(expectedOptionsJSON.utf8).base64EncodedString()
-            ]
+            headers["X-MOT-Expected-Options"] = Data(expectedOptionsJSON.utf8).base64EncodedString()
         }
+        if let expectedTimeJSON {
+            headers["X-MOT-Expected-Time"] = Data(expectedTimeJSON.utf8).base64EncodedString()
+        }
+        config.httpAdditionalHeaders = headers
         let client = MOTHTTPClient(
             session: URLSession(configuration: config),
             policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: 0)
@@ -412,6 +435,7 @@ struct MOTTripPlanningTests {
         return MOTTripPlanningAPIService(
             baseURL: URL(string: "https://\(scenario).planner-fixture.invalid/")!,
             client: client,
+            now: { now },
             optionsProvider: optionsProvider
         )
     }
@@ -689,6 +713,32 @@ struct MOTTripPlanningTests {
         } catch is CancellationError {
             // A cancelled request must not be presented as a failed or empty search.
         }
+    }
+
+    @Test(arguments: [
+        (0.0, false, false, "2030-12-12T08:00:00.000Z"),
+        (600.0, false, false, "2030-12-12T08:10:00.000Z"),
+        (3600.0, false, false, "2030-12-12T09:00:00.000Z"),
+        (3601.0, false, true, "2030-12-12T09:00:01.000Z"),
+        (-60.0, false, false, "2030-12-12T07:59:00.000Z"),
+        (0.0, true, true, "2030-12-12T08:00:00.000Z"),
+        (-60.0, true, true, "2030-12-12T07:59:00.000Z"),
+        (600.125, false, false, "2030-12-12T08:10:00.125Z"),
+        (3600.125, false, true, "2030-12-12T09:00:00.125Z")
+    ])
+    func testPlannerPOSTUsesUTCAndExactFutureSearchBoundary(
+        _ delay: TimeInterval, _ arriveBy: Bool, _ expectedFuture: Bool, _ expectedTime: String
+    ) async throws {
+        let now = try #require(ISO8601DateFormatter().date(from: "2030-12-12T08:00:00Z"))
+        let selected = now.addingTimeInterval(delay)
+        let expected: [String: Any] = [
+            "time": expectedTime, "arriveBy": arriveBy, "isFutureSearch": expectedFuture
+        ]
+        let json = try JSONSerialization.data(withJSONObject: expected)
+        let result = try await plannerFixture(
+            "time-contract", now: now, expectedTimeJSON: String(decoding: json, as: UTF8.self)
+        ).fetchPlan(plannerRequest(date: selected, time: selected, arriveBy: arriveBy))
+        #expect(result.plan?.itineraries.count == 1)
     }
 
     @Test
