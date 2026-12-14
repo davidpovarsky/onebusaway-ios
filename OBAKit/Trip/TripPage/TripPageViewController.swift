@@ -348,6 +348,7 @@ final class TripPageViewController: UIHostingController<TripPageRootView>,
     private func canCreateAlarm(for departure: ArrivalDeparture) -> Bool {
         application.features.obaco == .running
             && application.features.push == .running
+            && departure.stopSequence != nil
             && departure.arrivalDepartureMinutes > 1
     }
 

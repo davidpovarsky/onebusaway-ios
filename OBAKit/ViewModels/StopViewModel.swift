@@ -676,7 +676,7 @@ class StopViewModel: ObservableObject {
             environment.obacoFeatureStatus == .running,
             environment.pushFeatureStatus == .running
         else { return false }
-        return arrivalDeparture.arrivalDepartureMinutes > 1
+        return arrivalDeparture.stopSequence != nil && arrivalDeparture.arrivalDepartureMinutes > 1
     }
 
     // MARK: - Private Helpers
@@ -1061,14 +1061,16 @@ class StopViewModel: ObservableObject {
         let alarms = environment.userAlarms
         var alarmsByVisit: [AlarmVisitIdentity: Alarm] = [:]
         for alarm in alarms {
-            guard let deepLink = alarm.deepLink else { continue }
-            alarmsByVisit[AlarmVisitIdentity(deepLink)] = alarm
+            guard let deepLink = alarm.deepLink,
+                  let identity = AlarmVisitIdentity(deepLink) else { continue }
+            alarmsByVisit[identity] = alarm
         }
 
         var index: [String: Alarm] = [:]
         for departure in departures {
             let candidate = ArrivalDepartureDeepLink(arrivalDeparture: departure, regionID: region.regionIdentifier)
-            if let match = alarmsByVisit[AlarmVisitIdentity(candidate)] {
+            if let identity = AlarmVisitIdentity(candidate),
+               let match = alarmsByVisit[identity] {
                 index[departure.id] = match
             }
         }
@@ -1088,12 +1090,14 @@ class StopViewModel: ObservableObject {
         let serviceDate: Date
         let stopSequence: Int
 
-        init(_ deepLink: ArrivalDepartureDeepLink) {
+        init?(_ deepLink: ArrivalDepartureDeepLink) {
+            // Missing sequence cannot identify a visit on a looping trip.
+            guard let stopSequence = deepLink.stopSequence else { return nil }
             self.regionID = deepLink.regionID
             self.stopID = deepLink.stopID
             self.tripID = deepLink.tripID
             self.serviceDate = deepLink.serviceDate
-            self.stopSequence = deepLink.stopSequence
+            self.stopSequence = stopSequence
         }
     }
 }

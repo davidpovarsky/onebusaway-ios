@@ -126,7 +126,9 @@ jobs:
             -only-testing:OBAKitTests/DestinationStopPickerControllerTests \
             -only-testing:OBAKitTests/AppLinksRouterDecodeTests \
             -only-testing:OBAKitTests/AppLinksRouterDeepLinkFormatTests \
-            -only-testing:OBAKitTests/UserActivityBuilderTests
+            -only-testing:OBAKitTests/UserActivityBuilderTests \
+            -only-testing:OBAKitTests/AlarmModelOperationTests \
+            -only-testing:OBAKitTests/StopViewModelTests
 
       - name: Run Focused Israel UI Tests
         run: |
