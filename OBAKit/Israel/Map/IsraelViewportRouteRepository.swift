@@ -242,55 +242,22 @@ public final class IsraelViewportRouteRepository: ObservableObject {
         )
     }
 
-    /// Maps stop observations before applying the viewport cache budget.
+    /// Ambient and selected-route layers share active-trip identity and freshness.
+    /// Stop-visit observation IDs must not become map vehicle IDs.
     static func selectVehicles(
         arrivals: [ArrivalDeparture], now: Date = Date(),
         staleThreshold: TimeInterval = 300
     ) -> [AmbientLiveVehicle] {
-        var vehicles: [AmbientLiveVehicle] = []
-        for dep in arrivals {
-            guard let status = dep.tripStatus,
-                  status.isRealTime,
-                  let loc = (status.lastKnownLocation?.coordinate ?? status.position?.coordinate)
-            else { continue }
-
-            guard loc.latitude >= 29.0 && loc.latitude <= 33.5 &&
-                  loc.longitude >= 34.0 && loc.longitude <= 36.0 else { continue }
-
-            let lastUpdate = status.lastUpdate ?? now
-            guard abs(now.timeIntervalSince(lastUpdate)) <= staleThreshold else { continue }
-
-            let routeColor = dep.route?.color.map { Color(uiColor: $0) } ?? Color.green
-            let routeType = dep.route?.routeType ?? .bus
-            let shortName = dep.route?.shortName ?? dep.routeShortName
-            let headsign = dep.tripHeadsign ?? ""
-            let agency = dep.route?.agency.name ?? ""
-            let nextStop = status.nextStop?.name ?? status.closestStop?.name
-            let convertible = TripConvertible(arrivalDeparture: dep)
-
-            vehicles.append(
-                AmbientLiveVehicle(
-                    id: dep.id,
-                    coordinate: loc,
-                    routeColor: routeColor,
-                    orientation: status.orientation,
-                    routeType: routeType,
-                    routeShortName: shortName,
-                    headsign: headsign,
-                    agencyName: agency,
-                    nextStopName: nextStop,
-                    etaDate: dep.arrivalDepartureDate,
-                    lastUpdateTime: lastUpdate,
-                    tripID: dep.tripID,
-                    routeID: dep.routeID,
-                    serviceDate: dep.serviceDate,
-                    vehicleID: status.vehicleID,
-                    tripConvertible: convertible,
-                    arrivalDeparture: dep
-                )
+        let byRoute = Dictionary(grouping: arrivals, by: \.routeID)
+        return byRoute.keys.sorted().flatMap { routeID in
+            let routeArrivals = byRoute[routeID] ?? []
+            let shortName = routeArrivals.first?.route?.shortName
+                ?? routeArrivals.first?.routeShortName ?? ""
+            return IsraelRouteVehicleFeed.selectVehicles(
+                arrivals: routeArrivals, routeID: routeID, routeShortName: shortName,
+                now: now, staleThreshold: staleThreshold
             )
         }
-        return vehicles
     }
 
     /// Retain visible route geometry before new candidates, with a deterministic cap.

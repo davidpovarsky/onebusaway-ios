@@ -69,7 +69,7 @@ public final class IsraelRouteVehicleFeed: Sendable {
     /// belong to this exact route and active trip, not another direction or city.
     static func selectVehicles(
         arrivals: [ArrivalDeparture], routeID: RouteID, routeShortName: String,
-        now: Date = Date()
+        now: Date = Date(), staleThreshold: TimeInterval = 300
     ) -> [AmbientLiveVehicle] {
         var byTrip: [String: AmbientLiveVehicle] = [:]
         for dep in arrivals {
@@ -81,7 +81,7 @@ public final class IsraelRouteVehicleFeed: Sendable {
                   loc.latitude >= 29.0 && loc.latitude <= 33.5,
                   loc.longitude >= 34.0 && loc.longitude <= 36.0,
                   let lastUpdate = status.lastUpdate,
-                  abs(now.timeIntervalSince(lastUpdate)) <= 300
+                  abs(now.timeIntervalSince(lastUpdate)) <= staleThreshold
             else { continue }
 
             // Stable across stop samples and refreshes; do not collapse distinct
