@@ -44,7 +44,8 @@ extension Sequence where Element == ArrivalDeparture {
     ///
     /// Unlike `filteringTerminalDuplicates()`, entries that differ in stop sequence or
     /// arrival/departure status are never merged, so loop-route double visits and
-    /// terminal arrival/departure pairs pass through untouched.
+    /// terminal arrival/departure pairs pass through untouched. Separate observations
+    /// with no stop sequence also pass through: equal times do not establish a visit ID.
     ///
     /// - Returns: A filtered array preserving the original order, with each duplicate's
     ///   first-occurrence position retained.

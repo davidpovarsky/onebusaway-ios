@@ -85,6 +85,10 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
     /// Nil when the provider does not supply the stop's position.
     public let stopSequence: Int?
 
+    /// Distinguishes observations whose visit identity was not supplied by the provider.
+    /// Stable for this instance; it does not infer equivalence across separate responses.
+    private let unknownVisitIdentifier: String
+
     /// The number of stops in this active trip
     public let totalStopsInTrip: Int?
 
@@ -174,6 +178,7 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
         stopID = try container.decode(String.self, forKey: .stopID)
 
         stopSequence = try container.decodeIfPresent(Int.self, forKey: .stopSequence)
+        unknownVisitIdentifier = stopSequence == nil ? UUID().uuidString : ""
         totalStopsInTrip = try? container.decodeIfPresent(Int.self, forKey: .totalStopsInTrip)
         _tripHeadsign = String.nilifyBlankValue(try container.decodeIfPresent(String.self, forKey: .tripHeadsign))
 
@@ -208,9 +213,9 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
             return "stop=\(stopID),trip=\(tripID),route=\(routeID),serviceDate=\(serviceDate.timeIntervalSince1970),sequence=\(stopSequence),status=\(arrivalDepartureStatus)"
         }
 
-        // Scheduled times distinguish repeated visits when the sequence is unknown.
-        // Predictions and list order must not change the identity of the same visit.
-        return "stop=\(stopID),trip=\(tripID),route=\(routeID),serviceDate=\(serviceDate.timeIntervalSince1970),sequence=unknown,scheduledArrival=\(scheduledArrival.timeIntervalSince1970),scheduledDeparture=\(scheduledDeparture.timeIntervalSince1970),status=\(arrivalDepartureStatus)"
+        // Equal schedules cannot identify a visit when the provider omitted its sequence.
+        // Preserve each observation without depending on predictions or list position.
+        return "stop=\(stopID),trip=\(tripID),route=\(routeID),serviceDate=\(serviceDate.timeIntervalSince1970),sequence=unknown,observation=\(unknownVisitIdentifier),status=\(arrivalDepartureStatus)"
     }
 
     /// Provides the best available trip headsign.

@@ -545,8 +545,10 @@ final class ArrivalDepartureTests: OBATestCase {
         #expect(arrival.isLastStopOnTrip == (sequence == 17))
     }
 
-    @Test func unknownVisitIdentityUsesOnlyScheduledTimes() throws {
+    @Test func unknownVisitIdentityIsStableOnlyWithinItsObservation() throws {
         let original = try sequenceFixtureArrival()
+        let identicalObservation = try sequenceFixtureArrival()
+        let originalID = original.id
         let updatedPrediction = try sequenceFixtureArrival(
             predictedArrival: 1_700_000_240, predictedDeparture: 1_700_000_300,
             lastUpdated: 1_700_000_030
@@ -555,7 +557,9 @@ final class ArrivalDepartureTests: OBATestCase {
         let laterDeparture = try sequenceFixtureArrival(scheduledDeparture: 1_700_000_660)
         let reordered = [laterArrival, original]
 
-        #expect(original.id == updatedPrediction.id)
+        #expect(original.id == originalID)
+        #expect(original.id != identicalObservation.id)
+        #expect(original.id != updatedPrediction.id)
         #expect(original.id != laterArrival.id)
         #expect(original.id != laterDeparture.id)
         #expect(reordered[1].id == original.id)

@@ -281,17 +281,18 @@ final class ArrivalDepartureDeduplicationTests: OBATestCase {
         #expect(knownSequences == [0])
     }
 
-    @Test func unknownVisitStillCoalescesRepeatedReportsOfTheSameScheduledEvent() throws {
+    @Test func unknownObservationsWithEqualSchedulesRemainDistinct() throws {
         let original = try sequenceVisit(scheduledTime: 1_700_000_000)
         let updated = try sequenceVisit(
             scheduledTime: 1_700_000_000, predicted: true, lastUpdate: 1_700_000_030
         )
-        let filtered = [original, updated].filteringDuplicateVehicleReports().filteringTerminalDuplicates()
-        let retained = try #require(filtered.first)
+        let filtered = [original, updated, original]
+            .filteringDuplicateVehicleReports()
+            .filteringTerminalDuplicates()
 
-        #expect(original.id == updated.id)
-        #expect(filtered.count == 1)
-        #expect(retained === updated)
+        #expect(original.id != updated.id)
+        #expect(filtered.count == 2)
+        #expect(filtered.map(\.id) == [original.id, updated.id])
     }
 
     @Test func knownTerminalRealtimePreferenceRemainsUnchanged() throws {
