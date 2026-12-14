@@ -159,4 +159,26 @@ final class RESTAPIURLBuilderTests {
         #expect(queryValue(url, "latSpan") == nil, "point mode never sends a span")
         #expect(queryValue(url, "geometryDetail") == "none")
     }
+    @Test(arguments: [nil, 0, 7] as [Int?])
+    func arrivalLookupOmitsUnknownSequenceAndPreservesKnownWireValues(_ sequence: Int?) throws {
+        let url = builder.getTripArrivalDepartureAtStop(
+            stopID: "1_10020", tripID: "1_trip", serviceDate: Date(timeIntervalSince1970: 1_700_000_000),
+            vehicleID: "1_vehicle", stopSequence: sequence
+        )
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        let items = try #require(components.queryItems)
+        let sequenceItems = items.filter { $0.name == "stopSequence" }
+
+        #expect(components.path == "/api/where/arrival-and-departure-for-stop/1_10020.json")
+        #expect(items.contains(URLQueryItem(name: "tripId", value: "1_trip")))
+        #expect(items.contains(URLQueryItem(name: "serviceDate", value: "1700000000000")))
+        #expect(items.contains(URLQueryItem(name: "vehicleId", value: "1_vehicle")))
+        #expect(items.contains(URLQueryItem(name: "key", value: "TEST")))
+        if sequence == 7 {
+            #expect(sequenceItems == [URLQueryItem(name: "stopSequence", value: "7")])
+        } else {
+            #expect(sequenceItems.isEmpty)
+        }
+    }
+
 }

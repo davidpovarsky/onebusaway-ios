@@ -491,7 +491,7 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
 
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         guard let tripIdParam = components?.queryItems?.first(where: { $0.name == "tripId" })?.value,
-              let routeID = MOTIdentityFormatter.parseRouteIDFromTripID(tripIdParam) else {
+              MOTIdentityFormatter.parseRouteIDFromTripID(tripIdParam) != nil else {
             return try await notFoundResponse(for: url)
         }
         let stopSeqParam = components?.queryItems?.first(where: { $0.name == "stopSequence" })?.value.flatMap(Int.init)
@@ -499,15 +499,45 @@ nonisolated public final class MOTCompatibilityDataLoader: NSObject, URLDataLoad
 
         do {
             let result = try await fetchStopAndArrivals(stopCode: stopCode, stopInternalID: stopInternalID)
-            let matchingArrival = result.arrivals.first(where: {
-                $0.id == tripIdParam ||
-                $0.staticTripId == tripIdParam ||
-                ($0.routeID == routeID && ($0.stopSequence == stopSeqParam || stopSeqParam == nil))
-            })
+            let canonicalMatches = result.arrivals.filter {
+                OBACompatibilityBridge.canonicalTripID(for: $0) == tripIdParam
+            }
+            let identityMatches: [TransitArrival]
+            if !canonicalMatches.isEmpty {
+                identityMatches = canonicalMatches
+            } else if !tripIdParam.hasPrefix("mot:trip:") {
+                // Preserve exact legacy aliases, never a route-only approximation.
+                identityMatches = result.arrivals.filter {
+                    $0.id == tripIdParam || $0.staticTripId == tripIdParam
+                }
+            } else {
+                identityMatches = []
+            }
 
-            guard let arrival = matchingArrival else {
+            guard !identityMatches.isEmpty else {
                 // Truth-first: do NOT invent a midnight arrival from service date when the trip cannot be matched
                 return try await notFoundResponse(for: url)
+            }
+
+            let arrival: TransitArrival
+            if identityMatches.count == 1, let onlyMatch = identityMatches.first {
+                if let requestedSequence = stopSeqParam,
+                   let actualSequence = onlyMatch.stopSequence,
+                   actualSequence != requestedSequence {
+                    throw MOTHTTPError.invalidResponse(expected: "matching stop sequence for requested trip", actual: nil)
+                }
+                arrival = onlyMatch
+            } else {
+                // A missing sequence cannot rule out another visit on a loop.
+                guard let requestedSequence = stopSeqParam,
+                      identityMatches.allSatisfy({ $0.stopSequence != nil }) else {
+                    throw MOTHTTPError.invalidResponse(expected: "unambiguous arrival for requested trip", actual: nil)
+                }
+                let sequenceMatches = identityMatches.filter { $0.stopSequence == requestedSequence }
+                guard sequenceMatches.count == 1, let onlyMatch = sequenceMatches.first else {
+                    throw MOTHTTPError.invalidResponse(expected: "unambiguous arrival for requested trip", actual: nil)
+                }
+                arrival = onlyMatch
             }
 
             let envelope = OBACompatibilityBridge.arrivalAndDepartureForStopResponse(

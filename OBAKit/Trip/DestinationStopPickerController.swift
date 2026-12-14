@@ -180,8 +180,9 @@ class DestinationStopPickerController: UIViewController, AppContext, OBAListView
     /// cross-check fails closed to `.error` if the sequence and the stop list
     /// disagree — showing every stop instead would let the user share a
     /// destination that is behind them.
-    private func applyLoadedStopTimes(_ allStopTimes: [TripStopTime], boardingStopID: StopID, boardingSequence: Int, tripID: String) {
-        guard boardingSequence >= 0,
+    private func applyLoadedStopTimes(_ allStopTimes: [TripStopTime], boardingStopID: StopID, boardingSequence: Int?, tripID: String) {
+        guard let boardingSequence,
+              boardingSequence >= 0,
               boardingSequence < allStopTimes.count,
               allStopTimes[boardingSequence].stopID == boardingStopID else {
             let error = NSError(
@@ -193,7 +194,8 @@ class DestinationStopPickerController: UIViewController, AppContext, OBAListView
                     comment: "Error shown when the boarding stop cannot be found in the trip's stop list."
                 )]
             )
-            Logger.error("Boarding stop \(boardingStopID) at sequence \(boardingSequence) not found in trip \(tripID) stop times (count: \(allStopTimes.count)).")
+            let sequenceDescription = boardingSequence.map { String($0) } ?? "unknown"
+            Logger.error("Boarding stop \(boardingStopID) at sequence \(sequenceDescription) not found in trip \(tripID) stop times (count: \(allStopTimes.count)).")
             state = .error(error)
             return
         }

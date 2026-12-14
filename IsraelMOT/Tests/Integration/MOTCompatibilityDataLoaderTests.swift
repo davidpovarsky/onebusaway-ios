@@ -1436,4 +1436,277 @@ struct MOTCompatibilityDataLoaderTests {
         }
     }
     #endif
+    // MARK: - Arrival identity with optional stop sequence
+
+    private func sequenceFixtureResponse(
+        scenario: String, tripID: String? = nil, stopSequence: Int? = nil
+    ) async throws -> Data {
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MOTSequenceAcceptanceProtocol.self]
+        sessionConfiguration.httpAdditionalHeaders = ["X-MOT-Sequence-Fixture": scenario]
+        let session = URLSession(configuration: sessionConfiguration)
+        defer { session.invalidateAndCancel() }
+        let client = MOTHTTPClient(
+            session: session,
+            policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: 0),
+            runtimeRegistry: TransitProviderRegistry()
+        )
+        let loader = MOTCompatibilityDataLoader(
+            client: client, fallbackLoader: TestMockDataLoader(), cache: MOTCache()
+        )
+        let baseURL = try #require(URL(string: "https://sequence-fixture.invalid"))
+        let url: URL
+        if let tripID {
+            let builder = RESTAPIURLBuilder(
+                baseURL: baseURL, defaultQueryItems: [], surveyBaseURL: baseURL
+            )
+            url = builder.getTripArrivalDepartureAtStop(
+                stopID: "mot:stop:987654321", tripID: tripID,
+                serviceDate: Date(timeIntervalSince1970: 1_923_264_000),
+                vehicleID: nil, stopSequence: stopSequence
+            )
+        } else {
+            url = try #require(URL(string:
+                "https://sequence-fixture.invalid/api/where/arrivals-and-departures-for-stop/mot:stop:987654321.json"
+            ))
+        }
+        let configuration = APIServiceConfiguration(
+            baseURL: baseURL, uuid: "sequence-fixture", regionIdentifier: 972
+        )
+        let appAPI = RESTAPIService(configuration, dataLoader: loader)
+        let (bytes, _) = try await appAPI.getData(for: url)
+        return bytes
+    }
+
+    @Test(arguments: ["missing", "null"])
+    func testUnknownArrivalSequencesRetainBothVisitsAndTimes(_ scenario: String) async throws {
+        let bytes = try await sequenceFixtureResponse(scenario: scenario)
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: bytes)
+        let arrivals = decoded.entry.arrivalsAndDepartures
+
+        #expect(arrivals.count == 2)
+        #expect(arrivals.map(\.tripID) == [
+            "mot:trip:33285_1923292800", "mot:trip:33285_1923293400"
+        ])
+        #expect(arrivals.allSatisfy { $0.stopSequence == nil })
+        #expect(arrivals.map(\.scheduledArrival) == [
+            Date(timeIntervalSince1970: 1_923_292_800),
+            Date(timeIntervalSince1970: 1_923_293_400)
+        ])
+        let later = try #require(arrivals.last)
+        #expect(later.predictedArrival == Date(timeIntervalSince1970: 1_923_293_520))
+        #expect(later.predicted)
+        #expect(Set(arrivals.map(\.id)).count == 2)
+
+        let envelope = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let data = try #require(envelope["data"] as? [String: Any])
+        let entry = try #require(data["entry"] as? [String: Any])
+        let records = try #require(entry["arrivalsAndDepartures"] as? [[String: Any]])
+        #expect(records.allSatisfy { $0["stopSequence"] == nil })
+    }
+
+    @Test(arguments: ["missing", "null"])
+    func testSingleArrivalMatchesTheSecondCanonicalTripExactly(_ scenario: String) async throws {
+        let bytes = try await sequenceFixtureResponse(
+            scenario: scenario, tripID: "mot:trip:33285_1923293400"
+        )
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<ArrivalDeparture>.self, from: bytes)
+        let arrival = decoded.entry
+
+        #expect(arrival.tripID == "mot:trip:33285_1923293400")
+        #expect(arrival.stopSequence == nil)
+        #expect(arrival.scheduledArrival == Date(timeIntervalSince1970: 1_923_293_400))
+        #expect(arrival.predictedArrival == Date(timeIntervalSince1970: 1_923_293_520))
+        let envelope = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let data = try #require(envelope["data"] as? [String: Any])
+        let entry = try #require(data["entry"] as? [String: Any])
+        #expect(entry["stopSequence"] == nil)
+    }
+
+    @Test(arguments: ["mot:trip:33285_absent", "33285_absent"])
+    func testUnknownTripIdentityNeverFallsBackToTheRoute(_ tripID: String) async throws {
+        do {
+            _ = try await sequenceFixtureResponse(scenario: "missing", tripID: tripID)
+            Issue.record("An absent trip identity must not select the route's first arrival")
+        } catch APIError.requestNotFound(let response) {
+            #expect(response.statusCode == 404)
+        }
+    }
+
+    @Test func testKnownArrivalSequencesStayNumericIncludingZero() async throws {
+        let bytes = try await sequenceFixtureResponse(scenario: "known")
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: bytes)
+        let arrivals = decoded.entry.arrivalsAndDepartures
+
+        #expect(arrivals.map(\.stopSequence) == [0, 3])
+        let first = try #require(arrivals.first)
+        #expect(first.arrivalDepartureStatus == .departing)
+        let envelope = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let data = try #require(envelope["data"] as? [String: Any])
+        let entry = try #require(data["entry"] as? [String: Any])
+        let records = try #require(entry["arrivalsAndDepartures"] as? [[String: Any]])
+        #expect(records.first?["stopSequence"] as? Int == 0)
+    }
+
+    @Test(arguments: ["mot:trip:33285_12345", "33285_12345", "12345"])
+    func testExactKnownCanonicalAndLegacyAliasesRemainValid(_ tripID: String) async throws {
+        let bytes = try await sequenceFixtureResponse(
+            scenario: "alias", tripID: tripID, stopSequence: 3
+        )
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<ArrivalDeparture>.self, from: bytes)
+
+        #expect(decoded.entry.tripID == "mot:trip:33285_12345")
+        #expect(decoded.entry.stopSequence == 3)
+        #expect(decoded.entry.scheduledArrival == Date(timeIntervalSince1970: 1_923_292_800))
+    }
+
+    @Test(arguments: [
+        "loop", "loop-known", "loop-mixed",
+        "conflicting-known", "no-matching-known", "unknown-competitor"
+    ])
+    func testAmbiguousOrConflictingVisitIsNotNotFoundOrFirst(_ variant: String) async throws {
+        let scenario: String
+        let sequence: Int?
+        let tripID: String
+        switch variant {
+        case "conflicting-known":
+            scenario = "unique-known"; sequence = 9
+            tripID = "mot:trip:33285_1923292800"
+        case "no-matching-known":
+            scenario = "loop-known"; sequence = 9
+            tripID = "mot:trip:33285_loop"
+        case "unknown-competitor":
+            scenario = "loop-mixed"; sequence = 3
+            tripID = "mot:trip:33285_loop"
+        default:
+            scenario = variant; sequence = nil
+            tripID = "mot:trip:33285_loop"
+        }
+
+        do {
+            _ = try await sequenceFixtureResponse(
+                scenario: scenario, tripID: tripID, stopSequence: sequence
+            )
+            Issue.record("An ambiguous or conflicting visit must not select the first arrival")
+        } catch let error as MOTHTTPError {
+            guard case .invalidResponse = error else {
+                Issue.record("Expected invalidResponse for \(variant), got \(error)")
+                return
+            }
+        }
+    }
+
+    @Test func testKnownSequenceDisambiguatesOnlyWithinTheExactTrip() async throws {
+        let bytes = try await sequenceFixtureResponse(
+            scenario: "loop-known", tripID: "mot:trip:33285_loop", stopSequence: 3
+        )
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<ArrivalDeparture>.self, from: bytes)
+
+        #expect(decoded.entry.tripID == "mot:trip:33285_loop")
+        #expect(decoded.entry.stopSequence == 3)
+        #expect(decoded.entry.scheduledArrival == Date(timeIntervalSince1970: 1_923_293_400))
+        #expect(decoded.entry.predictedArrival == Date(timeIntervalSince1970: 1_923_293_520))
+    }
+
+    @Test func testUniqueExactTripDoesNotInventARequestedSequence() async throws {
+        let bytes = try await sequenceFixtureResponse(
+            scenario: "unique-unknown", tripID: "mot:trip:33285_1923292800", stopSequence: 9
+        )
+        let decoded = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<ArrivalDeparture>.self, from: bytes)
+
+        #expect(decoded.entry.tripID == "mot:trip:33285_1923292800")
+        #expect(decoded.entry.stopSequence == nil)
+        #expect(decoded.entry.scheduledArrival == Date(timeIntervalSince1970: 1_923_292_800))
+    }
+
+}
+
+// Per-session synthetic input for the real MOT DTO -> mapper -> bridge -> OBA
+// REST decoder path. It never loads a live provider endpoint.
+private nonisolated final class MOTSequenceAcceptanceProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, url.host == "api.bus.gov.il" else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let scenario = request.value(forHTTPHeaderField: "X-MOT-Sequence-Fixture") ?? ""
+        let scenarios = [
+            "missing", "null", "known", "loop", "loop-known", "loop-mixed",
+            "unique-known", "unique-unknown", "alias"
+        ]
+        guard scenarios.contains(scenario) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+
+        let data: [String: Any]
+        if url.path.hasSuffix("/Stops/GetStopFullData"), request.httpMethod == "GET" {
+            data = [
+                "stopcode": 987654321, "stopid": 987654322,
+                "lat": 31.8, "lng": 35.2, "name": ["he": "תחנת בדיקת רצף"],
+                "routesInStop": [[
+                    "routeId": 33285, "routeName": "31", "routeDesc": "15031-1-0",
+                    "agencyId": 16, "agencyName": "סופרבוס"
+                ]]
+            ]
+        } else if url.path.hasSuffix("/Routes/GetNextStopTimesAndLocation"), request.httpMethod == "POST" {
+            var first: [String: Any] = [
+                "arrivalTime": "2030-12-12T10:00:00+02:00",
+                "staticArrivalTime": "2030-12-12T10:00:00+02:00",
+                "isRealTime": false, "staticTripId": NSNull(), "tripIdToDate": NSNull()
+            ]
+            var second: [String: Any] = [
+                "arrivalTime": "2030-12-12T10:12:00+02:00",
+                "staticArrivalTime": "2030-12-12T10:10:00+02:00",
+                "isRealTime": true, "staticTripId": NSNull(), "tripIdToDate": NSNull()
+            ]
+            if scenario == "null" {
+                first["stopOrder"] = NSNull()
+                second["stopOrder"] = NSNull()
+            }
+            if scenario == "known" || scenario == "loop-known" {
+                first["stopOrder"] = 0
+                second["stopOrder"] = 3
+            }
+            if scenario.hasPrefix("loop") {
+                first["staticTripId"] = "loop"
+                second["staticTripId"] = "loop"
+            }
+            if scenario == "loop-mixed" { second["stopOrder"] = 3 }
+            if scenario == "unique-known" || scenario == "alias" { first["stopOrder"] = 3 }
+            if scenario == "alias" { first["staticTripId"] = "12345" }
+            let times: [[String: Any]] = scenario.hasPrefix("unique") || scenario == "alias"
+                ? [first] : [first, second]
+            data = ["987654321": ["routeId": 33285, "stopTimes": times]]
+        } else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+
+        do {
+            let body = try JSONSerialization.data(withJSONObject: [
+                "success": true, "message": "", "data": data
+            ])
+            let response = HTTPURLResponse(
+                url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: body)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
 }

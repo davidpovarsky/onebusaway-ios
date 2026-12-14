@@ -225,7 +225,7 @@ extension RESTAPIURLBuilder {
     ///   - vehicleID: The vehicle id of the arriving transit vehicle (optional).
     ///   - stopSequence: the stop sequence index of the stop in the transit vehicle’s trip.
     /// - Returns: An URL suitable for making a request to retrieve information.
-    public func getTripArrivalDepartureAtStop(stopID: StopID, tripID: String, serviceDate: Date, vehicleID: String?, stopSequence: Int) -> URL {
+    public func getTripArrivalDepartureAtStop(stopID: StopID, tripID: String, serviceDate: Date, vehicleID: String?, stopSequence: Int?) -> URL {
         var args: [String: Any] = [
             "serviceDate": Int64(serviceDate.timeIntervalSince1970 * 1000),
             "tripId": tripID
@@ -235,7 +235,7 @@ extension RESTAPIURLBuilder {
             args["vehicleId"] = vehicleID
         }
 
-        if stopSequence > 0 {
+        if let stopSequence, stopSequence > 0 {
             args["stopSequence"] = stopSequence
         }
 

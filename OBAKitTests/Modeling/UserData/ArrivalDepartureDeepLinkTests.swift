@@ -149,4 +149,66 @@ final class ArrivalDepartureDeepLinkTests: OBATestCase {
         #expect(link1.isEqual(link2) == true)
         #expect(link1.hash == link2.hash)
     }
+    // MARK: - Unknown stop sequence
+
+    private func sequenceLinkDictionary() throws -> [String: Any] {
+        let link = ArrivalDepartureDeepLink(
+            title: "T", regionID: 1, stopID: "S", tripID: "R",
+            serviceDate: Date(timeIntervalSinceReferenceDate: 0),
+            stopSequence: 7, vehicleID: nil
+        )
+        let data = try JSONEncoder().encode(link)
+        return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    @Test(arguments: ["missing", "null"])
+    func unknownSequenceRoundTripsWithoutInventingAnIndex(_ variant: String) throws {
+        var fields = try sequenceLinkDictionary()
+        if variant == "null" {
+            fields["stopSequence"] = NSNull()
+        } else {
+            fields.removeValue(forKey: "stopSequence")
+        }
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        let link = try JSONDecoder().decode(ArrivalDepartureDeepLink.self, from: data)
+        let encoded = try JSONEncoder().encode(link)
+        let encodedFields = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let roundTrip = try JSONDecoder().decode(ArrivalDepartureDeepLink.self, from: encoded)
+
+        #expect(link.stopSequence == nil)
+        #expect(encodedFields["stopSequence"] == nil)
+        #expect(roundTrip.stopSequence == nil)
+        #expect(roundTrip == link)
+        #expect(roundTrip.hash == link.hash)
+        #expect(roundTrip.stopID == "S")
+        #expect(roundTrip.tripID == "R")
+    }
+
+    @Test(arguments: [0, 7])
+    func knownSequenceKeepsItsEncodedInteger(_ sequence: Int) throws {
+        let link = ArrivalDepartureDeepLink(
+            title: "T", regionID: 1, stopID: "S", tripID: "R",
+            serviceDate: Date(timeIntervalSinceReferenceDate: 0),
+            stopSequence: sequence, vehicleID: nil
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let encoded = try encoder.encode(link)
+        let expected = "{\"regionID\":1,\"serviceDate\":0,\"stopID\":\"S\",\"stopSequence\":\(sequence),\"title\":\"T\",\"tripID\":\"R\"}"
+        let decoded = try JSONDecoder().decode(ArrivalDepartureDeepLink.self, from: encoded)
+
+        #expect(encoded == Data(expected.utf8))
+        #expect(decoded.stopSequence == sequence)
+        #expect(decoded == link)
+    }
+
+    @Test func malformedSequenceStillFailsDeepLinkDecode() throws {
+        var fields = try sequenceLinkDictionary()
+        fields["stopSequence"] = "not an integer"
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(ArrivalDepartureDeepLink.self, from: data)
+        }
+    }
+
 }

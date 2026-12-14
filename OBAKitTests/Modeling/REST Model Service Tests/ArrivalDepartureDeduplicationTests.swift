@@ -7,6 +7,7 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import Foundation
 import Testing
 @testable import OBAKit
 @testable import OBAKitCore
@@ -223,4 +224,84 @@ final class ArrivalDepartureDeduplicationTests: OBATestCase {
         #expect(filtered[0].predicted)
         #expect(filtered[0].tripID == entry.tripID)
     }
+    // MARK: - Visits whose sequence is unknown
+
+    private func sequenceVisit(
+        sequence: Int? = nil,
+        scheduledTime: TimeInterval,
+        predicted: Bool = false,
+        lastUpdate: TimeInterval = 1_700_000_000
+    ) throws -> ArrivalDeparture {
+        var fields: [String: Any] = [
+            "arrivalEnabled": true, "blockTripSequence": 1, "departureEnabled": true,
+            "distanceFromStop": -1.0, "lastUpdateTime": lastUpdate * 1_000,
+            "numberOfStopsAway": -1, "predicted": predicted, "routeId": "R",
+            "scheduledArrivalTime": scheduledTime * 1_000,
+            "scheduledDepartureTime": scheduledTime * 1_000,
+            "serviceDate": 1_699_920_000_000, "situationIds": [] as [String],
+            "status": predicted ? "default" : "scheduled",
+            "stopId": "S", "tripId": "T", "vehicleId": "V"
+        ]
+        if let sequence { fields["stopSequence"] = sequence }
+        if predicted {
+            fields["predictedArrivalTime"] = (scheduledTime + 60) * 1_000
+            fields["predictedDepartureTime"] = (scheduledTime + 60) * 1_000
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        return try decoder.decode(ArrivalDeparture.self, from: data)
+    }
+
+    @Test func unknownVisitsAtDifferentTimesSurviveBothDuplicateFilters() throws {
+        let first = try sequenceVisit(scheduledTime: 1_700_000_000)
+        let second = try sequenceVisit(scheduledTime: 1_700_000_600)
+        let filtered = [first, second]
+            .filteringDuplicateVehicleReports()
+            .filteringImplausibleDates()
+            .filteringTerminalDuplicates()
+
+        #expect(filtered.count == 2)
+        #expect(filtered.map(\.id) == [first.id, second.id])
+        #expect(first.id != second.id)
+        #expect(filtered.allSatisfy { $0.stopSequence == nil })
+    }
+
+    @Test(arguments: [false, true])
+    func unknownVisitDoesNotSeedOrReplaceKnownTerminalGroup(_ unknownFirst: Bool) throws {
+        let arriving = try sequenceVisit(sequence: 5, scheduledTime: 1_700_000_000)
+        let departing = try sequenceVisit(sequence: 0, scheduledTime: 1_700_000_000)
+        let unknown = try sequenceVisit(scheduledTime: 1_700_000_600)
+        let input = unknownFirst ? [unknown, arriving, departing] : [arriving, unknown, departing]
+        let filtered = input.filteringDuplicateVehicleReports().filteringTerminalDuplicates()
+        let knownSequences = filtered.compactMap(\.stopSequence)
+
+        #expect(filtered.count == 2)
+        #expect(filtered.contains { $0 === unknown })
+        #expect(knownSequences == [0])
+    }
+
+    @Test func unknownVisitStillCoalescesRepeatedReportsOfTheSameScheduledEvent() throws {
+        let original = try sequenceVisit(scheduledTime: 1_700_000_000)
+        let updated = try sequenceVisit(
+            scheduledTime: 1_700_000_000, predicted: true, lastUpdate: 1_700_000_030
+        )
+        let filtered = [original, updated].filteringDuplicateVehicleReports().filteringTerminalDuplicates()
+        let retained = try #require(filtered.first)
+
+        #expect(original.id == updated.id)
+        #expect(filtered.count == 1)
+        #expect(retained === updated)
+    }
+
+    @Test func knownTerminalRealtimePreferenceRemainsUnchanged() throws {
+        let departing = try sequenceVisit(sequence: 0, scheduledTime: 1_700_000_000)
+        let realtimeArrival = try sequenceVisit(sequence: 5, scheduledTime: 1_700_000_000, predicted: true)
+        let filtered = [departing, realtimeArrival].filteringTerminalDuplicates()
+        let retained = try #require(filtered.first)
+
+        #expect(filtered.count == 1)
+        #expect(retained === realtimeArrival)
+    }
+
 }

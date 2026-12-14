@@ -90,6 +90,13 @@ extension Sequence where Element == ArrivalDeparture {
         var result: [ArrivalDeparture] = []
 
         for arrDep in self {
+            // Without a sequence, separate visits cannot be identified as a
+            // terminal arrival/departure pair. Preserve every supplied visit.
+            guard arrDep.stopSequence != nil else {
+                result.append(arrDep)
+                continue
+            }
+
             let identity = VisitIdentity(
                 tripID: arrDep.tripID,
                 stopID: arrDep.stopID,

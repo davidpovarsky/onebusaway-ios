@@ -277,13 +277,14 @@ struct TripStopListModel {
 
     /// Resolves a stop ID to a row. `stopSequence` indexes the trip's stop times,
     /// so it picks the right occurrence when a loop route calls at the stop more
-    /// than once; the stop-ID search is the fallback for callers and feeds that
-    /// don't supply one.
+    /// than once. Without a matching sequence, the stop ID must identify exactly
+    /// one row; a repeated visit remains unknown.
     private static func index<S: TripStopListEntry>(in stopTimes: [S], stopID: StopID, stopSequence: Int?) -> Int? {
         if let stopSequence, stopTimes.indices.contains(stopSequence), stopTimes[stopSequence].stopID == stopID {
             return stopSequence
         }
-        return stopTimes.firstIndex { $0.stopID == stopID }
+        let matchingIndices = stopTimes.indices.filter { stopTimes[$0].stopID == stopID }
+        return matchingIndices.count == 1 ? matchingIndices.first : nil
     }
 }
 
