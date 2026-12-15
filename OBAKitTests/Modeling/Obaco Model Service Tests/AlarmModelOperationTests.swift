@@ -23,6 +23,7 @@ final class AlarmModelOperationTests: OBATestCase {
     /// resumes, so there's no concurrent access in practice.
     private final class RequestCapture: @unchecked Sendable {
         nonisolated(unsafe) var body: String?
+        nonisolated(unsafe) var requestCount = 0
     }
 
     @Test func `Successful alarm creation`() async throws {
@@ -61,6 +62,56 @@ final class AlarmModelOperationTests: OBATestCase {
 
         let body = try #require(capture.body, "Expected postAlarm to send a form-encoded body")
         #expect(body.contains("apns_sandbox=1"), "Expected a debug build to flag the alarm for the APNs sandbox. Body: \(body)")
+    }
+
+    private func arrivalWithSequence(_ sequence: Any?) throws -> ArrivalDeparture {
+        let source = Fixtures.loadData(file: "arrival-and-departure-for-stop-1_11420.json")
+        var envelope = try #require(JSONSerialization.jsonObject(with: source) as? [String: Any])
+        var data = try #require(envelope["data"] as? [String: Any])
+        var entry = try #require(data["entry"] as? [String: Any])
+        entry["stopSequence"] = sequence
+        data["entry"] = entry
+        envelope["data"] = data
+        return try JSONDecoder.RESTDecoder(regionIdentifier: 1).decode(
+            RESTAPIResponse<ArrivalDeparture>.self,
+            from: JSONSerialization.data(withJSONObject: envelope)
+        ).entry
+    }
+
+    @Test(arguments: ["missing", "null"])
+    func unknownStopSequenceDoesNotSendAnAlarmRequest(_ variant: String) async throws {
+        let arrival = try arrivalWithSequence(variant == "null" ? NSNull() : nil)
+        let capture = RequestCapture()
+        let loader = try #require(obacoService.dataLoader as? MockDataLoader)
+        loader.mock(data: Fixtures.loadData(file: "create_alarm.json")) { request in
+            capture.requestCount += 1
+            capture.body = request.httpBody.flatMap { String(data: $0, encoding: .utf8) }
+            return true
+        }
+        do {
+            _ = try await obacoService.postAlarm(minutesBefore: 1, arrivalDeparture: arrival, userPushID: "test-token")
+            Issue.record("An unidentified visit must not create a server alarm")
+        } catch let error as ObacoAPIService.AlarmCreationError {
+            #expect(error == .missingStopSequence)
+        }
+        #expect(capture.requestCount == 0, "No request should leave the service for an unknown visit")
+    }
+
+    @Test(arguments: [0, 7])
+    func knownStopSequenceIsPreservedInAlarmRequest(_ sequence: Int) async throws {
+        let capture = RequestCapture()
+        let loader = try #require(obacoService.dataLoader as? MockDataLoader)
+        loader.mock(data: Fixtures.loadData(file: "create_alarm.json")) { request in
+            capture.requestCount += 1
+            capture.body = request.httpBody.flatMap { String(data: $0, encoding: .utf8) }
+            return true
+        }
+        let arrival = try arrivalWithSequence(sequence)
+        _ = try await obacoService.postAlarm(
+            minutesBefore: 1, arrivalDeparture: arrival, userPushID: "test-token"
+        )
+        let body = try #require(capture.body)
+        #expect(body.components(separatedBy: "&").contains("stop_sequence=\(sequence)"))
     }
 
     /// The sidecar answers a successful `DELETE` with an empty `204`.

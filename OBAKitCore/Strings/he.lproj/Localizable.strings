@@ -632,3 +632,5 @@
 /* Widget row subtitle when departures for a bookmark are not loaded yet. Tapping opens the stop in the app. */
 "widget.tap_for_more_information" = "הקש למידע נוסף";
 
+/* An alarm needs an identified visit at the stop. */
+"alarm_error.missing_stop_sequence" = "לא ניתן להגדיר תזכורת כי לא ניתן לזהות את הביקור של הנסיעה בתחנה.";

@@ -52,6 +52,58 @@ public class UserDroppedPin: MKPointAnnotation {
         super.init()
     }
 
+    /// Uses reverse geocoding only for the address. A nearby address must not
+    /// move the point the user selected for planning, sharing, or nearby stops.
+    func mapItem(addressFrom placemark: CLPlacemark?) -> MKMapItem {
+        let pinPlacemark: MKPlacemark
+        if let postalAddress = placemark?.postalAddress {
+            pinPlacemark = MKPlacemark(coordinate: coordinate, postalAddress: postalAddress)
+        } else {
+            pinPlacemark = MKPlacemark(coordinate: coordinate)
+        }
+        let mapItem = MKMapItem(placemark: pinPlacemark)
+        mapItem.name = title
+        return mapItem
+    }
+
+    /// A missing address does not make the selected point unusable. Only an
+    /// explicitly cancelled geocode should suppress publishing a map item.
+    func resolveGeocodeResult(placemarks: [CLPlacemark]?, error: Error?) -> MKMapItem? {
+        if let error {
+            let geocodeError = error as NSError
+            if geocodeError.domain == kCLErrorDomain,
+               geocodeError.code == CLError.geocodeCanceled.rawValue {
+                return nil
+            }
+            Logger.error("Geocoding error: \(error.localizedDescription)")
+        }
+
+        // Ignore partial placemarks when the provider reports failure.
+        let placemark = error == nil ? placemarks?.first : nil
+        updateLabels(from: placemark)
+        return mapItem(addressFrom: placemark)
+    }
+
+    private var coordinateDescription: String {
+        "\(coordinate.latitude), \(coordinate.longitude)"
+    }
+
+    private func updateLabels(from placemark: CLPlacemark?) {
+        guard let placemark else {
+            title = Self.defaultTitle
+            subtitle = coordinateDescription
+            return
+        }
+
+        title = [placemark.name, placemark.thoroughfare, placemark.locality]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first(where: { !$0.isEmpty }) ?? Self.defaultTitle
+        let addressParts = [placemark.locality, placemark.administrativeArea, placemark.country]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        subtitle = addressParts.isEmpty ? coordinateDescription : addressParts.joined(separator: ", ")
+    }
+
     /// The name of a pin whose location has no better one. VoiceOver reads it as
     /// the pin's label, and the map item card shows it as a title.
     nonisolated static var defaultTitle: String {
@@ -1463,28 +1515,9 @@ public class MapRegionManager: NSObject,
             return
         }
 
-        if let error = error {
-            // Check if it was cancelled
-            if (error as NSError).code == CLError.geocodeCanceled.rawValue {
-                return
-            }
-            Logger.error("Geocoding error: \(error.localizedDescription)")
-            annotation.title = "Unknown Location"
-            annotation.subtitle = "Could not retrieve location details"
+        guard let mapItem = annotation.resolveGeocodeResult(placemarks: placemarks, error: error) else {
             return
         }
-
-        guard let placemark = placemarks?.first else {
-            annotation.title = "Unknown Location"
-            return
-        }
-
-        // Update annotation with location details
-        self.updateAnnotation(annotation, with: placemark)
-
-        // Create and Store MapItem
-        let mapItem = MKMapItem(placemark: MKPlacemark(placemark: placemark))
-        mapItem.name = annotation.title // Ensure the MapItem has the name we just generated
 
         // Store in Dictionary
         self.userMapItems[annotation] = mapItem
@@ -1507,35 +1540,7 @@ public class MapRegionManager: NSObject,
         return userMapItems[annotation]
     }
 
-    private func updateAnnotation(_ annotation: UserDroppedPin, with placemark: CLPlacemark) {
-        // Build the title from available components
-        var titleComponents: [String] = []
 
-        if let name = placemark.name {
-            titleComponents.append(name)
-        } else if let thoroughfare = placemark.thoroughfare {
-            titleComponents.append(thoroughfare)
-        } else if let locality = placemark.locality {
-            titleComponents.append(locality)
-        }
-
-        // Build the subtitle
-        var subtitleComponents: [String] = []
-
-        if let locality = placemark.locality {
-            subtitleComponents.append(locality)
-        }
-        if let administrativeArea = placemark.administrativeArea {
-            subtitleComponents.append(administrativeArea)
-        }
-        if let country = placemark.country {
-            subtitleComponents.append(country)
-        }
-
-        // Set the annotation text
-        annotation.title = titleComponents.isEmpty ? "Unknown Location" : titleComponents.joined(separator: ", ")
-        annotation.subtitle = subtitleComponents.joined(separator: ", ")
-    }
 }
 
 // MARK: - Data Loading

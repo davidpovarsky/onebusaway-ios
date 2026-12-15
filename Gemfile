@@ -1,3 +1,5 @@
 source 'https://rubygems.org'
 
-gem 'fastlane', '~>2.225'
+# Fastlane 2.240+ supports the patched Rubyzip 3.x API.
+gem 'fastlane', '~>2.240'
+gem 'rubyzip', '>= 3.4.0', '< 4.0'

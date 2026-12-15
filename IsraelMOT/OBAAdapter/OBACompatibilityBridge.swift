@@ -12,6 +12,22 @@ import CoreLocation
 /// with complete and strictly resolved reference graphs (stops, routes, trips, agencies).
 nonisolated public enum OBACompatibilityBridge {
 
+    /// The same trip identity is used by list responses, individual responses,
+    /// and lookup. Keep the provider's existing suffix precedence unchanged.
+    static func canonicalTripID(for arrival: TransitArrival) -> String {
+        let tripInstanceSuffix: String = {
+            if let staticId = arrival.staticTripId, !staticId.isEmpty {
+                return staticId
+            }
+            if let tripIdToDate = arrival.tripIdToDate {
+                return "\(tripIdToDate)"
+            }
+            let schedSec = Int(arrival.scheduledTime.timeIntervalSince1970)
+            return "\(schedSec)"
+        }()
+        return MOTIdentityFormatter.scopedTripID(routeID: arrival.routeID, suffix: tripInstanceSuffix)
+    }
+
     // MARK: - Envelopes
 
     public static func stopsForLocationResponse(
@@ -208,20 +224,10 @@ nonisolated public enum OBACompatibilityBridge {
         }
 
         // Build ArrivalDeparture records
-        for (idx, arr) in arrivals.enumerated() {
+        for arr in arrivals {
             let scopedRouteId = MOTIdentityFormatter.scopedRouteID(id: arr.routeID)
 
-            let tripInstanceSuffix: String = {
-                if let staticId = arr.staticTripId, !staticId.isEmpty {
-                    return staticId
-                }
-                if let tripIdToDate = arr.tripIdToDate {
-                    return "\(tripIdToDate)"
-                }
-                let schedSec = Int(arr.scheduledTime.timeIntervalSince1970)
-                return "\(schedSec)"
-            }()
-            let tripId = MOTIdentityFormatter.scopedTripID(routeID: arr.routeID, suffix: tripInstanceSuffix)
+            let tripId = canonicalTripID(for: arr)
             let shapeId = MOTIdentityFormatter.scopedShapeID(routeID: arr.routeID)
 
             // Ensure route reference exists
@@ -268,7 +274,6 @@ nonisolated public enum OBACompatibilityBridge {
                 "tripId": tripId,
                 "tripHeadsign": arr.destination,
                 "stopId": stopDict["id"] as! String,
-                "stopSequence": arr.stopSequence ?? (idx + 1),
                 "scheduledArrivalTime": schedMs,
                 "scheduledDepartureTime": schedMs,
                 "predicted": arr.isRealTime,
@@ -283,6 +288,10 @@ nonisolated public enum OBACompatibilityBridge {
                 "blockTripSequence": 1,
                 "situationIds": alertPayload.alerts.filter { $0.routeIDs.isEmpty || $0.routeIDs.contains(arr.routeID.rawValue) }.map(\.id)
             ]
+
+            if let stopSequence = arr.stopSequence {
+                arrivalDict["stopSequence"] = stopSequence
+            }
 
             if let tripStatus = serializeTripStatus(
                 arrival: arr,
@@ -772,17 +781,7 @@ nonisolated public enum OBACompatibilityBridge {
             name: arrival.agencyName ?? "משרד התחבורה"
         )
 
-        let tripInstanceSuffix: String = {
-            if let staticId = arrival.staticTripId, !staticId.isEmpty {
-                return staticId
-            }
-            if let tripIdToDate = arrival.tripIdToDate {
-                return "\(tripIdToDate)"
-            }
-            let schedSec = Int(arrival.scheduledTime.timeIntervalSince1970)
-            return "\(schedSec)"
-        }()
-        let tripId = MOTIdentityFormatter.scopedTripID(routeID: arrival.routeID, suffix: tripInstanceSuffix)
+        let tripId = canonicalTripID(for: arrival)
         let shapeId = MOTIdentityFormatter.scopedShapeID(routeID: arrival.routeID)
 
         let tripDict: [String: Any] = [
@@ -813,7 +812,6 @@ nonisolated public enum OBACompatibilityBridge {
             "tripId": tripId,
             "tripHeadsign": arrival.destination,
             "stopId": stopDict["id"] as! String,
-            "stopSequence": arrival.stopSequence ?? 1,
             "scheduledArrivalTime": schedMs,
             "scheduledDepartureTime": schedMs,
             "predicted": arrival.isRealTime,
@@ -828,6 +826,10 @@ nonisolated public enum OBACompatibilityBridge {
             "blockTripSequence": 1,
             "situationIds": alertPayload.alerts.map(\.id)
         ]
+
+        if let stopSequence = arrival.stopSequence {
+            entry["stopSequence"] = stopSequence
+        }
 
         if let tripStatus = serializeTripStatus(
             arrival: arrival,
