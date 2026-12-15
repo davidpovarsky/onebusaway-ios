@@ -1,0 +1,27 @@
+# Evidence archive
+
+This repository holds product code, tests and real documentation only.
+Agent evidence, validation captures, QA run outputs and logs are stored outside the code repository.
+
+| | |
+|---|---|
+| Offload date | 2026-12-15 |
+| Branch | `sqc/hila-otpkit-20261213-4af3` |
+| Last commit that still contained the offloaded files | `99bcc11dc2ca26fa05634fe9b4b80d9be2f6c094` |
+| Files offloaded | 25 (1,689,187 bytes) |
+| Server archive | `/mnt/development/projects/agent-evidence/repo-offload-20261215/onebusaway-ios/sqc__hila-otpkit-20261213-4af3/evidence.tar.zst` |
+| Archive SHA256 | `6c06a65c6e9b87a904efdc9eefd4d0d137ce862933530d84bf929665507e880d` |
+| Manifest | `/mnt/development/projects/agent-evidence/repo-offload-20261215/onebusaway-ios/sqc__hila-otpkit-20261213-4af3/MANIFEST.tsv` |
+
+Restore a file: `git checkout 99bcc11dc2ca26fa05634fe9b4b80d9be2f6c094 -- <path>` (history is unchanged), or extract the archive.
+
+Files that are referenced by code, scripts, CI workflows, Xcode/SPM manifests or agent instructions,
+team docs (`ai-team`), license/provenance files, top-level guides and every path that exists in the
+upstream project were kept in place.
+
+New evidence and logs: write them to `/mnt/development/projects/agent-evidence/<repo>/` or to the
+untracked `.reports/` folder of your worktree, and reference them from Asana by path and SHA256.
+`.gitignore` and `.github/workflows/evidence-hygiene-guard.yml` enforce this.
+
+`CODE_ATLAS.md` maps describe their recorded reference versions; offloaded evidence paths listed there
+are available at the commit above.
