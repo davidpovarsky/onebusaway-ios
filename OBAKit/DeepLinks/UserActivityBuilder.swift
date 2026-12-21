@@ -109,19 +109,28 @@ class UserActivityBuilder: NSObject {
         activity.persistentIdentifier = "region_\(region.regionIdentifier)_trip_\(arrDep.tripID)"
         activity.targetContentIdentifier = activity.persistentIdentifier
 
-        activity.requiredUserInfoKeys = [UserInfoKeys.regionID, UserInfoKeys.serviceDate, UserInfoKeys.stopID, UserInfoKeys.stopSequence, UserInfoKeys.tripID]
+        var requiredUserInfoKeys: Set<String> = [
+            UserInfoKeys.regionID, UserInfoKeys.serviceDate, UserInfoKeys.stopID, UserInfoKeys.tripID
+        ]
 
         var userInfo: [String: Any] = [
             UserInfoKeys.regionID: region.regionIdentifier,
             UserInfoKeys.serviceDate: arrDep.serviceDate,
             UserInfoKeys.stopID: arrDep.stopID,
-            UserInfoKeys.stopSequence: arrDep.stopSequence,
             UserInfoKeys.tripID: arrDep.tripID
         ]
+
+        if let stopSequence = arrDep.stopSequence {
+            userInfo[UserInfoKeys.stopSequence] = stopSequence
+            requiredUserInfoKeys.insert(UserInfoKeys.stopSequence)
+        }
 
         if let vehicleID = arrDep.vehicleID {
             userInfo[UserInfoKeys.vehicleID] = vehicleID
         }
+
+        activity.requiredUserInfoKeys = requiredUserInfoKeys
+        activity.userInfo = userInfo
 
         if let router = application.appLinksRouter {
             activity.webpageURL = router.encode(arrivalDeparture: arrDep, region: region)

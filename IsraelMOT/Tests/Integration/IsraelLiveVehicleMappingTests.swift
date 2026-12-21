@@ -175,6 +175,132 @@ struct IsraelLiveVehicleMappingTests {
         #expect(Set(other.map(\.id)).isDisjoint(with: Set(selected.map(\.id))))
     }
 
+
+    @Test
+    @MainActor
+    func testAmbientVehicleIdentitySurvivesUnknownVisitRefreshes() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let data = try makeAmbientArrivalsData(now: now)
+        let first = try decodeAmbientArrivals(data)
+        let refreshed = try decodeAmbientArrivals(data)
+        #expect(first.count == 2 && refreshed.count == 2)
+        #expect((first + refreshed).allSatisfy { $0.stopSequence == nil })
+        #expect(Set((first + refreshed).map(\.id)).count == 4,
+                "Unknown stop visits remain separate observations")
+
+        let vehicles = IsraelViewportRouteRepository.selectVehicles(
+            arrivals: first + refreshed, now: now
+        )
+        let firstVehicles = IsraelViewportRouteRepository.selectVehicles(arrivals: first, now: now)
+        let refreshedVehicles = IsraelViewportRouteRepository.selectVehicles(arrivals: refreshed, now: now)
+        #expect(vehicles.count == 2, "One active trip must not become two map vehicles")
+        #expect(Set(firstVehicles.map(\.id)) == Set(refreshedVehicles.map(\.id)))
+        #expect(vehicles.allSatisfy { $0.lastUpdateTime == now })
+    }
+
+    @Test(arguments: [
+        "missing-update", "foreign-trip", "foreign-service-day", "expired-update", "future-update"
+    ])
+    @MainActor
+    func testAmbientVehiclesRequireMatchingTripAndAuthenticFreshness(caseName: String) throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let data = try makeAmbientArrivalsData(now: now) { rows in
+            let tripIDs = try rows.map { try #require($0["tripId"] as? String) }
+            for index in rows.indices {
+                var status = try #require(rows[index]["tripStatus"] as? [String: Any])
+                switch caseName {
+                case "missing-update":
+                    // Zero is the existing OBA sentinel for an unknown update time.
+                    status["lastUpdateTime"] = 0.0
+                case "foreign-trip":
+                    // Both trip references exist: this tests identity, not a broken fixture.
+                    status["activeTripId"] = tripIDs[(index + 1) % tripIDs.count]
+                case "foreign-service-day":
+                    let serviceDay = try #require(status["serviceDate"] as? NSNumber).doubleValue
+                    status["serviceDate"] = serviceDay + 86_400_000
+                case "expired-update":
+                    status["lastUpdateTime"] = now.addingTimeInterval(-301).timeIntervalSince1970 * 1_000
+                case "future-update":
+                    status["lastUpdateTime"] = now.addingTimeInterval(301).timeIntervalSince1970 * 1_000
+                default:
+                    Issue.record("Unexpected fixture case")
+                }
+                rows[index]["tripStatus"] = status
+            }
+        }
+        let arrivals = try decodeAmbientArrivals(data)
+        #expect(arrivals.count == 2)
+        #expect(arrivals.allSatisfy { $0.tripStatus != nil })
+        if caseName == "missing-update" {
+            #expect(arrivals.allSatisfy { $0.tripStatus?.lastUpdate == nil })
+        }
+        let vehicles = IsraelViewportRouteRepository.selectVehicles(arrivals: arrivals, now: now)
+        #expect(vehicles.isEmpty, "Invalid trip identity or freshness must not enter the viewport cache")
+    }
+
+    @Test
+    @MainActor
+    func testAmbientVehiclesPreserveDistinctTripsAndServiceDays() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let data = try makeAmbientArrivalsData(now: now) { rows in
+            var nextDay = try #require(rows.first)
+            let serviceDay = try #require(nextDay["serviceDate"] as? NSNumber).doubleValue + 86_400_000
+            nextDay["serviceDate"] = serviceDay
+            var status = try #require(nextDay["tripStatus"] as? [String: Any])
+            status["serviceDate"] = serviceDay
+            nextDay["tripStatus"] = status
+            rows.append(nextDay)
+            for index in rows.indices {
+                var tripStatus = try #require(rows[index]["tripStatus"] as? [String: Any])
+                tripStatus["vehicleId"] = "shared-physical-vehicle"
+                rows[index]["tripStatus"] = tripStatus
+            }
+        }
+        let arrivals = try decodeAmbientArrivals(data)
+        let vehicles = IsraelViewportRouteRepository.selectVehicles(arrivals: arrivals, now: now)
+        #expect(vehicles.count == 3)
+        #expect(Set(vehicles.map(\.id)).count == 3)
+        #expect(Set(vehicles.map(\.tripID)).count == 2)
+        #expect(Set(vehicles.map(\.serviceDate)).count == 2)
+        #expect(Set(vehicles.map(\.vehicleID)) == ["shared-physical-vehicle"])
+    }
+
+    private func makeAmbientArrivalsData(
+        now: Date,
+        mutate: (inout [[String: Any]]) throws -> Void = { _ in }
+    ) throws -> Data {
+        let coordinate = CLLocationCoordinate2D(latitude: 31.79, longitude: 35.21)
+        let stop = TransitStop(
+            code: MOTStopCode(5997), internalID: MOTStopInternalID(11622),
+            name: TransitMultiLanguageName(he: "תחנה", en: "Stop", ar: nil),
+            cityName: "ירושלים", location: coordinate
+        )
+        let arrivals = ["a", "b"].map { trip in
+            TransitArrival(
+                routeID: MOTRouteID(101), lineName: "71", destination: "יעד",
+                scheduledTime: now.addingTimeInterval(300), estimatedTime: now.addingTimeInterval(300),
+                isRealTime: true, vehicleLocation: coordinate, staticTripId: trip
+            )
+        }
+        var payload = OBACompatibilityBridge.stopArrivalsResponse(
+            stop: stop, arrivals: arrivals, currentTime: now
+        )
+        var data = try #require(payload["data"] as? [String: Any])
+        var entry = try #require(data["entry"] as? [String: Any])
+        var rows = try #require(entry["arrivalsAndDepartures"] as? [[String: Any]])
+        try mutate(&rows)
+        entry["arrivalsAndDepartures"] = rows
+        data["entry"] = entry
+        payload["data"] = data
+        return try JSONSerialization.data(withJSONObject: payload)
+    }
+
+    private func decodeAmbientArrivals(_ data: Data) throws -> [ArrivalDeparture] {
+        try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: data).entry.arrivalsAndDepartures
+    }
+
+
     @Test
     @MainActor
     func testSelectedSessionAwaitsRefreshAndRetainsFreshDataOnError() async throws {

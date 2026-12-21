@@ -562,4 +562,68 @@ final class DestinationStopPickerControllerTests: OBATestCase {
             "The empty state's body button is the only share escape it needs"
         )
     }
+    // MARK: - Unknown boarding sequence
+
+    /// Changes only the first real fixture arrival's sequence before decoding the
+    /// full REST envelope, so references and all supplied trip times stay intact.
+    private func sequenceFixtureArrival(_ variant: String) throws -> ArrivalDeparture {
+        let fixture = Fixtures.loadData(file: "arrivals-and-departures-for-stop-1_10914.json")
+        var envelope = try #require(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        var data = try #require(envelope["data"] as? [String: Any])
+        var entry = try #require(data["entry"] as? [String: Any])
+        let arrivals = try #require(entry["arrivalsAndDepartures"] as? [[String: Any]])
+        var fields = try #require(arrivals.first)
+        fields.removeValue(forKey: "stopSequence")
+        if variant == "null" {
+            fields["stopSequence"] = NSNull()
+        }
+        entry["arrivalsAndDepartures"] = [fields]
+        data["entry"] = entry
+        envelope["data"] = data
+
+        let bytes = try JSONSerialization.data(withJSONObject: envelope)
+        let response = try JSONDecoder.RESTDecoder(regionIdentifier: 1)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: bytes)
+        #expect(response.entry.arrivalsAndDepartures.count == 1)
+        return try #require(response.entry.arrivalsAndDepartures.first)
+    }
+
+    @Test(arguments: ["missing", "null"])
+    func unknownBoardingSequenceShowsErrorAndPreservesShareEscape(_ variant: String) async throws {
+        let arrivalDeparture = try sequenceFixtureArrival(variant)
+        #expect(arrivalDeparture.stopSequence == nil)
+
+        let dataLoader = MockDataLoader(testName: name)
+        let stopIDs = stopIDsWithBoarding(arrivalDeparture.stopID, forward: ["1_10915"])
+        dataLoader.mock(data: try makeTripDetailsData(stopIDs: stopIDs)) {
+            $0.url?.path.contains("/api/where/trip-details") ?? false
+        }
+        let app = createApplication(dataLoader: dataLoader)
+        let controller = DestinationStopPickerController(application: app, arrivalDeparture: arrivalDeparture)
+        let recorder = PickerDelegateRecorder()
+        controller.delegate = recorder
+        controller.loadViewIfNeeded()
+
+        let listView = OBAListView()
+        await poll(
+            until: { self.standardEmptyData(controller, listView)?.body == "Couldn't determine your boarding point on this trip." },
+            "unknown boarding sequence never entered the error state"
+        )
+
+        #expect(controller.items(for: listView).isEmpty)
+        let emptyData = try #require(standardEmptyData(controller, listView))
+        #expect(emptyData.buttonConfig?.text == "Try Again")
+        let shareItem = try #require(controller.navigationItem.rightBarButtonItem)
+        #expect(shareItem.title == "Share Anyway")
+        #expect(shareItem.accessibilityLabel == "Share trip without a destination stop")
+
+        let target = try #require(shareItem.target as? NSObject)
+        let action = try #require(shareItem.action)
+        _ = target.perform(action)
+
+        #expect(recorder.didSkipDestination)
+        #expect(recorder.selectedStopTime == nil)
+        #expect(!recorder.didCancel)
+    }
+
 }

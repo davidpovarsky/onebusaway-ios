@@ -87,6 +87,7 @@ targets:
         DEVELOPMENT_TEAM: 85APG5FQFE
         PRODUCT_BUNDLE_IDENTIFIER: pl.kiedybus.iphone.OBAWidget
 include:
+  - path: OBAKitUITests/project.yml
   - path: Apps/Shared/app_shared.yml
   - path: Apps/Shared/info_plist.yml
   - path: OBAKitCore/project.yml

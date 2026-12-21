@@ -168,47 +168,10 @@ public final class IsraelViewportRouteRepository: ObservableObject {
                         freshRoutes[route.id] = route
                     }
 
-                    guard let status = dep.tripStatus,
-                          status.isRealTime,
-                          let loc = (status.lastKnownLocation?.coordinate ?? status.position?.coordinate)
-                    else { continue }
-
-                    guard loc.latitude >= 29.0 && loc.latitude <= 33.5 &&
-                          loc.longitude >= 34.0 && loc.longitude <= 36.0 else { continue }
-
-                    let lastUpdate = status.lastUpdate ?? Date()
-                    guard abs(Date().timeIntervalSince(lastUpdate)) <= self.vehicleStaleThreshold else { continue }
-
-                    let routeColor = dep.route?.color.map { Color(uiColor: $0) } ?? Color.green
-                    let routeType = dep.route?.routeType ?? .bus
-                    let shortName = dep.route?.shortName ?? dep.routeShortName
-                    let headsign = dep.tripHeadsign ?? ""
-                    let agency = dep.route?.agency.name ?? ""
-                    let nextStop = status.nextStop?.name ?? status.closestStop?.name
-                    let convertible = TripConvertible(arrivalDeparture: dep)
-
-                    freshVehicles.append(
-                        AmbientLiveVehicle(
-                            id: dep.id,
-                            coordinate: loc,
-                            routeColor: routeColor,
-                            orientation: status.orientation,
-                            routeType: routeType,
-                            routeShortName: shortName,
-                            headsign: headsign,
-                            agencyName: agency,
-                            nextStopName: nextStop,
-                            etaDate: dep.arrivalDepartureDate,
-                            lastUpdateTime: lastUpdate,
-                            tripID: dep.tripID,
-                            routeID: dep.routeID,
-                            serviceDate: dep.serviceDate,
-                            vehicleID: status.vehicleID,
-                            tripConvertible: convertible,
-                            arrivalDeparture: dep
-                        )
-                    )
                 }
+                freshVehicles.append(contentsOf: Self.selectVehicles(
+                    arrivals: arrivals, staleThreshold: vehicleStaleThreshold
+                ))
             }
         }
 
@@ -277,6 +240,24 @@ public final class IsraelViewportRouteRepository: ObservableObject {
             routes: routeIDs.compactMap { nextRoutes[$0] },
             vehicles: retainedVehicles
         )
+    }
+
+    /// Ambient and selected-route layers share active-trip identity and freshness.
+    /// Stop-visit observation IDs must not become map vehicle IDs.
+    static func selectVehicles(
+        arrivals: [ArrivalDeparture], now: Date = Date(),
+        staleThreshold: TimeInterval = 300
+    ) -> [AmbientLiveVehicle] {
+        let byRoute = Dictionary(grouping: arrivals, by: \.routeID)
+        return byRoute.keys.sorted().flatMap { routeID in
+            let routeArrivals = byRoute[routeID] ?? []
+            let shortName = routeArrivals.first?.route?.shortName
+                ?? routeArrivals.first?.routeShortName ?? ""
+            return IsraelRouteVehicleFeed.selectVehicles(
+                arrivals: routeArrivals, routeID: routeID, routeShortName: shortName,
+                now: now, staleThreshold: staleThreshold
+            )
+        }
     }
 
     /// Retain visible route geometry before new candidates, with a deterministic cap.

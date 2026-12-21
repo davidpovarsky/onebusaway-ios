@@ -1050,6 +1050,46 @@ final class StopViewModelTests: OBATestCase {
         #expect(!app.userDataStore.alarms.isEmpty)
     }
 
+    @Test(arguments: [nil, 0] as [Int?]) @MainActor
+    func alarmIndexRequiresKnownVisitAndPreservesZero(_ sequence: Int?) async throws {
+        let source = Fixtures.loadData(file: "arrivals_and_departures_for_stop_1_10020.json")
+        var envelope = try #require(JSONSerialization.jsonObject(with: source) as? [String: Any])
+        var data = try #require(envelope["data"] as? [String: Any])
+        var entry = try #require(data["entry"] as? [String: Any])
+        var arrivals = try #require(entry["arrivalsAndDepartures"] as? [[String: Any]])
+        #expect(!arrivals.isEmpty)
+        for index in arrivals.indices {
+            if let sequence {
+                arrivals[index]["stopSequence"] = sequence
+            } else {
+                arrivals[index].removeValue(forKey: "stopSequence")
+            }
+        }
+        entry["arrivalsAndDepartures"] = arrivals
+        data["entry"] = entry
+        envelope["data"] = data
+
+        let loader = MockDataLoader(testName: name)
+        let app = createApplication(
+            dataLoader: loader, analytics: AnalyticsMock(),
+            arrivalsData: try JSONSerialization.data(withJSONObject: envelope)
+        )
+        let viewModel = StopViewModel(application: app, stopID: testStopID)
+        await viewModel.refresh()
+        let departure = try #require(viewModel.stopArrivals?.arrivalsAndDepartures.first)
+        let region = try #require(app.currentRegion)
+        #expect(departure.stopSequence == sequence)
+
+        let alarm = try Fixtures.loadAlarm()
+        alarm.deepLink = ArrivalDepartureDeepLink(arrivalDeparture: departure, regionID: region.regionIdentifier)
+        alarm.set(tripDate: Date(timeIntervalSinceNow: 900), alarmOffset: 5)
+        app.userDataStore.add(alarm: alarm)
+        await viewModel.refresh()
+
+        #expect((viewModel.alarm(for: departure) != nil) == (sequence != nil))
+        #expect(!app.userDataStore.alarms.isEmpty, "An unmatchable persisted alarm must be retained")
+    }
+
     // MARK: - Transient Toast
 
     /// The toast's own contract: the text goes up on demand, and a second signal

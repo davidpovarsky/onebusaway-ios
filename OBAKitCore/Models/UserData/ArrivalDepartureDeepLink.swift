@@ -16,7 +16,7 @@ public class ArrivalDepartureDeepLink: NSObject, Codable {
     public let stopID: StopID
     public let tripID: TripIdentifier
     public let serviceDate: Date
-    public let stopSequence: Int
+    public let stopSequence: Int?
     public let vehicleID: String?
     public let destinationStopID: StopID?
 
@@ -33,7 +33,7 @@ public class ArrivalDepartureDeepLink: NSObject, Codable {
         )
     }
 
-    public init(title: String, regionID: Int, stopID: StopID, tripID: String, serviceDate: Date, stopSequence: Int, vehicleID: String?, destinationStopID: StopID? = nil) {
+    public init(title: String, regionID: Int, stopID: StopID, tripID: String, serviceDate: Date, stopSequence: Int?, vehicleID: String?, destinationStopID: StopID? = nil) {
         self.title = title
         self.regionID = regionID
         self.stopID = stopID

@@ -59,9 +59,12 @@ public class AppLinksRouter: NSObject {
 
         var queryItems = [
             URLQueryItem(name: "trip_id", value: arrivalDeparture.tripID),
-            URLQueryItem(name: "service_date", value: String(arrivalDeparture.serviceDate.timeIntervalSince1970)),
-            URLQueryItem(name: "stop_sequence", value: String(arrivalDeparture.stopSequence))
+            URLQueryItem(name: "service_date", value: String(arrivalDeparture.serviceDate.timeIntervalSince1970))
         ]
+
+        if let stopSequence = arrivalDeparture.stopSequence {
+            queryItems.append(URLQueryItem(name: "stop_sequence", value: String(stopSequence)))
+        }
 
         if let destinationStopID {
             queryItems.append(URLQueryItem(name: "destination_stop_id", value: destinationStopID))
@@ -76,7 +79,8 @@ public class AppLinksRouter: NSObject {
     /// - Parameter url: The URL that will be converted into an `ArrivalDepartureDeepLink`
     ///
     /// The supplied URL must have this format: `"/regions/%d/stops/%@/trips"`
-    /// It must also include the following query params: `trip_id`, `service_date`, `stop_sequence`.
+    /// It must also include `trip_id` and `service_date`. An absent `stop_sequence`
+    /// remains unknown; a supplied value must be an integer.
     public func decode(url: URL?) -> ArrivalDepartureDeepLink? {
         guard
             let url = url,
@@ -94,11 +98,17 @@ public class AppLinksRouter: NSObject {
             let stopID = matches["stop"],
             let tripID = components.queryItem(named: "trip_id")?.value,
             let serviceDateStr = components.queryItem(named: "service_date")?.value,
-            let serviceDateScalar = TimeInterval(serviceDateStr),
-            let stopSequenceStr = components.queryItem(named: "stop_sequence")?.value,
-            let stopSequence = Int(stopSequenceStr)
+            let serviceDateScalar = TimeInterval(serviceDateStr)
         else {
             return nil
+        }
+
+        let stopSequence: Int?
+        if let item = components.queryItem(named: "stop_sequence") {
+            guard let value = item.value, let sequence = Int(value) else { return nil }
+            stopSequence = sequence
+        } else {
+            stopSequence = nil
         }
 
         let title = components.queryItem(named: "title")?.value ?? "???"

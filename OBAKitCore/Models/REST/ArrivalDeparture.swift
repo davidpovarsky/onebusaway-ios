@@ -81,8 +81,13 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
     /// The stop the vehicle is arriving at
     public private(set) var stop: Stop!
 
-    /// The index of the stop into the sequence of stops that make up the trip for this arrival
-    public let stopSequence: Int
+    /// The index of the stop into the sequence of stops that make up the trip for this arrival.
+    /// Nil when the provider does not supply the stop's position.
+    public let stopSequence: Int?
+
+    /// Distinguishes observations whose visit identity was not supplied by the provider.
+    /// Stable for this instance; it does not infer equivalence across separate responses.
+    private let unknownVisitIdentifier: String
 
     /// The number of stops in this active trip
     public let totalStopsInTrip: Int?
@@ -172,7 +177,8 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
 
         stopID = try container.decode(String.self, forKey: .stopID)
 
-        stopSequence = try container.decode(Int.self, forKey: .stopSequence)
+        stopSequence = try container.decodeIfPresent(Int.self, forKey: .stopSequence)
+        unknownVisitIdentifier = stopSequence == nil ? UUID().uuidString : ""
         totalStopsInTrip = try? container.decodeIfPresent(Int.self, forKey: .totalStopsInTrip)
         _tripHeadsign = String.nilifyBlankValue(try container.decodeIfPresent(String.self, forKey: .tripHeadsign))
 
@@ -203,7 +209,13 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
     /// serving this stop more than once: loop routes visit a stop at multiple sequences, and
     /// trips can repeat across consecutive service dates.
     public var id: String {
-        return "stop=\(stopID),trip=\(tripID),route=\(routeID),serviceDate=\(serviceDate.timeIntervalSince1970),sequence=\(stopSequence),status=\(arrivalDepartureStatus)"
+        if let stopSequence {
+            return "stop=\(stopID),trip=\(tripID),route=\(routeID),serviceDate=\(serviceDate.timeIntervalSince1970),sequence=\(stopSequence),status=\(arrivalDepartureStatus)"
+        }
+
+        // Equal schedules cannot identify a visit when the provider omitted its sequence.
+        // Preserve each observation without depending on predictions or list position.
+        return "stop=\(stopID),trip=\(tripID),route=\(routeID),serviceDate=\(serviceDate.timeIntervalSince1970),sequence=unknown,observation=\(unknownVisitIdentifier),status=\(arrivalDepartureStatus)"
     }
 
     /// Provides the best available trip headsign.
@@ -245,7 +257,7 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
 
     /// True if this is the last stop on a given trip, false if it is not, and nil if the result can't be determined.
     public var isLastStopOnTrip: Bool? {
-        guard let totalStopsInTrip = totalStopsInTrip else { return nil }
+        guard let totalStopsInTrip = totalStopsInTrip, let stopSequence else { return nil }
 
         return stopSequence == totalStopsInTrip - 1
     }

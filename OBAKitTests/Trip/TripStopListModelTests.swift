@@ -412,4 +412,13 @@ struct TripStopListModelTests {
         #expect(countdown.stopIndex == 1)
         #expect(countdown.minutes == 8)
     }
+    @Test(arguments: [false, true])
+    func ambiguousRiderVisitWithoutMatchingSequenceRemainsUnplaced(_ suppliesInvalidSequence: Bool) {
+        let sequence: Int? = suppliesInvalidSequence ? 99 : nil
+        let model = make(line(["A", "B", "A"]), userStopID: "A", userStopSequence: sequence)
+
+        #expect(model.rows.map(\.isUserStop) == [false, false, false])
+        #expect(model.rows.map(\.stopID) == ["A", "B", "A"])
+    }
+
 }

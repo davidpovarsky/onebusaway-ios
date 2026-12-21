@@ -116,7 +116,19 @@ jobs:
             -only-testing:OBAKitTests/StopPageAccessibilityCopyTests \
             -only-testing:OBAKitTests/ScreenAwakeCoordinatorTests \
             -only-testing:OBAKitTests/TripActivityPresenterTests \
-            -only-testing:OBAKitTests/TripAttributesContentStateTests
+            -only-testing:OBAKitTests/TripAttributesContentStateTests \
+            -only-testing:OBAKitTests/ArrivalDepartureTests \
+            -only-testing:OBAKitTests/ArrivalDepartureDeepLinkTests \
+            -only-testing:OBAKitTests/RESTAPIURLBuilderTests \
+            -only-testing:OBAKitTests/TripStopListModelTests \
+            -only-testing:OBAKitTests/ArrivalDepartureDeduplicationTests \
+            -only-testing:OBAKitTests/TripViewModelTests \
+            -only-testing:OBAKitTests/DestinationStopPickerControllerTests \
+            -only-testing:OBAKitTests/AppLinksRouterDecodeTests \
+            -only-testing:OBAKitTests/AppLinksRouterDeepLinkFormatTests \
+            -only-testing:OBAKitTests/UserActivityBuilderTests \
+            -only-testing:OBAKitTests/AlarmModelOperationTests \
+            -only-testing:OBAKitTests/StopViewModelTests
 
       - name: Run Focused Israel UI Tests
         run: |

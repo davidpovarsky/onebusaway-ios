@@ -7,6 +7,7 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import Foundation
 import Testing
 @testable import OBAKit
 @testable import OBAKitCore
@@ -482,4 +483,87 @@ final class ArrivalDepartureTests: OBATestCase {
         #expect(departure.deviationFromScheduleInMinutes == 3)
         #expect(departure.scheduleStatus == .delayed)
     }
+    // MARK: - Unknown stop sequence
+
+    private func sequenceFixtureArrival(
+        sequence: Any? = nil,
+        scheduledArrival: TimeInterval = 1_700_000_000,
+        scheduledDeparture: TimeInterval = 1_700_000_060,
+        predictedArrival: TimeInterval = 1_700_000_120,
+        predictedDeparture: TimeInterval = 1_700_000_180,
+        lastUpdated: TimeInterval = 1_700_000_000
+    ) throws -> ArrivalDeparture {
+        var fields: [String: Any] = [
+            "arrivalEnabled": true, "blockTripSequence": 1, "departureEnabled": true,
+            "distanceFromStop": -1.0, "lastUpdateTime": lastUpdated * 1_000,
+            "numberOfStopsAway": -1, "predicted": true,
+            "predictedArrivalTime": predictedArrival * 1_000,
+            "predictedDepartureTime": predictedDeparture * 1_000,
+            "routeId": "R", "scheduledArrivalTime": scheduledArrival * 1_000,
+            "scheduledDepartureTime": scheduledDeparture * 1_000,
+            "serviceDate": 1_699_920_000_000, "situationIds": [] as [String],
+            "status": "default", "stopId": "S", "totalStopsInTrip": 18,
+            "tripId": "T", "vehicleId": "V"
+        ]
+        if let sequence { fields["stopSequence"] = sequence }
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        return try decoder.decode(ArrivalDeparture.self, from: data)
+    }
+
+    @Test(arguments: ["missing", "null"])
+    func unknownSequencePreservesSuppliedTimes(_ variant: String) throws {
+        let field: Any? = variant == "null" ? NSNull() : nil
+        let arrival = try sequenceFixtureArrival(sequence: field)
+
+        #expect(arrival.stopSequence == nil)
+        #expect(arrival.scheduledArrival == Date(timeIntervalSince1970: 1_700_000_000))
+        #expect(arrival.scheduledDeparture == Date(timeIntervalSince1970: 1_700_000_060))
+        #expect(arrival.predictedArrival == Date(timeIntervalSince1970: 1_700_000_120))
+        #expect(arrival.predictedDeparture == Date(timeIntervalSince1970: 1_700_000_180))
+        #expect(arrival.arrivalDepartureStatus == .arriving)
+        #expect(arrival.isLastStopOnTrip == nil)
+        #expect(arrival.hasPlausibleArrivalDepartureDate)
+    }
+
+    @Test func malformedSequenceDoesNotBecomeUnknown() throws {
+        #expect(throws: DecodingError.self) {
+            try sequenceFixtureArrival(sequence: "not an integer")
+        }
+    }
+
+    @Test(arguments: [0, 1, 17])
+    func knownSequencePreservesIdentityAndPosition(_ sequence: Int) throws {
+        let arrival = try sequenceFixtureArrival(sequence: sequence)
+        let status = sequence == 0 ? "departing" : "arriving"
+        let expectedID = "stop=S,trip=T,route=R,serviceDate=1699920000.0,sequence=\(sequence),status=\(status)"
+
+        #expect(arrival.stopSequence == sequence)
+        #expect(arrival.id == expectedID)
+        #expect(arrival.arrivalDepartureStatus == (sequence == 0 ? .departing : .arriving))
+        #expect(arrival.isLastStopOnTrip == (sequence == 17))
+    }
+
+    @Test func unknownVisitIdentityIsStableOnlyWithinItsObservation() throws {
+        let original = try sequenceFixtureArrival()
+        let identicalObservation = try sequenceFixtureArrival()
+        let originalID = original.id
+        let updatedPrediction = try sequenceFixtureArrival(
+            predictedArrival: 1_700_000_240, predictedDeparture: 1_700_000_300,
+            lastUpdated: 1_700_000_030
+        )
+        let laterArrival = try sequenceFixtureArrival(scheduledArrival: 1_700_000_600)
+        let laterDeparture = try sequenceFixtureArrival(scheduledDeparture: 1_700_000_660)
+        let reordered = [laterArrival, original]
+
+        #expect(original.id == originalID)
+        #expect(original.id != identicalObservation.id)
+        #expect(original.id != updatedPrediction.id)
+        #expect(original.id != laterArrival.id)
+        #expect(original.id != laterDeparture.id)
+        #expect(reordered[1].id == original.id)
+        #expect(original.id.contains("sequence=unknown"))
+    }
+
 }

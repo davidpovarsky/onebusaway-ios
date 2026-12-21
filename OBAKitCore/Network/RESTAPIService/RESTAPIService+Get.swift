@@ -187,7 +187,7 @@ extension RESTAPIService {
     /// - parameter stopSequence: the stop sequence index of the stop in the transit vehicle’s trip.
     /// - throws: ``APIError`` or other errors.
     /// - returns: The ``RESTAPIResponse`` for ``ArrivalDeparture``.
-    public nonisolated func getTripArrivalDepartureAtStop(stopID: String, tripID: String, serviceDate: Date, vehicleID: String?, stopSequence: Int) async throws -> RESTAPIResponse<ArrivalDeparture> {
+    public nonisolated func getTripArrivalDepartureAtStop(stopID: String, tripID: String, serviceDate: Date, vehicleID: String?, stopSequence: Int?) async throws -> RESTAPIResponse<ArrivalDeparture> {
         let url = urlBuilder.getTripArrivalDepartureAtStop(stopID: stopID, tripID: tripID, serviceDate: serviceDate, vehicleID: vehicleID, stopSequence: stopSequence)
         return try await getData(
             for: url,

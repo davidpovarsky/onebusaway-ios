@@ -132,7 +132,7 @@ public class OBACloudPushService: NSObject, PushServiceProvider {
         let token = tokenData.map { String(format: "%02.2hhx", $0) }.joined()
         self.deviceToken = token
 
-        Logger.info("APNs device token: \(token)")
+        Logger.info("APNs device token registration succeeded.")
 
         deviceTokenUpdatedHandler?(token)
 

@@ -72,14 +72,29 @@ public actor ObacoAPIService: @preconcurrency APIService {
         return try await getData(for: url, decodeAs: WeatherForecast.self, using: JSONDecoder.obacoServiceDecoder)
     }
 
+    public enum AlarmCreationError: Error, LocalizedError, Equatable {
+        case missingStopSequence
+
+        public var errorDescription: String? {
+            OBALoc(
+                "alarm_error.missing_stop_sequence",
+                value: "An alarm cannot be set because this trip's visit to the stop could not be identified.",
+                comment: "An alarm cannot be created without a known stop sequence for the trip."
+            )
+        }
+    }
+
     public nonisolated func postAlarm(minutesBefore: Int, arrivalDeparture: ArrivalDeparture, userPushID: String) async throws -> Alarm {
+        guard let stopSequence = arrivalDeparture.stopSequence else {
+            throw AlarmCreationError.missingStopSequence
+        }
         return try await postAlarm(
             secondsBefore: TimeInterval(minutesBefore * 60),
             stopID: arrivalDeparture.stopID,
             tripID: arrivalDeparture.tripID,
             serviceDate: arrivalDeparture.serviceDate,
             vehicleID: arrivalDeparture.vehicleID,
-            stopSequence: arrivalDeparture.stopSequence,
+            stopSequence: stopSequence,
             userPushID: userPushID
         )
     }
