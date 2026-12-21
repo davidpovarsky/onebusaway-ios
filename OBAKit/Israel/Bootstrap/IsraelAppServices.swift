@@ -23,6 +23,7 @@ public final class IsraelAppServices: ObservableObject {
         guard !isInitialized else { return }
         self.application = application
         self.isInitialized = true
+        TransitProviderSelectionStore.shared.publishWidgetSelection(to: application.userDefaults)
 
         Logger.info("[IsraelAppServices] Initialized Israel transit services composition root.")
 

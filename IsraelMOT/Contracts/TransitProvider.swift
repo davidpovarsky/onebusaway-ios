@@ -264,8 +264,8 @@ public final class TransitProviderSelectionStore: ObservableObject {
 
     nonisolated public static let userDefaultsKey = "org.onebusaway.israel.selected_provider"
 
-    nonisolated public static func currentProviderID() -> TransitProviderID {
-        if let savedRaw = UserDefaults.standard.string(forKey: userDefaultsKey) {
+    nonisolated public static func currentProviderID(in defaults: UserDefaults = .standard) -> TransitProviderID {
+        if let savedRaw = defaults.string(forKey: userDefaultsKey) {
             return TransitProviderID(savedRaw)
         }
         return .israelMOT
@@ -274,6 +274,10 @@ public final class TransitProviderSelectionStore: ObservableObject {
     @Published public private(set) var activeProviderID: TransitProviderID {
         didSet {
             UserDefaults.standard.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
+            if let config = Bundle.main.object(forInfoDictionaryKey: "OBAKitConfig") as? [String: Any],
+               let group = config["AppGroup"] as? String {
+                UserDefaults(suiteName: group)?.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
+            }
             NotificationCenter.default.post(name: .transitProviderDidChange, object: activeProviderID)
         }
     }
@@ -294,6 +298,12 @@ public final class TransitProviderSelectionStore: ObservableObject {
         // Default to Israel MOT
         self.activeProviderID = .israelMOT
         self.activeDescriptor = registry.provider(for: .israelMOT)!
+    }
+
+    /// Publish the effective, validated selection to the widget on app launch,
+    /// including a migration of the old standard-defaults preference.
+    public func publishWidgetSelection(to defaults: UserDefaults) {
+        defaults.set(activeProviderID.rawValue, forKey: Self.userDefaultsKey)
     }
 
     public func selectProvider(_ id: TransitProviderID) -> Bool {

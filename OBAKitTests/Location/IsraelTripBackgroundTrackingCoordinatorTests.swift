@@ -106,4 +106,24 @@ struct IsraelTripBackgroundTrackingCoordinatorTests {
         coordinator.stopActiveTripSession()
         ScreenAwakeCoordinator.shared.resetForTesting()
     }
+
+    @Test
+    func testRepeatedTrackDoesNotRestartLocationSession() {
+        ScreenAwakeCoordinator.shared.resetForTesting()
+        let manager = MockTripLocationManager()
+        let coordinator = IsraelTripBackgroundTrackingCoordinator(locationManager: manager)
+        coordinator.startActiveTripSession(tripID: "trip-a", stopID: "stop-a")
+        coordinator.startActiveTripSession(tripID: "trip-a", stopID: "stop-a")
+        #expect(manager.startUpdatingCount == 1)
+        #expect(manager.stopUpdatingCount == 0)
+        #expect(ScreenAwakeCoordinator.shared.activeLeases == 1)
+        coordinator.startActiveTripSession(tripID: "trip-b", stopID: "stop-b")
+        #expect(manager.startUpdatingCount == 2)
+        #expect(manager.stopUpdatingCount == 1)
+        #expect(coordinator.currentTripID == "trip-b")
+        coordinator.stopActiveTripSession()
+        #expect(ScreenAwakeCoordinator.shared.activeLeases == 0)
+        ScreenAwakeCoordinator.shared.resetForTesting()
+    }
+
 }

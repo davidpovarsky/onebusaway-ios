@@ -66,6 +66,12 @@ final class WidgetDataProvider {
 
         let departures: [UUID: [ArrivalDeparture]]
         if region.regionIdentifier == 972 {
+            let provider = TransitProviderSelectionStore.currentProviderID(in: userDefaults)
+            // The bundled 972 URL is a MOT endpoint, not an OBA REST server.
+            // Do not silently switch providers or send unsupported OBA paths.
+            guard provider == .israelMOT else {
+                return WidgetContent(bookmarks: bookmarks, departures: [:], fetchedAt: nil)
+            }
             departures = await IsraelWidgetArrivalsClient.shared.loadDepartures(
                 for: bookmarks,
                 in: region,

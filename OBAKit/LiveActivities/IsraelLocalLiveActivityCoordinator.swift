@@ -12,12 +12,15 @@ import Foundation
 import UIKit
 import OBAKitCore
 
-public struct IsraelTrackedActivityContext: Codable, Sendable {
+public struct IsraelTrackedActivityContext: Codable, Sendable, Equatable {
     public let activityID: String
     public let stopID: String
     public let routeShortName: String
     public let routeHeadsign: String
     public let tripID: String
+    // Optional to decode contexts persisted by previous builds.
+    public var routeID: String?
+    public var serviceDate: Date?
     public var lastDepartureTime: Int?
     public var lastUpdateTime: Date?
 
@@ -27,6 +30,8 @@ public struct IsraelTrackedActivityContext: Codable, Sendable {
         routeShortName: String,
         routeHeadsign: String,
         tripID: String,
+        routeID: String? = nil,
+        serviceDate: Date? = nil,
         lastDepartureTime: Int? = nil,
         lastUpdateTime: Date? = nil
     ) {
@@ -35,6 +40,8 @@ public struct IsraelTrackedActivityContext: Codable, Sendable {
         self.routeShortName = routeShortName
         self.routeHeadsign = routeHeadsign
         self.tripID = tripID
+        self.routeID = routeID
+        self.serviceDate = serviceDate
         self.lastDepartureTime = lastDepartureTime
         self.lastUpdateTime = lastUpdateTime
     }
@@ -53,6 +60,7 @@ public final class IsraelLocalLiveActivityCoordinator {
     private var pollingTask: Task<Void, Never>?
     private var isForeground = true
     private var consecutiveErrors = 0
+    private var isRefreshing = false
 
     /// Callback fired whenever a new Israel Live Activity is registered/tracked.
     public var onActivityTracked: ((IsraelTrackedActivityContext) -> Void)?
@@ -82,37 +90,72 @@ public final class IsraelLocalLiveActivityCoordinator {
     }
 
     public func track(activity: Activity<TripAttributes>, arrivalDepartures: [ArrivalDeparture]) {
-        let staticData = activity.attributes.staticData
-        let departure = arrivalDepartures.first(where: {
-            !staticData.tripID.isEmpty && $0.tripID == staticData.tripID
-        }) ?? arrivalDepartures.first
-
-        let context = IsraelTrackedActivityContext(
-            activityID: activity.id,
-            stopID: staticData.stopID,
-            routeShortName: staticData.routeShortName,
-            routeHeadsign: staticData.routeHeadsign,
-            tripID: staticData.tripID,
-            lastDepartureTime: departure.map { Int($0.arrivalDepartureDate.timeIntervalSince1970) },
-            lastUpdateTime: Date()
+        registerTrackedContext(
+            Self.makeContext(activityID: activity.id, staticData: activity.attributes.staticData,
+                             arrivals: arrivalDepartures),
+            for: activity
         )
-
-        registerTrackedContext(context, for: activity)
     }
 
     public func track(activity: Activity<TripAttributes>, departure: ArrivalDeparture?) {
-        let staticData = activity.attributes.staticData
-        let context = IsraelTrackedActivityContext(
-            activityID: activity.id,
-            stopID: staticData.stopID,
-            routeShortName: staticData.routeShortName,
-            routeHeadsign: staticData.routeHeadsign,
-            tripID: staticData.tripID.isEmpty ? (departure?.tripID ?? "") : staticData.tripID,
-            lastDepartureTime: departure.map { Int($0.arrivalDepartureDate.timeIntervalSince1970) },
-            lastUpdateTime: Date()
+        registerTrackedContext(
+            Self.makeContext(activityID: activity.id, staticData: activity.attributes.staticData,
+                             arrivals: departure.map { [$0] } ?? [],
+                             explicitTripID: departure?.tripID),
+            for: activity
         )
+    }
 
-        registerTrackedContext(context, for: activity)
+    /// Infer exact identity from the original selected arrivals, not from a
+    /// future response containing unrelated routes with the same line number.
+    static func makeContext(
+        activityID: String, staticData: TripAttributes.StaticData,
+        arrivals: [ArrivalDeparture], explicitTripID: String? = nil, now: Date = Date()
+    ) -> IsraelTrackedActivityContext {
+        let tripID = staticData.tripID.isEmpty ? (explicitTripID ?? "") : staticData.tripID
+        let candidates = arrivals.filter { dep in
+            dep.stopID == staticData.stopID && (
+                !tripID.isEmpty ? dep.tripID == tripID :
+                    dep.routeShortName == staticData.routeShortName &&
+                    dep.tripHeadsign == staticData.routeHeadsign
+            )
+        }
+        let routeIDs = Set(candidates.map(\.routeID))
+        let serviceDates = Set(candidates.map(\.serviceDate))
+        let routeID = routeIDs.count == 1 ? routeIDs.first : nil
+        let serviceDate = !tripID.isEmpty && serviceDates.count == 1 ? serviceDates.first : nil
+        let exact = routeID != nil && (tripID.isEmpty || serviceDate != nil)
+        let first = exact ? candidates.sorted { $0.arrivalDepartureDate < $1.arrivalDepartureDate }.first : nil
+        return IsraelTrackedActivityContext(
+            activityID: activityID, stopID: staticData.stopID,
+            routeShortName: staticData.routeShortName, routeHeadsign: staticData.routeHeadsign,
+            tripID: tripID, routeID: routeID, serviceDate: serviceDate,
+            lastDepartureTime: first.map { Int($0.arrivalDepartureDate.timeIntervalSince1970) },
+            lastUpdateTime: first == nil ? nil : now
+        )
+    }
+
+    /// No same-number fallback for a missing pinned trip. Old persisted contexts
+    /// without exact identity require re-tracking instead of guessing.
+    static func matchingArrivals(
+        for context: IsraelTrackedActivityContext, from arrivals: [ArrivalDeparture], now: Date = Date()
+    ) -> [ArrivalDeparture] {
+        guard let routeID = context.routeID, !routeID.isEmpty else { return [] }
+        if !context.tripID.isEmpty && context.serviceDate == nil { return [] }
+        var seen = Set<String>()
+        return arrivals.filter { dep in
+            guard dep.stopID == context.stopID, dep.routeID == routeID,
+                  dep.arrivalDepartureDate >= now.addingTimeInterval(-60) else { return false }
+            if !context.tripID.isEmpty {
+                return dep.tripID == context.tripID && dep.serviceDate == context.serviceDate
+            }
+            return dep.routeShortName == context.routeShortName && dep.tripHeadsign == context.routeHeadsign
+        }.sorted { lhs, rhs in
+            if lhs.arrivalDepartureDate == rhs.arrivalDepartureDate { return lhs.id < rhs.id }
+            return lhs.arrivalDepartureDate < rhs.arrivalDepartureDate
+        }.filter { dep in
+            seen.insert("\(dep.tripID):\(dep.serviceDate.timeIntervalSince1970)").inserted
+        }
     }
 
     public func observeLifecycle(of activity: Activity<TripAttributes>) {
@@ -155,8 +198,8 @@ public final class IsraelLocalLiveActivityCoordinator {
                     routeShortName: staticData.routeShortName,
                     routeHeadsign: staticData.routeHeadsign,
                     tripID: staticData.tripID,
-                    lastDepartureTime: activity.content.state.arrivals.first?.departureTime,
-                    lastUpdateTime: Date()
+                    lastDepartureTime: nil,
+                    lastUpdateTime: nil
                 )
                 trackedContexts[activity.id] = restored
             }
@@ -167,15 +210,19 @@ public final class IsraelLocalLiveActivityCoordinator {
     }
 
     public func refreshTrackedActivities() async {
-        guard !trackedContexts.isEmpty else { return }
+        guard !trackedContexts.isEmpty, !isRefreshing else { return }
         guard let apiService = apiServiceProvider() else {
             Logger.warn("IsraelLocalLiveActivityCoordinator: apiService is nil; cannot refresh.")
             return
         }
 
+        isRefreshing = true
+        defer { isRefreshing = false }
+        guard await apiService.configuration.regionIdentifier == IsraelProviderBootstrap.israelRegionIdentifier else { return }
         let contextsByStop = Dictionary(grouping: trackedContexts.values, by: \.stopID)
 
         for (stopID, contexts) in contextsByStop {
+            guard !Task.isCancelled else { return }
             do {
                 let response = try await apiService.getArrivalsAndDeparturesForStop(
                     id: stopID,
@@ -186,6 +233,7 @@ public final class IsraelLocalLiveActivityCoordinator {
                 let arrivals = response.entry.arrivalsAndDepartures
 
                 for context in contexts {
+                    guard !Task.isCancelled else { return }
                     await updateActivity(withID: context.activityID, from: arrivals, context: context)
                 }
             } catch {
@@ -200,52 +248,22 @@ public final class IsraelLocalLiveActivityCoordinator {
         from allArrivals: [ArrivalDeparture],
         context: IsraelTrackedActivityContext
     ) async {
+        guard trackedContexts[activityID] == context else { return }
         guard let activity = Activity<TripAttributes>.activities.first(where: { $0.id == activityID }) else {
             untrack(activityID: activityID)
             return
         }
 
-        let matchingArrivals: [ArrivalDeparture]
-        if !context.tripID.isEmpty {
-            let byTrip = allArrivals.filter { $0.tripID == context.tripID }
-            if !byTrip.isEmpty {
-                matchingArrivals = byTrip
-            } else {
-                matchingArrivals = allArrivals.filter {
-                    $0.routeShortName == context.routeShortName
-                }
-            }
-        } else {
-            matchingArrivals = allArrivals.filter {
-                $0.routeShortName == context.routeShortName
-            }
-        }
-
-        let sorted = matchingArrivals.sorted { $0.arrivalDepartureDate < $1.arrivalDepartureDate }
-        let newContentState: TripAttributes.ContentState
-        if sorted.isEmpty {
-            if let lastDep = context.lastDepartureTime {
-                let fallbackArrival = TripAttributes.ContentState.ArrivalInfo(
-                    departureTime: lastDep,
-                    scheduleStatus: .unknown,
-                    scheduleDeviation: 0,
-                    isArrival: true
-                )
-                newContentState = TripAttributes.ContentState(arrivals: [fallbackArrival])
-            } else {
-                newContentState = TripAttributes.ContentState(arrivals: [])
-            }
-        } else {
-            newContentState = BookmarkActions.contentState(from: sorted)
-        }
-
         let now = Date()
+        let sorted = Self.matchingArrivals(for: context, from: allArrivals, now: now)
+        let newContentState = BookmarkActions.contentState(from: sorted)
+
         let staleDate: Date
         if let firstArrival = sorted.first {
             let soonestDeparture = firstArrival.arrivalDepartureDate
             staleDate = min(now.addingTimeInterval(300), soonestDeparture.addingTimeInterval(60))
         } else {
-            staleDate = now.addingTimeInterval(300)
+            staleDate = now
         }
 
         let existing = activity.content
@@ -258,7 +276,7 @@ public final class IsraelLocalLiveActivityCoordinator {
         await Self.applyActivityUpdate(activityID: activityID, content: updatedContent)
         Logger.info("IsraelLocalLiveActivityCoordinator: updated activity \(activityID) with \(sorted.count) arrivals.")
 
-        if var ctx = trackedContexts[activityID] {
+        if var ctx = trackedContexts[activityID], ctx == context {
             ctx.lastDepartureTime = sorted.first.map { Int($0.arrivalDepartureDate.timeIntervalSince1970) }
             ctx.lastUpdateTime = now
             trackedContexts[activityID] = ctx
@@ -361,7 +379,7 @@ public final class IsraelLocalLiveActivityCoordinator {
         guard let data = userDefaults.data(forKey: persistenceKey) else { return }
         do {
             let contexts = try JSONDecoder().decode([IsraelTrackedActivityContext].self, from: data)
-            self.trackedContexts = Dictionary(uniqueKeysWithValues: contexts.map { ($0.activityID, $0) })
+            self.trackedContexts = Dictionary(contexts.map { ($0.activityID, $0) }, uniquingKeysWith: { _, newest in newest })
         } catch {
             Logger.error("Failed to decode persisted Israel Live Activity contexts: \(error)")
         }

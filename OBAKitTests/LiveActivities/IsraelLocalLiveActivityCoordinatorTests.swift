@@ -92,4 +92,67 @@ struct IsraelLocalLiveActivityCoordinatorTests {
         #expect(snapshot.trackedCount == 0)
         #expect(snapshot.isBackgroundTrackingActive == false)
     }
+
+#if DEBUG && targetEnvironment(simulator)
+    private func fixtureArrivals() async throws -> [ArrivalDeparture] {
+        let loader = IsraelRouteAcceptanceFixtureLoader()
+        let url = try #require(URL(string: "https://fixture.invalid/api/where/arrivals-and-departures-for-stop/mot:stop:99172.json"))
+        let (bytes, _) = try await loader.data(for: URLRequest(url: url))
+        return try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: bytes).entry.arrivalsAndDepartures
+    }
+
+    @Test
+    func testPinnedActivityNeverSubstitutesSameNumberRouteOrTrip() async throws {
+        let arrivals = try await fixtureArrivals()
+        let target = try #require(arrivals.first { $0.routeID == "mot:route:99007101" })
+        let other = try #require(arrivals.first { $0.routeID == "mot:route:99007102" })
+        let staticData = TripAttributes.StaticData(routeShortName: "71", routeHeadsign: "יעד בדיקה",
+            stopID: target.stopID, regionID: 972, tripID: target.tripID)
+        let context = IsraelLocalLiveActivityCoordinator.makeContext(
+            activityID: "pin", staticData: staticData, arrivals: [other, target])
+        #expect(context.routeID == target.routeID)
+        #expect(context.serviceDate == target.serviceDate)
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: context, from: arrivals + arrivals)
+            .map(\.tripID) == [target.tripID])
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: context, from: [other]).isEmpty)
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: context, from: arrivals,
+            now: target.arrivalDepartureDate.addingTimeInterval(61)).isEmpty)
+        var wrongDay = context
+        wrongDay.serviceDate = target.serviceDate.addingTimeInterval(86400)
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: wrongDay, from: arrivals).isEmpty)
+        let missing = IsraelLocalLiveActivityCoordinator.makeContext(
+            activityID: "missing", staticData: staticData, arrivals: [other])
+        #expect(missing.lastDepartureTime == nil)
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: missing, from: arrivals).isEmpty)
+    }
+
+    @Test
+    func testUnpinnedActivityUsesExactRouteAndRejectsAmbiguousLegacyIdentity() async throws {
+        let arrivals = try await fixtureArrivals()
+        let target = try #require(arrivals.first { $0.routeID == "mot:route:99007101" })
+        let other = try #require(arrivals.first { $0.routeID == "mot:route:99007102" })
+        let staticData = TripAttributes.StaticData(routeShortName: target.routeShortName,
+            routeHeadsign: target.tripHeadsign ?? "", stopID: target.stopID, regionID: 972)
+        let context = IsraelLocalLiveActivityCoordinator.makeContext(
+            activityID: "bookmark", staticData: staticData, arrivals: [target])
+        #expect(context.tripID.isEmpty)
+        #expect(context.routeID == target.routeID)
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: context, from: [other, target])
+            .map(\.routeID) == [target.routeID])
+        let ambiguous = IsraelLocalLiveActivityCoordinator.makeContext(
+            activityID: "ambiguous", staticData: staticData, arrivals: arrivals)
+        #expect(ambiguous.routeID == nil)
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: ambiguous, from: arrivals).isEmpty)
+        let legacyJSON = """
+        {"activityID":"legacy","stopID":"mot:stop:99172","routeShortName":"71",
+         "routeHeadsign":"יעד בדיקה","tripID":""}
+        """
+        let legacy = try JSONDecoder().decode(IsraelTrackedActivityContext.self, from: Data(legacyJSON.utf8))
+        #expect(legacy.routeID == nil)
+        #expect(legacy.serviceDate == nil)
+        #expect(IsraelLocalLiveActivityCoordinator.matchingArrivals(for: legacy, from: arrivals).isEmpty)
+    }
+#endif
+
 }
