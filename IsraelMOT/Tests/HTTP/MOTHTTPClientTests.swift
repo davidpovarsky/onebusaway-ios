@@ -125,4 +125,172 @@ struct MOTHTTPClientTests {
         let rateLimitError = MOTHTTPError.rateLimited(retryAfterSeconds: 30)
         #expect(rateLimitError.localizedDescription.contains("30") || rateLimitError.localizedDescription.contains("בקשות"))
     }
+
+    // MARK: - Deterministic HTTP transport acceptance (no live MOT requests)
+
+    private func fixtureClient(retries: Int = 0) -> MOTHTTPClient {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MOTHTTPAcceptanceURLProtocol.self]
+        return MOTHTTPClient(session: URLSession(configuration: config),
+                             policy: MOTRequestPolicy(timeoutInterval: 1, maxRetryAttempts: retries))
+    }
+
+    private func fixtureURL(_ path: String) throws -> URL {
+        try #require(URL(string: "https://mot-fixtures.invalid/" + path))
+    }
+
+    @Test
+    func testTransportReturnsActualSuccessAndServiceFailureEnvelopes() async throws {
+        let client = fixtureClient()
+        let success: MOTHTTPAcceptancePayload = try await client.get(fixtureURL("success"))
+        #expect(success.success)
+        let failure: MOTHTTPAcceptancePayload = try await client.get(fixtureURL("service-false"))
+        #expect(!failure.success)
+        #expect(failure.message == "fixture service unavailable")
+    }
+
+    @Test(arguments: [400, 403, 404])
+    func testTransportPreservesHTTPErrorStatus(_ code: Int) async throws {
+        let client = fixtureClient()
+        do {
+            let _: MOTHTTPAcceptancePayload = try await client.get(fixtureURL("status-\(code)"))
+            Issue.record("Expected HTTP failure, not successful data")
+        } catch MOTHTTPError.httpError(let status, _) {
+            #expect(status == code)
+        } catch {
+            Issue.record("Wrong error type: \(error)")
+        }
+    }
+
+    @Test
+    func testTransportPreservesRateLimitAndServerWait() async throws {
+        let client = fixtureClient(retries: 2)
+        do {
+            let _: MOTHTTPAcceptancePayload = try await client.get(fixtureURL("rate-limit"))
+            Issue.record("Expected typed rate-limit response")
+        } catch MOTHTTPError.rateLimited(let seconds) {
+            #expect(seconds == 60)
+        } catch {
+            Issue.record("Wrong error type: \(error)")
+        }
+    }
+
+    @Test
+    func testTransportPreservesUnavailableService() async throws {
+        do {
+            let _: MOTHTTPAcceptancePayload = try await fixtureClient().get(fixtureURL("status-503"))
+            Issue.record("Expected typed unavailable-service response")
+        } catch MOTHTTPError.serviceUnavailable(let code, _) {
+            #expect(code == 503)
+        } catch {
+            Issue.record("Wrong error type: \(error)")
+        }
+    }
+
+    @Test
+    func testTransportReportsTimeoutInsteadOfEmptyData() async throws {
+        do {
+            let _: MOTHTTPAcceptancePayload = try await fixtureClient().get(fixtureURL("timeout"))
+            Issue.record("Expected a network error")
+        } catch MOTHTTPError.networkFailure(let message) {
+            #expect(!message.isEmpty)
+        } catch {
+            Issue.record("Wrong error type: \(error)")
+        }
+    }
+
+    @Test
+    func testTransportReportsMalformedResponse() async throws {
+        do {
+            let _: MOTHTTPAcceptancePayload = try await fixtureClient().get(fixtureURL("invalid-json"))
+            Issue.record("Expected a decoding error")
+        } catch MOTHTTPError.decodingError(let message) {
+            #expect(!message.isEmpty)
+        } catch {
+            Issue.record("Wrong error type: \(error)")
+        }
+    }
+
+    @Test
+    func testTransportPreservesCancellation() async throws {
+        do {
+            let _: MOTHTTPAcceptancePayload = try await fixtureClient(retries: 2).get(fixtureURL("cancelled"))
+            Issue.record("Cancellation must not become successful data")
+        } catch is CancellationError {
+            // Expected; do not retry a cancelled URLSession request.
+        } catch {
+            Issue.record("Cancellation was incorrectly translated: \(error)")
+        }
+    }
+
+    @Test
+    func testRetryAfterSupportsStandardFormats() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(MOTHTTPClient.retryAfterSeconds(" 60 ", now: now) == 60)
+        #expect(MOTHTTPClient.retryAfterSeconds("0", now: now) == 0)
+        #expect(MOTHTTPClient.retryAfterSeconds(nil, now: now) == nil)
+        #expect(MOTHTTPClient.retryAfterSeconds("unknown", now: now) == nil)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        #expect(MOTHTTPClient.retryAfterSeconds(formatter.string(from: now.addingTimeInterval(45)), now: now) == 45)
+        #expect(MOTHTTPClient.retryAfterSeconds(formatter.string(from: now.addingTimeInterval(-1)), now: now) == 0)
+    }
+
+}
+
+
+private nonisolated struct MOTHTTPAcceptancePayload: Decodable, Sendable {
+    let success: Bool
+    let message: String?
+}
+
+/// Immutable local response fixtures; URLSession never accesses a public endpoint.
+private nonisolated final class MOTHTTPAcceptanceURLProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, url.host == "mot-fixtures.invalid" else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        if url.path == "/timeout" || url.path == "/cancelled" {
+            client?.urlProtocol(self, didFailWithError: URLError(url.path == "/timeout" ? .timedOut : .cancelled))
+            return
+        }
+
+        let status: Int
+        let body: String
+        var headers = ["Content-Type": "application/json"]
+        switch url.path {
+        case "/success":
+            status = 200
+            body = #"{"success":true}"#
+        case "/service-false":
+            status = 200
+            body = #"{"success":false,"message":"fixture service unavailable"}"#
+        case "/invalid-json":
+            status = 200
+            body = "not JSON"
+        case "/rate-limit":
+            status = 429
+            headers["retry-after"] = "60"
+            body = #"{"success":false}"#
+        default:
+            status = Int(url.lastPathComponent.replacingOccurrences(of: "status-", with: "")) ?? 500
+            body = #"{"success":false}"#
+        }
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
+                                             headerFields: headers) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
