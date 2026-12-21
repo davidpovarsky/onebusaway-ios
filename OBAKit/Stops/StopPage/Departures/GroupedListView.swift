@@ -199,7 +199,8 @@ struct GroupedListView: View {
     private func headsignText(_ next: ArrivalDeparture) -> some View {
         if IsraelProviderBootstrap.isIsraelContext(routeID: next.routeID, stopID: next.stopID) {
             IsraelRouteDirectionTitleView(
-                headsign: next.tripHeadsign ?? next.routeShortName,
+                headsign: next.tripHeadsign ?? "",
+                routeLongName: next.route?.longName ?? next.routeShortName,
                 lineLimit: 2
             )
         } else {
@@ -390,7 +391,7 @@ struct GroupedListView: View {
     private func expandedRowAccessibilityLabel(_ departure: ArrivalDeparture, status: DepartureStatus) -> String {
         let identity = StopPageAccessibilityCopy.upcomingIdentity(
             routeShortName: departure.routeShortName,
-            headsign: departure.tripHeadsign ?? "",
+            headsign: StopPageAccessibilityCopy.directionHeadsign(for: departure),
             minutes: departure.arrivalDepartureMinutes,
             arrivalDepartureStatus: departure.arrivalDepartureStatus,
             adherence: status.accessibilityStatusDescription
@@ -411,7 +412,7 @@ struct GroupedListView: View {
     private func groupAccessibilityLabel(_ group: StopPageListBuilder.RouteGroup<ArrivalDeparture>, status: DepartureStatus) -> String {
         var label = StopPageAccessibilityCopy.groupedCardIdentity(
             routeShortName: group.next.routeShortName,
-            headsign: group.next.tripHeadsign ?? "",
+            headsign: StopPageAccessibilityCopy.directionHeadsign(for: group.next),
             minutes: group.next.arrivalDepartureMinutes,
             arrivalDepartureStatus: group.next.arrivalDepartureStatus,
             adherence: status.accessibilityStatusDescription,

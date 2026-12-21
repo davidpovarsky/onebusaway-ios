@@ -92,4 +92,31 @@ struct IsraelDirectionLabelTests {
             #expect(!res.accessibilityLabel.isEmpty)
         }
     }
+
+    @Test
+    func testSingleDestinationRecoversOriginFromMatchingRouteEndpoint() {
+        let name = "71 רמות ↔ גילה"
+        let forward = IsraelRouteDirectionFormatter.format(headsign: "גילה", routeLongName: name)
+        #expect(forward.destination == "גילה")
+        #expect(forward.origin == "רמות")
+        #expect(forward.spokenDestination == "גילה, מוצא: רמות")
+        #expect(forward.accessibilityLabel == "אל גילה, מוצא: רמות")
+
+        let reverse = IsraelRouteDirectionFormatter.format(headsign: "רמות", routeLongName: name)
+        #expect(reverse.destination == "רמות")
+        #expect(reverse.origin == "גילה")
+    }
+
+    @Test
+    func testUnmatchedOrAmbiguousEndpointNeverInventsOrigin() {
+        let unmatched = IsraelRouteDirectionFormatter.format(headsign: "מרכז העיר", routeLongName: "רמות ↔ גילה")
+        #expect(unmatched.destination == "מרכז העיר")
+        #expect(unmatched.origin == nil)
+        let malformed = IsraelRouteDirectionFormatter.format(headsign: "א ↔ ב ↔ ג")
+        #expect(malformed.destination == "א ↔ ב ↔ ג")
+        #expect(malformed.origin == nil)
+        let circular = IsraelRouteDirectionFormatter.format(headsign: "רמות", routeLongName: "רמות ↔ רמות")
+        #expect(circular.origin == nil)
+    }
+
 }

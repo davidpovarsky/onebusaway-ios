@@ -237,6 +237,49 @@ struct IsraelLiveVehicleMappingTests {
         #expect(!session.isLoading)
     }
 
+
+#if DEBUG && targetEnvironment(simulator)
+    @Test
+    @MainActor
+    func testRouteAcceptanceFixtureDecodesThroughRealBridgeAndFiltersForeignRoute() async throws {
+        let loader = IsraelRouteAcceptanceFixtureLoader()
+        let base = "https://fixture.invalid/prod/api/where/"
+        let routeURL = try #require(URL(string: base + "stops-for-route/mot:route:99007101.json"))
+        let (routeData, _) = try await loader.data(for: URLRequest(url: routeURL))
+        let stops = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopsForRoute>.self, from: routeData).entry
+        #expect(stops.route.id == "mot:route:99007101")
+        #expect(stops.stops.map(\.code) == ["99171", "99172", "99173"])
+        #expect(!stops.polylines.isEmpty)
+
+        let arrivalsURL = try #require(URL(string: base + "arrivals-and-departures-for-stop/mot:stop:99172.json"))
+        let (arrivalData, _) = try await loader.data(for: URLRequest(url: arrivalsURL))
+        let arrivals = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<StopArrivals>.self, from: arrivalData).entry.arrivalsAndDepartures
+        #expect(arrivals.count == 2)
+        let vehicles = IsraelRouteVehicleFeed.selectVehicles(
+            arrivals: arrivals + arrivals, routeID: stops.route.id, routeShortName: stops.route.shortName
+        )
+        #expect(vehicles.count == 1)
+        #expect(vehicles.first?.routeID == stops.route.id)
+        #expect(vehicles.first?.tripConvertible != nil)
+
+        let tripID = try #require(vehicles.first?.tripID)
+        let tripURL = try #require(URL(string: base + "trip-details/" + tripID + ".json"))
+        let (tripData, _) = try await loader.data(for: URLRequest(url: tripURL))
+        let details = try JSONDecoder.RESTDecoder(regionIdentifier: 972)
+            .decode(RESTAPIResponse<TripDetails>.self, from: tripData).entry
+        #expect(details.tripID == tripID)
+        let unknownURL = try #require(URL(string: base + "unsupported-fixture-endpoint.json"))
+        do {
+            _ = try await loader.data(for: URLRequest(url: unknownURL))
+            Issue.record("Fixture must never fall back to a public endpoint")
+        } catch is MOTCompatibilityError {
+            // Expected fail-closed behavior.
+        }
+    }
+#endif
+
 }
 
 

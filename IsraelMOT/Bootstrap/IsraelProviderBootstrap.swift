@@ -41,6 +41,13 @@ public enum IsraelProviderBootstrap {
 
         let currentProvider = TransitProviderSelectionStore.currentProviderID()
         if currentProvider == .israelMOT {
+#if DEBUG && targetEnvironment(simulator)
+            // Explicit, simulator-only acceptance fixtures. Never available in
+            // release builds or on a physical device; never a network fallback.
+            if ProcessInfo.processInfo.environment["ISRAEL_UI_ROUTE_FIXTURE"] == "1" {
+                return IsraelRouteAcceptanceFixtureLoader()
+            }
+#endif
             return MOTCompatibilityDataLoader(fallbackLoader: fallbackLoader)
         } else {
             return fallbackLoader

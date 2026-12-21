@@ -146,7 +146,8 @@ struct DepartureRowView: View {
     private var headsignText: some View {
         if IsraelProviderBootstrap.isIsraelContext(routeID: departure.routeID, stopID: departure.stopID) {
             IsraelRouteDirectionTitleView(
-                headsign: departure.tripHeadsign ?? departure.routeShortName,
+                headsign: departure.tripHeadsign ?? "",
+                routeLongName: departure.route?.longName ?? departure.routeShortName,
                 lineLimit: 2
             )
         } else {
@@ -226,11 +227,11 @@ struct DepartureRowView: View {
             let fmt = OBALoc("stop_page.row.a11y_past_fmt", value: "Route %@ to %@, departed %d minutes ago, %@", comment: "VoiceOver label for a departure row that has already departed: route, headsign, minutes ago, status.")
             // localizedStringWithFormat so the stringsdict plural categories resolve
             // against the rider's locale rather than the root rule.
-            return String.localizedStringWithFormat(fmt, departure.routeShortName, departure.tripHeadsign ?? "", abs(departure.arrivalDepartureMinutes), status.accessibilityStatusDescription)
+            return String.localizedStringWithFormat(fmt, departure.routeShortName, StopPageAccessibilityCopy.directionHeadsign(for: departure), abs(departure.arrivalDepartureMinutes), status.accessibilityStatusDescription)
         case .normal, .missed:
             return StopPageAccessibilityCopy.upcomingIdentity(
                 routeShortName: departure.routeShortName,
-                headsign: departure.tripHeadsign ?? "",
+                headsign: StopPageAccessibilityCopy.directionHeadsign(for: departure),
                 minutes: departure.arrivalDepartureMinutes,
                 arrivalDepartureStatus: departure.arrivalDepartureStatus,
                 adherence: status.accessibilityStatusDescription

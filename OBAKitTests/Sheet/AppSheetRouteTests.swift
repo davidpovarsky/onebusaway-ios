@@ -472,6 +472,24 @@ final class AppSheetRouteTests {
         #expect(AppSheetRoute.nearbyStops(coordinate: CLLocationCoordinate2D(latitude: 1, longitude: 2)).detentConfiguration.isDismissDisabled == false)
     }
 
+    @Test func `Ambient vehicle detail has stable identity and a dismissible stacked sheet`() {
+        func vehicle(_ id: String, latitude: Double) -> AmbientLiveVehicle {
+            AmbientLiveVehicle(
+                id: id, coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: 35.2),
+                routeColor: .blue, orientation: nil, routeType: .bus
+            )
+        }
+        let first = AppSheetRoute.ambientVehicleDetail(vehicle("trip-a", latitude: 31.8))
+        let moved = AppSheetRoute.ambientVehicleDetail(vehicle("trip-a", latitude: 31.81))
+        let other = AppSheetRoute.ambientVehicleDetail(vehicle("trip-b", latitude: 31.8))
+        #expect(first.id == "ambientVehicleDetail-trip-a")
+        #expect(first == moved)
+        #expect(first != other)
+        #expect(first.prefersStacking)
+        #expect(first.detentConfiguration.initialDetent == .medium)
+        #expect(!first.detentConfiguration.isDismissDisabled)
+    }
+
     // MARK: - Exhaustiveness guard
 
     /// Adding a new `AppSheetRoute` case must fail to compile here, forcing
@@ -479,7 +497,7 @@ final class AppSheetRouteTests {
     private func exhaustivenessGuard(_ route: AppSheetRoute) {
         switch route {
         case .home, .search, .nearbyAll, .recentStopsAll, .bookmarksAll,
-             .stopDetails, .tripPlanner, .tripDetails, .routePicker,
+             .stopDetails, .tripPlanner, .tripDetails, .ambientVehicleDetail, .routePicker,
              .currentTrip, .transitAlert, .more, .settings, .mapSettings,
              .rentalDetail, .rentalCluster, .onDemandService, .onDemandPicker,
              .searchResults, .mapItem, .routeStops, .nearbyStops:

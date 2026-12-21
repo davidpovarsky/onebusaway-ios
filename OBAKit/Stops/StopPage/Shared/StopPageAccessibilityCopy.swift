@@ -21,6 +21,18 @@ import OBAKitCore
 /// "5 minut". `locale` is injectable so tests can exercise a locale whose categories
 /// differ from the root's.
 enum StopPageAccessibilityCopy {
+    /// The visual and spoken Israel titles use the same route identity and
+    /// endpoint parser. For other providers, retain the original wording.
+    static func directionHeadsign(for departure: ArrivalDeparture) -> String {
+        let raw = departure.tripHeadsign ?? ""
+        guard IsraelProviderBootstrap.isIsraelContext(routeID: departure.routeID, stopID: departure.stopID) else {
+            return raw
+        }
+        return IsraelRouteDirectionFormatter.format(
+            headsign: raw, routeLongName: departure.route?.longName ?? departure.routeShortName
+        ).spokenDestination
+    }
+
     static func upcomingIdentity(
         routeShortName: String,
         headsign: String,
