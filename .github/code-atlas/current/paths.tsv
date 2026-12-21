@@ -1,0 +1,1677 @@
+path	size	category
+.agents/agents/dana.md	860	תיעוד
+.agents/agents/eitan.md	860	תיעוד
+.agents/agents/maya.md	829	תיעוד
+.agents/agents/noam.md	838	תיעוד
+.agents/agents/roni.md	862	תיעוד
+.agents/agents/tomer.md	840	תיעוד
+.agents/agents/yael.md	829	תיעוד
+.agents/roles/dana.md	859	תיעוד
+.agents/roles/eitan.md	841	תיעוד
+.agents/roles/maya.md	844	תיעוד
+.agents/roles/noam.md	844	תיעוד
+.agents/roles/roni.md	868	תיעוד
+.agents/roles/tomer.md	837	תיעוד
+.agents/roles/yael.md	846	תיעוד
+.agents/rules/ai-team-router.md	2053	תיעוד
+.agents/skills/asana-team-coordination/SKILL.md	2196	תיעוד
+.claude/settings.json	1114	משאבים ונכסים
+.claude/skills/.gitkeep	0	משאבים ונכסים
+.codex/agents/dana.toml	749	בנייה וכלים
+.codex/agents/eitan.toml	766	בנייה וכלים
+.codex/agents/maya.toml	707	בנייה וכלים
+.codex/agents/noam.toml	728	בנייה וכלים
+.codex/agents/roni.toml	762	בנייה וכלים
+.codex/agents/tomer.toml	730	בנייה וכלים
+.codex/agents/yael.toml	737	בנייה וכלים
+.gitattributes	34	משאבים ונכסים
+.github/workflows/evidence-hygiene-guard.yml	3799	בנייה וכלים
+.github/workflows/israel-testflight.yml	19702	בנייה וכלים
+.github/workflows/testflight.yml	3705	בנייה וכלים
+.github/workflows/tests.yml	24987	בנייה וכלים
+.gitignore	1612	משאבים ונכסים
+.ruby-gemset	7	משאבים ונכסים
+.ruby-version	11	משאבים ונכסים
+.swiftlint.yml	3262	בנייה וכלים
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata	135	משאבים ונכסים
+AGENTS.md	5079	תיעוד
+Apps/KiedyBus/AppDelegate.h	1233	מימוש
+Apps/KiedyBus/AppDelegate.m	4337	מימוש
+Apps/KiedyBus/Assets.xcassets/AccentColor.colorset/Contents.json	1498	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/167.png	4669	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/40-1.png	2024	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/40.png	2053	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/87.png	2973	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/Contents.json	2159	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-1.png	4159	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-10.png	2456	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-11.png	2207	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-12.png	2235	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-13.png	1829	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-2.png	2802	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-3.png	2536	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-4.png	2077	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-5.png	2273	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-6.png	2062	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-7.png	4792	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-8.png	3434	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big-9.png	3358	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/AppIcon.appiconset/big.png	41594	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Colors/AccentColor.colorset/Contents.json	1498	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Colors/Contents.json	63	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Colors/brand.colorset/Contents.json	1498	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Contents.json	62	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/Contents.json	62	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/bookmarks.imageset/Contents.json	516	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/bookmarks.imageset/baseline_bookmarks_black_24pt_1x.png	172	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/bookmarks.imageset/baseline_bookmarks_black_24pt_2x.png	256	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/bookmarks.imageset/baseline_bookmarks_black_24pt_3x.png	349	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/map.imageset/Contents.json	510	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/map.imageset/baseline_near_me_black_24pt_1x.png	232	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/map.imageset/baseline_near_me_black_24pt_2x.png	354	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/map.imageset/baseline_near_me_black_24pt_3x.png	477	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/more.imageset/Contents.json	519	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/more.imageset/baseline_more_horiz_black_24pt_1x.png	116	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/more.imageset/baseline_more_horiz_black_24pt_2x.png	156	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/more.imageset/baseline_more_horiz_black_24pt_3x.png	199	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/recent.imageset/Contents.json	522	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/recent.imageset/baseline_access_time_black_24pt_1x.png	338	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/recent.imageset/baseline_access_time_black_24pt_2x.png	655	משאבים ונכסים
+Apps/KiedyBus/Assets.xcassets/Tabs/recent.imageset/baseline_access_time_black_24pt_3x.png	967	משאבים ונכסים
+Apps/KiedyBus/Base.lproj/LaunchScreen.storyboard	3650	מסכים וממשק
+Apps/KiedyBus/Package.resolved	1465	משאבים ונכסים
+Apps/KiedyBus/PrivacyInfo.xcprivacy	2032	משאבים ונכסים
+Apps/KiedyBus/Resources/GoogleService-Info.plist	1342	בנייה וכלים
+Apps/KiedyBus/Resources/regions.json	3628	משאבים ונכסים
+Apps/KiedyBus/gpx_files/Kórnik.gpx	387	משאבים ונכסים
+Apps/KiedyBus/gpx_files/Swarzędz.gpx	387	משאבים ונכסים
+Apps/KiedyBus/gpx_files/ZTM Poznań.gpx	387	משאבים ונכסים
+Apps/KiedyBus/gpx_files/invalid.gpx	375	משאבים ונכסים
+Apps/KiedyBus/gpx_files/Środa Wlkp.gpx	389	משאבים ונכסים
+Apps/KiedyBus/local.yml.example	523	משאבים ונכסים
+Apps/KiedyBus/pl.lproj/InfoPlist.strings	1694	משאבים ונכסים
+Apps/KiedyBus/project.yml	3558	בנייה וכלים
+Apps/OneBusAway/AppDelegate.h	1254	מימוש
+Apps/OneBusAway/AppDelegate.m	6438	מימוש
+Apps/OneBusAway/Assets.xcassets/AccentColor.colorset/Contents.json	1498	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/AppIcon.appiconset/Contents.json	709	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/AppIcon.appiconset/big.png	35501	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/AppIcon.appiconset/big_dark.png	27576	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/AppIcon.appiconset/big_tinted.png	104000	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/Colors/Contents.json	62	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/Colors/brand.colorset/Contents.json	1498	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/Contents.json	63	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/WatchAppIcon.appiconset/Contents.json	211	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/WatchAppIcon.appiconset/big.png	35501	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/wmata.imageset/Contents.json	303	משאבים ונכסים
+Apps/OneBusAway/Assets.xcassets/wmata.imageset/wmata.jpg	740255	משאבים ונכסים
+Apps/OneBusAway/Base.lproj/LaunchScreen.storyboard	3851	מסכים וממשק
+Apps/OneBusAway/Package.resolved	5006	משאבים ונכסים
+Apps/OneBusAway/PrivacyInfo.xcprivacy	4529	משאבים ונכסים
+Apps/OneBusAway/Resources/GoogleService-Info.plist	1342	בנייה וכלים
+Apps/OneBusAway/Resources/regions.json	9868	משאבים ונכסים
+Apps/OneBusAway/ar.lproj/InfoPlist.strings	1902	משאבים ונכסים
+Apps/OneBusAway/es.lproj/InfoPlist.strings	1613	משאבים ונכסים
+Apps/OneBusAway/fil.lproj/InfoPlist.strings	1643	משאבים ונכסים
+Apps/OneBusAway/fr.lproj/InfoPlist.strings	1669	משאבים ונכסים
+Apps/OneBusAway/gpx_files/README.markdown	1233	תיעוד
+Apps/OneBusAway/gpx_files/_SEA_10_Layover.gpx	389	משאבים ונכסים
+Apps/OneBusAway/gpx_files/atlanta.gpx	388	משאבים ונכסים
+Apps/OneBusAway/gpx_files/boston.gpx	389	משאבים ונכסים
+Apps/OneBusAway/gpx_files/capitolhill.gpx	391	שירותים וליבה
+Apps/OneBusAway/gpx_files/invalid.gpx	375	משאבים ונכסים
+Apps/OneBusAway/gpx_files/rvtd.gpx	389	משאבים ונכסים
+Apps/OneBusAway/gpx_files/san_joaquin.gpx	391	משאבים ונכסים
+Apps/OneBusAway/gpx_files/sandiego.gpx	389	משאבים ונכסים
+Apps/OneBusAway/gpx_files/tampa.gpx	384	משאבים ונכסים
+Apps/OneBusAway/gpx_files/washingtondc.gpx	384	משאבים ונכסים
+Apps/OneBusAway/gpx_files/yorkca.gpx	384	משאבים ונכסים
+Apps/OneBusAway/it.lproj/InfoPlist.strings	1517	משאבים ונכסים
+Apps/OneBusAway/ko.lproj/InfoPlist.strings	1635	משאבים ונכסים
+Apps/OneBusAway/local.yml.example	920	משאבים ונכסים
+Apps/OneBusAway/pl.lproj/InfoPlist.strings	1669	משאבים ונכסים
+Apps/OneBusAway/project.yml	4386	בנייה וכלים
+Apps/OneBusAway/pt-BR.lproj/InfoPlist.strings	1591	משאבים ונכסים
+Apps/OneBusAway/ru.lproj/InfoPlist.strings	2389	משאבים ונכסים
+Apps/OneBusAway/vi.lproj/InfoPlist.strings	1779	משאבים ונכסים
+Apps/OneBusAway/watch.yml	2162	בנייה וכלים
+Apps/OneBusAway/zh-Hans.lproj/InfoPlist.strings	1417	משאבים ונכסים
+Apps/OneBusAway/zh-Hant.lproj/InfoPlist.strings	1452	משאבים ונכסים
+Apps/Shared/Analytics/AnalyticsInstallID.swift	3968	מימוש
+Apps/Shared/Analytics/AnalyticsOrchestrator.swift	5185	מימוש
+Apps/Shared/Analytics/FirebaseAnalytics.swift	2060	מימוש
+Apps/Shared/Analytics/UmamiAnalytics.swift	8123	מימוש
+Apps/Shared/CommonClient/OBAAppIntentsPackage.swift	568	בנייה וכלים
+Apps/Shared/CommonClient/OBARootInterfaceLauncher.h	890	שירותים וליבה
+Apps/Shared/CommonClient/OBARootInterfaceLauncher.m	1526	שירותים וליבה
+Apps/Shared/CommonClient/SceneDelegate.h	474	שירותים וליבה
+Apps/Shared/CommonClient/SceneDelegate.m	7320	שירותים וליבה
+Apps/Shared/CommonClient/main.m	1020	שירותים וליבה
+Apps/Shared/analytics_fx_config.yml	2879	בנייה וכלים
+Apps/Shared/app_shared.yml	5667	בנייה וכלים
+Apps/Shared/info_plist.yml	1310	בנייה וכלים
+Apps/Shared/push_config.yml	263	בנייה וכלים
+CLAUDE.md	21056	תיעוד
+EVIDENCE_ARCHIVE.md	1562	תיעוד
+GEMINI.md	4429	תיעוד
+Gemfile	57	משאבים ונכסים
+Gemfile.lock	15325	משאבים ונכסים
+LICENSE	571	משאבים ונכסים
+OBAKit/Agencies/AgenciesViewController.swift	5208	מסכים וממשק
+OBAKit/Alerts/AgencyAlertBulletin.swift	1774	מימוש
+OBAKit/Alerts/AgencyAlertsViewController.swift	5915	מסכים וממשק
+OBAKit/Alerts/TransitAlertDetailViewController.swift	6110	מסכים וממשק
+OBAKit/Alerts/TransitAlertViewModel.swift	2493	מסכים וממשק
+OBAKit/Analytics/Analytics.swift	6770	מימוש
+OBAKit/Analytics/AnalyticsModel.swift	257	מודלים וחוזים
+OBAKit/BLTNBoard/BulletinOverlayWindow.swift	6174	מימוש
+OBAKit/BLTNBoard/OBABulletinPage.swift	4970	מימוש
+OBAKit/Bookmarks/AddBookmarkViewController.swift	6121	מסכים וממשק
+OBAKit/Bookmarks/AppShortcutParametersRefresher.swift	1501	מימוש
+OBAKit/Bookmarks/BookmarkActions.swift	13145	מימוש
+OBAKit/Bookmarks/BookmarkCardView.swift	11266	מסכים וממשק
+OBAKit/Bookmarks/BookmarkPinning.swift	2611	מימוש
+OBAKit/Bookmarks/BookmarkRowViewModel.swift	3919	מסכים וממשק
+OBAKit/Bookmarks/BookmarkWidgetRefresher.swift	2838	מימוש
+OBAKit/Bookmarks/BookmarksListView.swift	9378	מסכים וממשק
+OBAKit/Bookmarks/BookmarksViewController.swift	16539	מסכים וממשק
+OBAKit/Bookmarks/EditBookmarkView.swift	4056	מסכים וממשק
+OBAKit/Bookmarks/EditBookmarkViewController.swift	6099	מסכים וממשק
+OBAKit/Bookmarks/Formatters+BookmarkArrival.swift	6564	מימוש
+OBAKit/Bookmarks/ManageBookmarksAndGroupsViewController.swift	4261	מסכים וממשק
+OBAKit/Bookmarks/ManageBookmarksView.swift	2501	מסכים וממשק
+OBAKit/Bookmarks/ManageGroupsView.swift	1601	מסכים וממשק
+OBAKit/Bookmarks/NextDeparturesIntent.swift	5601	מימוש
+OBAKit/Bookmarks/NextDeparturesSummary.swift	5088	מימוש
+OBAKit/ClassicUI/ClassicApplicationRootController.swift	3162	מסכים וממשק
+OBAKit/Controls/Alert/LocalizedErrorAlert.swift	2303	מימוש
+OBAKit/Controls/AlertPresenter.swift	2230	מימוש
+OBAKit/Controls/AwesomeSpotlightView/AwesomeSpotlight.swift	466	מסכים וממשק
+OBAKit/Controls/AwesomeSpotlightView/AwesomeSpotlightView.swift	14771	מסכים וממשק
+OBAKit/Controls/AwesomeSpotlightView/AwesomeTabButton.swift	568	מסכים וממשק
+OBAKit/Controls/BarButtonActivityIndicator.swift	361	מימוש
+OBAKit/Controls/Buttons/StackedButton.swift	2507	מימוש
+OBAKit/Controls/Buttons/TaskButton.swift	2126	מימוש
+OBAKit/Controls/DataLoadFeedbackGenerator.swift	2127	מימוש
+OBAKit/Controls/FloatingPanel/FloatingPanelTitleView.swift	2625	מסכים וממשק
+OBAKit/Controls/FloatingPanel/Layouts.swift	2210	מימוש
+OBAKit/Controls/FloatingPanel/OBAFloatingPanelController.swift	6588	מימוש
+OBAKit/Controls/HighlightChangeLabel.swift	1803	מימוש
+OBAKit/Controls/ListView/Delegates/OBAListViewCollapsibleSectionsDelegate.swift	3789	מסכים וממשק
+OBAKit/Controls/ListView/Delegates/OBAListViewContextMenuDelegate.swift	2490	מסכים וממשק
+OBAKit/Controls/ListView/Delegates/OBAListViewDataSource.swift	2578	מסכים וממשק
+OBAKit/Controls/ListView/Delegates/OBAListViewDelegate.swift	479	מסכים וממשק
+OBAKit/Controls/ListView/Helpers/OBA/AgencyAlertListViewConverters.swift	3637	מסכים וממשק
+OBAKit/Controls/ListView/Helpers/OBAListViewDebug.swift	3972	מסכים וממשק
+OBAKit/Controls/ListView/Helpers/ReuseIdentifierProviding.swift	496	מסכים וממשק
+OBAKit/Controls/ListView/NSCollectionLayoutSection+ReadableContentGuide.swift	1226	מסכים וממשק
+OBAKit/Controls/ListView/OBAContentView.swift	1604	מסכים וממשק
+OBAKit/Controls/ListView/OBAListView.swift	20821	מסכים וממשק
+OBAKit/Controls/ListView/OBAListViewCell.swift	1100	מסכים וממשק
+OBAKit/Controls/ListView/Rows/Configurations/OBAImageViewConfiguration.swift	1109	מסכים וממשק
+OBAKit/Controls/ListView/Rows/Configurations/OBALabelConfiguration.swift	3197	מסכים וממשק
+OBAKit/Controls/ListView/Rows/EmptyData/OBAEmptyDataSetItem.swift	4593	מסכים וממשק
+OBAKit/Controls/ListView/Rows/EmptyData/OBAListViewEmptyDataViewModel.swift	3259	מסכים וממשק
+OBAKit/Controls/ListView/Rows/OBAListRowConfiguration.swift	3681	מסכים וממשק
+OBAKit/Controls/ListView/Rows/OBAListRowSeparatorConfiguration.swift	1453	מסכים וממשק
+OBAKit/Controls/ListView/Rows/OBAListRowView.swift	144	מסכים וממשק
+OBAKit/Controls/ListView/Rows/OBAListRowViewDefault.swift	2263	מסכים וממשק
+OBAKit/Controls/ListView/Rows/OBAListRowViewSubtitle.swift	3267	מסכים וממשק
+OBAKit/Controls/ListView/Rows/OBAListRowViewValue.swift	3231	מסכים וממשק
+OBAKit/Controls/ListView/Rows/OBAListSectionConfiguration.swift	1275	מסכים וממשק
+OBAKit/Controls/ListView/ViewModels/OBAListViewAction.swift	2179	מסכים וממשק
+OBAKit/Controls/ListView/ViewModels/OBAListViewHeader.swift	713	מסכים וממשק
+OBAKit/Controls/ListView/ViewModels/OBAListViewItem.swift	8923	מסכים וממשק
+OBAKit/Controls/ListView/ViewModels/OBAListViewMenu.swift	2338	מסכים וממשק
+OBAKit/Controls/ListView/ViewModels/OBAListViewSection.swift	4385	מסכים וממשק
+OBAKit/Controls/ModalDelegate.swift	360	מימוש
+OBAKit/Controls/Previewable.swift	413	מסכים וממשק
+OBAKit/Controls/ProgressHUD.swift	47011	מימוש
+OBAKit/Controls/StackedMarqueeTitleView.swift	1622	מסכים וממשק
+OBAKit/Controls/StackedTitleView.swift	1495	מסכים וממשק
+OBAKit/Controls/SwiftUI/AppSymbol.swift	2079	מסכים וממשק
+OBAKit/Controls/SwiftUI/CopyableValueRow.swift	2375	מסכים וממשק
+OBAKit/Controls/SwiftUI/EmptyStateView.swift	1716	מסכים וממשק
+OBAKit/Controls/SwiftUI/ErrorView.swift	2768	מסכים וממשק
+OBAKit/Controls/SwiftUI/FrostedActionButton.swift	3494	מסכים וממשק
+OBAKit/Controls/SwiftUI/KeepsScreenAwake.swift	10866	מסכים וממשק
+OBAKit/Controls/SwiftUI/RefreshesOnForeground.swift	2106	מסכים וממשק
+OBAKit/Controls/VisualEffectContainerView.swift	1199	מסכים וממשק
+OBAKit/Controls/VisualEffectViewController.swift	1551	מסכים וממשק
+OBAKit/Controls/VisualEffectsShadow/HoverBar.swift	6107	מימוש
+OBAKit/Controls/VisualEffectsShadow/HoverBarSeparator.swift	1198	מימוש
+OBAKit/Controls/VisualEffectsShadow/UIImage+Shadow.swift	4736	מימוש
+OBAKit/DeepLinks/AppInterop.swift	1957	מימוש
+OBAKit/DeepLinks/AppLinksRouter.swift	9433	מימוש
+OBAKit/DeepLinks/UserActivityBuilder.swift	5816	מימוש
+OBAKit/Donations/DonationCell.swift	4371	מימוש
+OBAKit/Donations/DonationLearnMoreView.swift	4495	מסכים וממשק
+OBAKit/Donations/DonationListItem.swift	1507	מימוש
+OBAKit/Donations/DonationModel.swift	1804	מודלים וחוזים
+OBAKit/Donations/DonationsManager.swift	4253	שירותים וליבה
+OBAKit/Errors/ErrorBulletin.swift	6574	מימוש
+OBAKit/Extensions/CoreGraphicsExtensions.swift	558	מימוש
+OBAKit/Extensions/MapKitExtensions.swift	12358	מימוש
+OBAKit/Extensions/ModelExtensions.swift	4647	מודלים וחוזים
+OBAKit/Extensions/ProgressHUDExtensions.swift	1802	מימוש
+OBAKit/Extensions/String+HTMLEscaping.swift	895	שירותים וליבה
+OBAKit/Extensions/SwiftUIExtensions.swift	8185	מימוש
+OBAKit/Extensions/UIKitExtensions.swift	3651	מימוש
+OBAKit/Extensions/ViewController.swift	1967	מסכים וממשק
+OBAKit/Feedback/DonationModalPresentation.swift	1250	מימוש
+OBAKit/Feedback/FeedbackPromptPresenter.swift	9969	מימוש
+OBAKit/Feedback/PromptCoordinator.swift	7156	מימוש
+OBAKit/Feedback/ReviewPromptPolicy.swift	8147	מסכים וממשק
+OBAKit/LiveActivities/Activity+RequestProminent.swift	2339	מימוש
+OBAKit/LiveActivities/LiveActivityShortcutDrain.swift	4475	מימוש
+OBAKit/LiveActivities/TrackBookmarkIntent.swift	6399	מימוש
+OBAKit/LiveActivities/UIViewController+LiveActivityAlerts.swift	1073	מסכים וממשק
+OBAKit/Mapping/BackgroundDotAnnotationView.swift	2346	מסכים וממשק
+OBAKit/Mapping/LaunchRouteGate.swift	2513	מימוש
+OBAKit/Mapping/Layers/MapLayer.swift	7797	מימוש
+OBAKit/Mapping/Layers/MapLayerRegistrar.swift	5152	מימוש
+OBAKit/Mapping/Layers/MapLayerTileView.swift	4165	מסכים וממשק
+OBAKit/Mapping/Layers/MapSheetView.swift	13956	מסכים וממשק
+OBAKit/Mapping/Layers/OnDemand/OnDemandMapLayer.swift	19626	מימוש
+OBAKit/Mapping/Layers/OnDemand/OnDemandZoneAnnotation.swift	1146	מימוש
+OBAKit/Mapping/Layers/OnDemand/OnDemandZoomLevel.swift	1210	מימוש
+OBAKit/Mapping/Layers/PolylineDirectionArrows.swift	6697	מימוש
+OBAKit/Mapping/Layers/RentalAnnotation.swift	1895	מימוש
+OBAKit/Mapping/Layers/RentalAnnotationSyncer.swift	4036	מימוש
+OBAKit/Mapping/Layers/RentalAnnotationView.swift	8908	מסכים וממשק
+OBAKit/Mapping/Layers/RentalClustering.swift	8553	מימוש
+OBAKit/Mapping/Layers/RentalDeepLink.swift	11788	מימוש
+OBAKit/Mapping/Layers/RentalDetailViewController.swift	20313	מסכים וממשק
+OBAKit/Mapping/Layers/RentalFormat.swift	10357	מימוש
+OBAKit/Mapping/Layers/RentalLayerCoordinator.swift	12164	מימוש
+OBAKit/Mapping/Layers/RentalLinkOpener.swift	6826	מימוש
+OBAKit/Mapping/Layers/RentalMapItem.swift	2371	שירותים וליבה
+OBAKit/Mapping/Layers/RentalMapLayer.swift	9800	מימוש
+OBAKit/Mapping/Layers/RentalRangeFilter.swift	1215	מימוש
+OBAKit/Mapping/Layers/RentalRangePreset.swift	3176	מימוש
+OBAKit/Mapping/Layers/RentalTripPlan.swift	3196	מימוש
+OBAKit/Mapping/Layers/RentalVisibility.swift	6309	מימוש
+OBAKit/Mapping/Layers/RoutesOnMapView.swift	2828	מסכים וממשק
+OBAKit/Mapping/Layers/StopRouteFocus/RouteShapeOverlay.swift	1440	מימוש
+OBAKit/Mapping/Layers/StopRouteFocus/ShapeCache.swift	4405	מימוש
+OBAKit/Mapping/Layers/StopRouteFocus/StopMapFocus.swift	2863	מימוש
+OBAKit/Mapping/Layers/StopRouteFocus/StopRouteFocusMapLayer.swift	29624	מימוש
+OBAKit/Mapping/Layers/StopRouteFocus/StopRouteFocusModel.swift	6513	מודלים וחוזים
+OBAKit/Mapping/Layers/StopRouteFocus/StopVehicleAnnotation.swift	5143	מימוש
+OBAKit/Mapping/Layers/StopRouteFocus/VehicleCalloutView.swift	9585	מסכים וממשק
+OBAKit/Mapping/Layers/StopsMapLayer.swift	2693	מימוש
+OBAKit/Mapping/Layers/TripFocus/TripCameraFraming.swift	4569	מימוש
+OBAKit/Mapping/Layers/TripFocus/TripFocusAnnotations.swift	4677	מימוש
+OBAKit/Mapping/Layers/TripFocus/TripFocusMapLayer.swift	13162	מימוש
+OBAKit/Mapping/Layers/TripFocus/TripMapFocus.swift	4032	מימוש
+OBAKit/Mapping/Layers/TripFocus/TripRouteOverlays.swift	2299	מימוש
+OBAKit/Mapping/Layers/TripFocus/TripShapeSplit.swift	6011	מימוש
+OBAKit/Mapping/MapCameraInsets.swift	3658	מימוש
+OBAKit/Mapping/MapFloatingPanelController.swift	15500	מימוש
+OBAKit/Mapping/MapHelpers.swift	3819	מימוש
+OBAKit/Mapping/MapRegionManager.swift	77442	שירותים וליבה
+OBAKit/Mapping/MapSnapshotter.swift	3401	מימוש
+OBAKit/Mapping/MapStatusIndicator.swift	3613	מימוש
+OBAKit/Mapping/MapStatusView.swift	11492	מסכים וממשק
+OBAKit/Mapping/MapTypeButtonPresentation.swift	4009	מימוש
+OBAKit/Mapping/MapViewController+Accessibility.swift	1605	מסכים וממשק
+OBAKit/Mapping/MapViewController+Camera.swift	2464	מסכים וממשק
+OBAKit/Mapping/MapViewController+LaunchRoute.swift	2536	מסכים וממשק
+OBAKit/Mapping/MapViewController+MapLayers.swift	14443	מסכים וממשק
+OBAKit/Mapping/MapViewController+OnDemandDock.swift	9119	מסכים וממשק
+OBAKit/Mapping/MapViewController+RouteFilter.swift	1404	מסכים וממשק
+OBAKit/Mapping/MapViewController+StopCluster.swift	2852	מסכים וממשק
+OBAKit/Mapping/MapViewController+TripPlanner.swift	12222	מסכים וממשק
+OBAKit/Mapping/MapViewController.swift	78445	מסכים וממשק
+OBAKit/Mapping/MinimalStopAnnotationView.swift	4308	מסכים וממשק
+OBAKit/Mapping/NearbyStopsListViewController.swift	11767	מסכים וממשק
+OBAKit/Mapping/PulsingAnnotationView.swift	12102	מסכים וממשק
+OBAKit/Mapping/PulsingVehicleAnnotationView.swift	4511	מסכים וממשק
+OBAKit/Mapping/RouteFilterOptions.swift	2388	מימוש
+OBAKit/Mapping/StopAnnotationSync.swift	2836	מימוש
+OBAKit/Mapping/StopAnnotationView.swift	8701	מסכים וממשק
+OBAKit/Mapping/StopCluster.swift	4669	מימוש
+OBAKit/Mapping/StopClusterAnnotationView.swift	1872	מסכים וממשק
+OBAKit/Mapping/StopIconFactory.swift	18344	מימוש
+OBAKit/Mapping/StopSheetPresenter.swift	28179	מסכים וממשק
+OBAKit/Mapping/TripPlannerMapDelegate.swift	4940	מימוש
+OBAKit/Mapping/UserPinAnnotationView.swift	1718	מסכים וממשק
+OBAKit/Mapping/VehicleCoordinateUpdate.swift	3131	מימוש
+OBAKit/OBAKit.docc/Articles/ContextMenus.md	3480	תיעוד
+OBAKit/OBAKit.docc/Articles/WhiteLabel.md	14481	תיעוד
+OBAKit/OBAKit.docc/OBAKit.md	927	תיעוד
+OBAKit/OBAKit.docc/Resources/uicontextmenu.jpg	109590	משאבים ונכסים
+OBAKit/OBAKit.docc/Resources/white_label_build_archive.png	243003	משאבים ונכסים
+OBAKit/OBAKit.docc/Resources/white_label_config_identifiers.png	196907	משאבים ונכסים
+OBAKit/OBAKit.docc/Resources/white_label_identifiers.png	157522	משאבים ונכסים
+OBAKit/OBAKit.docc/Resources/white_label_xcode.png	426864	משאבים ונכסים
+OBAKit/OBAKit.docc/Resources/white_label_xcode_prefs.png	150677	משאבים ונכסים
+OBAKit/OBAKit.h	430	מימוש
+OBAKit/OnDemand/Dock/OnDemandCameraTargets.swift	3012	מימוש
+OBAKit/OnDemand/Dock/OnDemandDockActions.swift	1668	מימוש
+OBAKit/OnDemand/Dock/OnDemandDockBarView.swift	14655	מסכים וממשק
+OBAKit/OnDemand/Dock/OnDemandDockHostController.swift	7508	מימוש
+OBAKit/OnDemand/Dock/OnDemandDockView.swift	3905	מסכים וממשק
+OBAKit/OnDemand/Dock/OnDemandZoneCardView.swift	11128	מסכים וממשק
+OBAKit/OnDemand/Dock/OnDemandZoneThumbnailView.swift	4675	מסכים וממשק
+OBAKit/OnDemand/OnDemandCopy.swift	9424	מימוש
+OBAKit/OnDemand/OnDemandServiceColors.swift	3156	שירותים וליבה
+OBAKit/OnDemand/OnDemandServiceHost.swift	1359	שירותים וליבה
+OBAKit/OnDemand/OnDemandServiceListing.swift	608	שירותים וליבה
+OBAKit/OnDemand/OnDemandServiceView.swift	17714	מסכים וממשק
+OBAKit/OnDemand/OnDemandServiceViewController.swift	9446	מסכים וממשק
+OBAKit/OnDemand/OnDemandServicesListView.swift	4698	מסכים וממשק
+OBAKit/OnDemand/OnDemandServicesListViewController.swift	1525	מסכים וממשק
+OBAKit/OnDemand/Picker/OnDemandLocalityResolver.swift	2856	מימוש
+OBAKit/OnDemand/Picker/OnDemandPickerView.swift	6534	מסכים וממשק
+OBAKit/OnDemand/Picker/OnDemandPickerViewController.swift	2547	מסכים וממשק
+OBAKit/OnDemand/Planner/OnDemandPlannerFallback.swift	10635	מימוש
+OBAKit/OnDemand/Planner/TripPlanEmptyEndpoints.swift	1629	מימוש
+OBAKit/OnDemand/Probe/OnDemandGeometryCache.swift	2332	מימוש
+OBAKit/OnDemand/Probe/OnDemandProbeController+Application.swift	1500	מימוש
+OBAKit/OnDemand/Probe/OnDemandProbeController.swift	25632	מימוש
+OBAKit/OnDemand/RESTAPIService+OnDemandPointers.swift	1592	שירותים וליבה
+OBAKit/OnDemand/ServiceArea+MapKit.swift	942	שירותים וליבה
+OBAKit/OnDemand/StopOnDemandServicesLoader.swift	2663	שירותים וליבה
+OBAKit/Onboarding/DataMigration/DataMigrationError+Localization.swift	1407	מימוש
+OBAKit/Onboarding/DataMigration/DataMigrationReportView.swift	4454	מסכים וממשק
+OBAKit/Onboarding/DataMigration/DataMigrationReportViewModels.swift	2899	מסכים וממשק
+OBAKit/Onboarding/DataMigration/DataMigrationView.swift	8122	מסכים וממשק
+OBAKit/Onboarding/Flow/OnboardingFlowController.swift	4556	מימוש
+OBAKit/Onboarding/Flow/OnboardingFlowView.swift	3062	מסכים וממשק
+OBAKit/Onboarding/Flow/OnboardingRegistry.swift	1916	מימוש
+OBAKit/Onboarding/Flow/OnboardingStep.swift	3081	מימוש
+OBAKit/Onboarding/Flow/OnboardingStepStore.swift	2892	שירותים וליבה
+OBAKit/Onboarding/LocationPermissionBulletin.swift	1759	מימוש
+OBAKit/Onboarding/OnboardingView.swift	809	מסכים וממשק
+OBAKit/Onboarding/RegionPicker/Region+Previews.swift	3877	מסכים וממשק
+OBAKit/Onboarding/RegionPicker/RegionCustomForm.swift	15293	מימוש
+OBAKit/Onboarding/RegionPicker/RegionPickerCoordinator.swift	4319	מימוש
+OBAKit/Onboarding/RegionPicker/RegionPickerMap.swift	2358	מימוש
+OBAKit/Onboarding/RegionPicker/RegionPickerView.swift	11037	מסכים וממשק
+OBAKit/Onboarding/RegionPicker/RegionProvider.swift	1335	שירותים וליבה
+OBAKit/Onboarding/Views/OnboardingDoneView.swift	3016	מסכים וממשק
+OBAKit/Onboarding/Views/OnboardingHeaderView.swift	1483	מסכים וממשק
+OBAKit/Onboarding/Views/OnboardingLocationView.swift	3774	מסכים וממשק
+OBAKit/Onboarding/Views/OnboardingNotificationsView.swift	4905	מסכים וממשק
+OBAKit/Onboarding/Views/OnboardingRegionSelection.swift	3460	מסכים וממשק
+OBAKit/Onboarding/Views/OnboardingRegionView.swift	9443	מסכים וממשק
+OBAKit/Onboarding/Views/OnboardingScaffold.swift	6757	מסכים וממשק
+OBAKit/Onboarding/Views/OnboardingWelcomeView.swift	1442	מסכים וממשק
+OBAKit/Orchestration/AppConfig.swift	4015	מימוש
+OBAKit/Orchestration/Application+ExternalNavigation.swift	4319	מימוש
+OBAKit/Orchestration/Application+RentalsDeepLink.swift	3093	מימוש
+OBAKit/Orchestration/Application.swift	47996	מימוש
+OBAKit/Orchestration/ApplicationRootControllerFactory.swift	1194	מימוש
+OBAKit/PrivacyInfo.xcprivacy	780	משאבים ונכסים
+OBAKit/ProximityAlerts/ProximityAlertAuthorization.swift	4924	מימוש
+OBAKit/ProximityAlerts/ProximityAlertManager.swift	23571	שירותים וליבה
+OBAKit/ProximityAlerts/ProximityAlertMenuItem.swift	1738	מימוש
+OBAKit/ProximityAlerts/ProximityAlertOutcome.swift	6022	מימוש
+OBAKit/ProximityAlerts/ProximityAlertSettingsReason.swift	5396	מימוש
+OBAKit/PushNotifications/AlarmBuilder.swift	13172	מימוש
+OBAKit/PushNotifications/AlarmPushBody.swift	1710	מימוש
+OBAKit/PushNotifications/OBACloudPushService.swift	8755	שירותים וליבה
+OBAKit/PushNotifications/PushRegistrationManager.swift	13100	שירותים וליבה
+OBAKit/PushNotifications/PushService.swift	7422	שירותים וליבה
+OBAKit/Reachability/Reachability.swift	4032	מימוש
+OBAKit/Recent/RecentStopViewModels.swift	4240	מסכים וממשק
+OBAKit/Recent/RecentStopsViewController.swift	7852	מסכים וממשק
+OBAKit/Recent/RecentStopsViewModel.swift	2828	מסכים וממשק
+OBAKit/Regions/RegionMismatchBulletin.swift	3212	מימוש
+OBAKit/Reporting/ReportProblemCopy.swift	974	מימוש
+OBAKit/Reporting/ReportProblemViewController.swift	8400	מסכים וממשק
+OBAKit/Reporting/StopProblemView.swift	4259	מסכים וממשק
+OBAKit/Reporting/VehicleProblemView.swift	6122	מסכים וממשק
+OBAKit/Routes/RouteStopsViewController.swift	2597	מסכים וממשק
+OBAKit/Schedules/AccessibilityTimetable.swift	1646	מימוש
+OBAKit/Schedules/GridTimetable.swift	4939	מימוש
+OBAKit/Schedules/ScheduleForRouteView.swift	6623	מסכים וממשק
+OBAKit/Schedules/ScheduleForRouteViewModel.swift	9271	מסכים וממשק
+OBAKit/Schedules/ScheduleForStopView.swift	10442	מסכים וממשק
+OBAKit/Schedules/ScheduleForStopViewModel.swift	5171	מסכים וממשק
+OBAKit/Schedules/ScheduleViewControllers.swift	3995	מסכים וממשק
+OBAKit/Search/SearchInteractor.swift	14320	מימוש
+OBAKit/Search/SearchList/Models/SearchListRow.swift	6547	מודלים וחוזים
+OBAKit/Search/SearchList/Models/SearchListSection.swift	425	מודלים וחוזים
+OBAKit/Search/SearchList/SearchListRowView.swift	6951	מסכים וממשק
+OBAKit/Search/SearchList/SearchListView.swift	4146	מסכים וממשק
+OBAKit/Search/SearchRequest.swift	8537	מימוש
+OBAKit/Search/SearchResultsController.swift	5400	מימוש
+OBAKit/Search/SearchViewModel.swift	4567	מסכים וממשק
+OBAKit/Search/SpeechVoiceSearchController.swift	8738	מימוש
+OBAKit/Search/VoiceSearchControlling.swift	950	מימוש
+OBAKit/Search/VoiceSearchQueryClassifier.swift	4595	מימוש
+OBAKit/ServiceAlerts/ServiceAlertListController.swift	1680	שירותים וליבה
+OBAKit/ServiceAlerts/ServiceAlertViewController.swift	2809	מסכים וממשק
+OBAKit/Settings/ContactUsHelper.swift	8244	מימוש
+OBAKit/Settings/CreditsViewController.swift	3408	מסכים וממשק
+OBAKit/Settings/FarePayments.swift	5109	מימוש
+OBAKit/Settings/LogViewerViewController.swift	5110	מסכים וממשק
+OBAKit/Settings/MoreHeaderController.swift	5734	מימוש
+OBAKit/Settings/MoreViewController.swift	19179	מסכים וממשק
+OBAKit/Settings/OBAKit_Credits.plist	22630	בנייה וכלים
+OBAKit/Settings/SettingsView.swift	13926	מסכים וממשק
+OBAKit/Settings/SettingsViewController.swift	2006	מסכים וממשק
+OBAKit/Settings/WalkingSpeedPreset.swift	1299	מימוש
+OBAKit/Sheet/Content/CurrentTrip/CurrentTripView.swift	5216	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeBookmarksSectionModel.swift	9645	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeNearbyStopsSectionModel.swift	1975	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeRecentStopsSectionModel.swift	1617	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeSectionHeader.swift	1864	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeSheetSection.swift	859	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeSheetView.swift	8930	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeSheetViewModel.swift	6860	מסכים וממשק
+OBAKit/Sheet/Content/Home/HomeStopRow.swift	2523	מסכים וממשק
+OBAKit/Sheet/Content/Home/Index/BookmarkEditorHost.swift	1928	מסכים וממשק
+OBAKit/Sheet/Content/Home/Index/BookmarksSheetView.swift	10530	מסכים וממשק
+OBAKit/Sheet/Content/Home/Index/NearbyCoordinateResolver.swift	1233	מסכים וממשק
+OBAKit/Sheet/Content/Home/Index/NearbyStopsIndexSection.swift	1751	מסכים וממשק
+OBAKit/Sheet/Content/Home/Index/NearbyStopsSheetView.swift	6877	מסכים וממשק
+OBAKit/Sheet/Content/Home/Index/RecentStopsSheetView.swift	6384	מסכים וממשק
+OBAKit/Sheet/Content/RoutePicker/RoutePickerView.swift	3898	מסכים וממשק
+OBAKit/Sheet/Content/Search/MapItemSheetView.swift	4123	מסכים וממשק
+OBAKit/Sheet/Content/Search/RouteStopsSheetView.swift	5059	מסכים וממשק
+OBAKit/Sheet/Content/Search/SafariSheetView.swift	676	מסכים וממשק
+OBAKit/Sheet/Content/Search/SearchPlaceholder.swift	1246	מסכים וממשק
+OBAKit/Sheet/Content/Search/SearchResultRouter.swift	6514	מסכים וממשק
+OBAKit/Sheet/Content/Search/SearchResultRow.swift	5322	מסכים וממשק
+OBAKit/Sheet/Content/Search/SearchResultsSelection.swift	3319	מסכים וממשק
+OBAKit/Sheet/Content/Search/SearchResultsSheetView.swift	5089	מסכים וממשק
+OBAKit/Sheet/Content/Search/SearchSheetView.swift	6746	מסכים וממשק
+OBAKit/Sheet/Content/Search/SearchSheetViewModel.swift	14076	מסכים וממשק
+OBAKit/Sheet/Content/Stop/Details/ScrollToTopButton.swift	1738	מסכים וממשק
+OBAKit/Sheet/Content/Stop/Details/ScrollToTopVisibility.swift	1418	מסכים וממשק
+OBAKit/Sheet/Content/Stop/Details/StopDetailsSheetTopBar.swift	4578	מסכים וממשק
+OBAKit/Sheet/Content/Stop/Details/StopDetailsSheetView.swift	21826	מסכים וממשק
+OBAKit/Sheet/Content/Stop/Details/StopPageActionRow.swift	16549	מסכים וממשק
+OBAKit/Sheet/Content/Stop/Details/StopSheetTitleFade.swift	1909	מסכים וממשק
+OBAKit/Sheet/Content/Trip/TripPageSheetHost.swift	2592	מסכים וממשק
+OBAKit/Sheet/Content/TripPlanner/TripPlannerSheetView.swift	12797	מסכים וממשק
+OBAKit/Sheet/Coordinator/FloatingSheetContainer.swift	6755	מסכים וממשק
+OBAKit/Sheet/Coordinator/SheetCoordinator.swift	9523	מסכים וממשק
+OBAKit/Sheet/Coordinator/SheetRoute.swift	21326	מסכים וממשק
+OBAKit/Sheet/DI/AppSheetViewFactory.swift	26184	מסכים וממשק
+OBAKit/Sheet/Root/Controls/CurrentLocationButton.swift	1248	מסכים וממשק
+OBAKit/Sheet/Root/Controls/MapControlsCluster.swift	939	מסכים וממשק
+OBAKit/Sheet/Root/Controls/MapPermissionAlert.swift	7296	מסכים וממשק
+OBAKit/Sheet/Root/Controls/MapStatusPill.swift	3704	מסכים וממשק
+OBAKit/Sheet/Root/Controls/MapTypeButton.swift	2040	מסכים וממשק
+OBAKit/Sheet/Root/Controls/RentalMapMarker.swift	4448	מסכים וממשק
+OBAKit/Sheet/Root/MapPanelLayersModel.swift	16682	מסכים וממשק
+OBAKit/Sheet/Root/MapPanelRootController.swift	8851	מסכים וממשק
+OBAKit/Sheet/Root/MapPanelRootView.swift	48812	מסכים וממשק
+OBAKit/Sheet/Root/MapSearchDisplayModel.swift	6162	מסכים וממשק
+OBAKit/Sheet/Root/MapSearchOverlays.swift	2052	מסכים וממשק
+OBAKit/Sheet/Root/MapStopsObserver.swift	11396	מסכים וממשק
+OBAKit/Sheet/Root/MapViewportRecorder.swift	1420	מסכים וממשק
+OBAKit/Sheet/Root/MoreButton.swift	1098	מסכים וממשק
+OBAKit/Sheet/Root/MoreSheetHost.swift	1763	מסכים וממשק
+OBAKit/Sheet/Root/MyTripButton.swift	1009	מסכים וממשק
+OBAKit/Sheet/Root/TripFocusMapDisplayModel.swift	9294	מסכים וממשק
+OBAKit/Sheet/Root/TripFocusMapOverlays.swift	6344	מסכים וממשק
+OBAKit/Sheet/Root/TripPlannerMapDisplayModel.swift	13647	מסכים וממשק
+OBAKit/Sheet/Root/TripPlannerMapOverlays.swift	3354	מסכים וממשק
+OBAKit/Sheet/Root/WeatherButton.swift	1568	מסכים וממשק
+OBAKit/Sheet/Root/WeatherDetailPopup.swift	9964	מסכים וממשק
+OBAKit/Sheet/Root/WeatherDetailPopupHost.swift	2016	מסכים וממשק
+OBAKit/Stops/NearbyStopsViewController.swift	5793	מסכים וממשק
+OBAKit/Stops/NearbyStopsViewModel.swift	1957	מסכים וממשק
+OBAKit/Stops/OccupancyStatusView.swift	10169	מסכים וממשק
+OBAKit/Stops/Sections/Generic/ErrorCaptionItem.swift	1144	מימוש
+OBAKit/Stops/Sections/Generic/FootnoteItem.swift	982	מימוש
+OBAKit/Stops/Sections/Generic/MessageButtonItem.swift	4337	מימוש
+OBAKit/Stops/Sections/StopArrival/StopArrivalCell.swift	2250	מימוש
+OBAKit/Stops/Sections/StopArrival/StopArrivalItem.swift	9763	מימוש
+OBAKit/Stops/Sections/StopArrival/StopArrivalWalkItem.swift	2245	מימוש
+OBAKit/Stops/Sections/StopArrival/TransferArrivalItem.swift	2281	מימוש
+OBAKit/Stops/StopArrivalView.swift	12058	מסכים וממשק
+OBAKit/Stops/StopHeaderController.swift	8608	מימוש
+OBAKit/Stops/StopPage/Departures/ChronologicalListView.swift	3106	מסכים וממשק
+OBAKit/Stops/StopPage/Departures/DepartureRowView.swift	12601	מסכים וממשק
+OBAKit/Stops/StopPage/Departures/DepartureTransferHighlight.swift	690	מימוש
+OBAKit/Stops/StopPage/Departures/GroupedListView.swift	22192	מסכים וממשק
+OBAKit/Stops/StopPage/DonationCardRepresentable.swift	2237	מימוש
+OBAKit/Stops/StopPage/OnDemandServicesSection.swift	1676	שירותים וליבה
+OBAKit/Stops/StopPage/ServiceAlertsSection.swift	5808	שירותים וליבה
+OBAKit/Stops/StopPage/Shared/AlarmLeadTime.swift	1256	מימוש
+OBAKit/Stops/StopPage/Shared/CountdownView.swift	1947	מסכים וממשק
+OBAKit/Stops/StopPage/Shared/DepartureAccessibility.swift	2884	מימוש
+OBAKit/Stops/StopPage/Shared/DepartureStatus.swift	3305	מימוש
+OBAKit/Stops/StopPage/Shared/OccupancyBadge.swift	5657	מימוש
+OBAKit/Stops/StopPage/Shared/RealtimeGlyph.swift	1308	מימוש
+OBAKit/Stops/StopPage/Shared/RouteBadgeView.swift	3822	מסכים וממשק
+OBAKit/Stops/StopPage/Shared/StopDeparturesBuilder.swift	6600	מימוש
+OBAKit/Stops/StopPage/Shared/StopDeparturesSections.swift	12165	מימוש
+OBAKit/Stops/StopPage/Shared/StopPageAccessibilityCopy.swift	3340	מימוש
+OBAKit/Stops/StopPage/Shared/StopPageContent.swift	7267	מימוש
+OBAKit/Stops/StopPage/Shared/StopPageLifecycleModifier.swift	4444	מימוש
+OBAKit/Stops/StopPage/Shared/StopPageListBuilder.swift	3452	מימוש
+OBAKit/Stops/StopPage/Shared/StopPageTintedCard.swift	3746	מימוש
+OBAKit/Stops/StopPage/Shared/WalkLineDivider.swift	4467	מימוש
+OBAKit/Stops/StopPage/Shared/WalkTimeInfo.swift	2092	מימוש
+OBAKit/Stops/StopPage/StopPageActionPresenter+ProximityAlerts.swift	14039	מימוש
+OBAKit/Stops/StopPage/StopPageActionPresenter.swift	41786	מימוש
+OBAKit/Stops/StopPage/StopPageHeaderView.swift	17327	מסכים וממשק
+OBAKit/Stops/StopPage/StopPageListHeaderRow.swift	12954	מימוש
+OBAKit/Stops/StopPage/StopPageSheetHeaderView.swift	26781	מסכים וממשק
+OBAKit/Stops/StopPage/StopPageToolbar.swift	13993	מימוש
+OBAKit/Stops/StopPage/StopPageView.swift	33571	מסכים וממשק
+OBAKit/Stops/StopPage/StopPageViewController.swift	31849	מסכים וממשק
+OBAKit/Stops/StopPage/StopTripSpacing.swift	1918	מימוש
+OBAKit/Stops/StopPage/SurveyCardRepresentable.swift	4530	מימוש
+OBAKit/Stops/StopPage/TripPanel/AlarmControlView.swift	1330	מסכים וממשק
+OBAKit/Stops/StopPage/TripViewControllerPreview.swift	827	מסכים וממשק
+OBAKit/Stops/StopPreferencesView.swift	3369	מסכים וממשק
+OBAKit/Stops/StopPreferencesViewModels.swift	1603	מסכים וממשק
+OBAKit/Stops/StopViewController.swift	68219	מסכים וממשק
+OBAKit/Stops/WalkTimeView.swift	9207	מסכים וממשק
+OBAKit/Strings/Localization.swift	1232	מימוש
+OBAKit/Strings/Strings+Donations.swift	1877	מימוש
+OBAKit/Strings/Strings+OnDemand.swift	17441	מימוש
+OBAKit/Strings/Strings+Sheet.swift	5097	מסכים וממשק
+OBAKit/Strings/ar.lproj/AppIntents.strings	1728	משאבים ונכסים
+OBAKit/Strings/ar.lproj/AppShortcuts.strings	1114	משאבים ונכסים
+OBAKit/Strings/ar.lproj/Localizable.strings	133641	משאבים ונכסים
+OBAKit/Strings/ar.lproj/Localizable.stringsdict	24114	משאבים ונכסים
+OBAKit/Strings/en.lproj/AppIntents.strings	1485	משאבים ונכסים
+OBAKit/Strings/en.lproj/AppShortcuts.strings	949	משאבים ונכסים
+OBAKit/Strings/en.lproj/Localizable.strings	119213	משאבים ונכסים
+OBAKit/Strings/en.lproj/Localizable.stringsdict	14401	משאבים ונכסים
+OBAKit/Strings/es.lproj/AppIntents.strings	1530	משאבים ונכסים
+OBAKit/Strings/es.lproj/AppShortcuts.strings	987	משאבים ונכסים
+OBAKit/Strings/es.lproj/Localizable.strings	123066	משאבים ונכסים
+OBAKit/Strings/es.lproj/Localizable.stringsdict	14517	משאבים ונכסים
+OBAKit/Strings/fil.lproj/AppIntents.strings	1554	משאבים ונכסים
+OBAKit/Strings/fil.lproj/AppShortcuts.strings	997	משאבים ונכסים
+OBAKit/Strings/fil.lproj/Localizable.strings	124185	משאבים ונכסים
+OBAKit/Strings/fil.lproj/Localizable.stringsdict	14859	משאבים ונכסים
+OBAKit/Strings/fr.lproj/AppIntents.strings	1559	משאבים ונכסים
+OBAKit/Strings/fr.lproj/AppShortcuts.strings	1011	משאבים ונכסים
+OBAKit/Strings/fr.lproj/Localizable.strings	124642	משאבים ונכסים
+OBAKit/Strings/fr.lproj/Localizable.stringsdict	14638	משאבים ונכסים
+OBAKit/Strings/it.lproj/AppIntents.strings	1552	משאבים ונכסים
+OBAKit/Strings/it.lproj/AppShortcuts.strings	1013	משאבים ונכסים
+OBAKit/Strings/it.lproj/Localizable.strings	123161	משאבים ונכסים
+OBAKit/Strings/it.lproj/Localizable.stringsdict	14549	משאבים ונכסים
+OBAKit/Strings/ko.lproj/AppIntents.strings	1562	משאבים ונכסים
+OBAKit/Strings/ko.lproj/AppShortcuts.strings	1041	משאבים ונכסים
+OBAKit/Strings/ko.lproj/Localizable.strings	124677	משאבים ונכסים
+OBAKit/Strings/ko.lproj/Localizable.stringsdict	12830	משאבים ונכסים
+OBAKit/Strings/pl.lproj/AppIntents.strings	1544	משאבים ונכסים
+OBAKit/Strings/pl.lproj/AppShortcuts.strings	1059	משאבים ונכסים
+OBAKit/Strings/pl.lproj/Localizable.strings	123377	משאבים ונכסים
+OBAKit/Strings/pl.lproj/Localizable.stringsdict	18478	משאבים ונכסים
+OBAKit/Strings/pt-BR.lproj/AppIntents.strings	1551	משאבים ונכסים
+OBAKit/Strings/pt-BR.lproj/AppShortcuts.strings	988	משאבים ונכסים
+OBAKit/Strings/pt-BR.lproj/Localizable.strings	122849	משאבים ונכסים
+OBAKit/Strings/pt-BR.lproj/Localizable.stringsdict	14544	משאבים ונכסים
+OBAKit/Strings/ru.lproj/AppIntents.strings	1730	משאבים ונכסים
+OBAKit/Strings/ru.lproj/AppShortcuts.strings	1258	משאבים ונכסים
+OBAKit/Strings/ru.lproj/Localizable.strings	142461	משאבים ונכסים
+OBAKit/Strings/ru.lproj/Localizable.stringsdict	20297	משאבים ונכסים
+OBAKit/Strings/vi.lproj/AppIntents.strings	1605	משאבים ונכסים
+OBAKit/Strings/vi.lproj/AppShortcuts.strings	1072	משאבים ונכסים
+OBAKit/Strings/vi.lproj/Localizable.strings	128764	משאבים ונכסים
+OBAKit/Strings/vi.lproj/Localizable.stringsdict	12957	משאבים ונכסים
+OBAKit/Strings/zh-Hans.lproj/AppIntents.strings	1494	משאבים ונכסים
+OBAKit/Strings/zh-Hans.lproj/AppShortcuts.strings	972	משאבים ונכסים
+OBAKit/Strings/zh-Hans.lproj/Localizable.strings	119108	משאבים ונכסים
+OBAKit/Strings/zh-Hans.lproj/Localizable.stringsdict	12820	משאבים ונכסים
+OBAKit/Strings/zh-Hant.lproj/AppIntents.strings	1494	משאבים ונכסים
+OBAKit/Strings/zh-Hant.lproj/AppShortcuts.strings	966	משאבים ונכסים
+OBAKit/Strings/zh-Hant.lproj/Localizable.strings	118801	משאבים ונכסים
+OBAKit/Strings/zh-Hant.lproj/Localizable.stringsdict	12795	משאבים ונכסים
+OBAKit/Surveys/ExternalSurveyLauncher.swift	1886	מימוש
+OBAKit/Surveys/SurveyCell.swift	18014	מימוש
+OBAKit/Surveys/SurveyLauncherCardView.swift	10299	מסכים וממשק
+OBAKit/Surveys/SurveyLauncherListItem.swift	3518	מימוש
+OBAKit/Surveys/SurveyStopListItem.swift	2510	מימוש
+OBAKit/Surveys/SurveyView.swift	5884	מסכים וממשק
+OBAKit/Surveys/SurveyViewController.swift	5673	מסכים וממשק
+OBAKit/Theme/Icons.swift	14518	מימוש
+OBAKit/Theme/OBAKit.xcassets/Actions/Contents.json	62	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Actions/add_alarm.imageset/Contents.json	516	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Actions/add_alarm.imageset/baseline_add_alert_black_24pt_1x.png	214	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Actions/add_alarm.imageset/baseline_add_alert_black_24pt_2x.png	327	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Actions/add_alarm.imageset/baseline_add_alert_black_24pt_3x.png	438	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Contents.json	62	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Map/Contents.json	63	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Map/heading.imageset/Artboard.pdf	10148	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Map/heading.imageset/Contents.json	273	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Miscellaneous/Contents.json	62	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Miscellaneous/arrowDownIcon.imageset/Contents.json	310	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Miscellaneous/arrowDownIcon.imageset/arrowDownIcon.png	1313	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Miscellaneous/header.imageset/Contents.json	303	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Miscellaneous/header.imageset/header.png	38620	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Miscellaneous/no_internet.imageset/Contents.json	275	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Miscellaneous/no_internet.imageset/NoInternet.pdf	4599	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/Contents.json	62	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/place.imageset/Contents.json	566	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/place.imageset/baseline_place_black_24pt_1x.png	271	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/place.imageset/baseline_place_black_24pt_2x.png	447	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/place.imageset/baseline_place_black_24pt_3x.png	662	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/route.imageset/Contents.json	575	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/route.imageset/baseline_timeline_black_24pt_1x.png	187	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/route.imageset/baseline_timeline_black_24pt_2x.png	294	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/route.imageset/baseline_timeline_black_24pt_3x.png	436	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/stop.imageset/Contents.json	584	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/stop.imageset/baseline_exit_to_app_black_24pt_1x.png	191	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/stop.imageset/baseline_exit_to_app_black_24pt_2x.png	284	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/Search/stop.imageset/baseline_exit_to_app_black_24pt_3x.png	392	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/Contents.json	62	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/busTransport.imageset/Contents.json	230	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/busTransport.imageset/busTransport.pdf	6313	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/ferryTransport.imageset/Contents.json	232	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/ferryTransport.imageset/ferryTransport.pdf	6508	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/lightRailTransport.imageset/Contents.json	236	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/lightRailTransport.imageset/lightRailTransport.pdf	6240	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/trainTransport.imageset/Contents.json	232	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/trainTransport.imageset/trainTransport.pdf	6261	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/walkTransport.imageset/Contents.json	231	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/TransportGlyphs/walkTransport.imageset/walkTransport.pdf	8149	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/bookmarks/Contents.json	62	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/bookmarks/bookmark_icon.imageset/Contents.json	514	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/bookmarks/bookmark_icon.imageset/baseline_bookmark_black_48pt_1x.png	246	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/bookmarks/bookmark_icon.imageset/baseline_bookmark_black_48pt_2x.png	407	משאבים ונכסים
+OBAKit/Theme/OBAKit.xcassets/bookmarks/bookmark_icon.imageset/baseline_bookmark_black_48pt_3x.png	555	משאבים ונכסים
+OBAKit/ThirdParty/BulletinBoard/BLTNItemManager.swift	23773	שירותים וליבה
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNBackgroundViewStyle.swift	2177	מסכים וממשק
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNContainerView.swift	1405	מסכים וממשק
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNHighlightButtonWrapper.swift	1466	מימוש
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNInterfaceBuilder.swift	8953	מימוש
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNItemAppearance.swift	5493	מימוש
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNSpacing.swift	945	מימוש
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNTitleLabelContainer.swift	1550	מימוש
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/BLTNViewPosition.swift	407	מסכים וממשק
+OBAKit/ThirdParty/BulletinBoard/InterfaceBuilder/HighlightButton.swift	1326	מימוש
+OBAKit/ThirdParty/BulletinBoard/LICENSE	1106	משאבים ונכסים
+OBAKit/ThirdParty/BulletinBoard/Models/BLTNActionItem.swift	8222	מודלים וחוזים
+OBAKit/ThirdParty/BulletinBoard/Models/BLTNItem.swift	4226	מודלים וחוזים
+OBAKit/ThirdParty/BulletinBoard/Models/BLTNPageItem.swift	8112	מודלים וחוזים
+OBAKit/ThirdParty/BulletinBoard/Support/Animations/AnimationChain.swift	3877	מימוש
+OBAKit/ThirdParty/BulletinBoard/Support/Animations/BulletinDismissAnimationController.swift	3151	מימוש
+OBAKit/ThirdParty/BulletinBoard/Support/Animations/BulletinPresentationAnimationController.swift	2654	מימוש
+OBAKit/ThirdParty/BulletinBoard/Support/Animations/BulletinSwipeInteractionController.swift	8221	מימוש
+OBAKit/ThirdParty/BulletinBoard/Support/BulletinViewController.swift	20354	מסכים וממשק
+OBAKit/ThirdParty/BulletinBoard/Support/Views/Internal/ActivityIndicator.swift	1686	מסכים וממשק
+OBAKit/ThirdParty/BulletinBoard/Support/Views/Internal/BulletinBackgroundView.swift	3233	מסכים וממשק
+OBAKit/ThirdParty/BulletinBoard/Support/Views/Internal/BulletinCloseButton.swift	3736	מסכים וממשק
+OBAKit/ThirdParty/BulletinBoard/Support/Views/Internal/RoundedView.swift	857	מסכים וממשק
+OBAKit/ThirdParty/Hyperconnectivity/Combine/ConnectivityPublisher.swift	977	מימוש
+OBAKit/ThirdParty/Hyperconnectivity/Combine/ConnectivitySubscription.swift	2370	מימוש
+OBAKit/ThirdParty/Hyperconnectivity/Core/Hyperconnectivity.swift	4908	מימוש
+OBAKit/ThirdParty/Hyperconnectivity/LICENSE	1055	משאבים ונכסים
+OBAKit/ThirdParty/Hyperconnectivity/Model/Configuration.swift	2874	מודלים וחוזים
+OBAKit/ThirdParty/Hyperconnectivity/Model/Connection.swift	1047	מודלים וחוזים
+OBAKit/ThirdParty/Hyperconnectivity/Model/ConnectivityResult.swift	731	מודלים וחוזים
+OBAKit/ThirdParty/Hyperconnectivity/Model/Percentage.swift	664	מודלים וחוזים
+OBAKit/ThirdParty/Hyperconnectivity/Response Validation/ResponseContainsStringValidator.swift	858	מימוש
+OBAKit/ThirdParty/Hyperconnectivity/Response Validation/ResponseRegExValidator.swift	1938	מימוש
+OBAKit/ThirdParty/Hyperconnectivity/Response Validation/ResponseStringEqualityValidator.swift	876	מימוש
+OBAKit/ThirdParty/Hyperconnectivity/Response Validation/ResponseValidator.swift	587	מימוש
+OBAKit/ThirdParty/MarqueeLabel/LICENSE	1063	משאבים ונכסים
+OBAKit/ThirdParty/MarqueeLabel/MarqueeLabel.swift	79444	מימוש
+OBAKit/Tips/MapLayersTip.swift	1532	מימוש
+OBAKit/Tips/ScheduleTip.swift	424	מימוש
+OBAKit/Tips/TipPresenter.swift	7106	מימוש
+OBAKit/Tips/TripPlannerTip.swift	575	מימוש
+OBAKit/ToastMessageBar/ToastManager.swift	2524	שירותים וליבה
+OBAKit/ToastMessageBar/ToastModel.swift	1031	מודלים וחוזים
+OBAKit/ToastMessageBar/View/ToastView+UIViewController.swift	3135	מסכים וממשק
+OBAKit/ToastMessageBar/View/ToastView.swift	2837	מסכים וממשק
+OBAKit/Trip/AdjacentTripController.swift	1310	מימוש
+OBAKit/Trip/CurrentTripViewController.swift	13200	מסכים וממשק
+OBAKit/Trip/DestinationStopPickerController.swift	15439	מימוש
+OBAKit/Trip/RoutePickerViewController.swift	5649	מסכים וממשק
+OBAKit/Trip/TripFloatingPanelController.swift	28447	מימוש
+OBAKit/Trip/TripMapAnnotationPolicy.swift	2849	מימוש
+OBAKit/Trip/TripPage/GhostBusReportView.swift	9029	מסכים וממשק
+OBAKit/Trip/TripPage/TripActionBar.swift	8068	מימוש
+OBAKit/Trip/TripPage/TripCardView.swift	8908	מסכים וממשק
+OBAKit/Trip/TripPage/TripETADistance.swift	3415	מימוש
+OBAKit/Trip/TripPage/TripPageBackBehavior.swift	2231	מימוש
+OBAKit/Trip/TripPage/TripPageView.swift	15025	מסכים וממשק
+OBAKit/Trip/TripPage/TripPageViewController.swift	24228	מסכים וממשק
+OBAKit/Trip/TripPage/TripProvenanceLine.swift	1422	מימוש
+OBAKit/Trip/TripPage/TripStopListModel.swift	14056	מודלים וחוזים
+OBAKit/Trip/TripPage/TripStopListView.swift	8061	מסכים וממשק
+OBAKit/Trip/TripSegmentView.swift	10487	מסכים וממשק
+OBAKit/Trip/TripSharingCoordinator.swift	5341	מימוש
+OBAKit/Trip/TripStopListItem.swift	15307	מימוש
+OBAKit/Trip/TripViewController.swift	26246	מסכים וממשק
+OBAKit/Trip/VehicleAnnotation.swift	780	מימוש
+OBAKit/TripPlanning/BikeModeManager.swift	4656	שירותים וליבה
+OBAKit/TripPlanning/BikeSpeedHealthKitProviding.swift	3107	מימוש
+OBAKit/TripPlanning/MapItemView.swift	15615	מסכים וממשק
+OBAKit/TripPlanning/MapItemViewController.swift	3792	מסכים וממשק
+OBAKit/TripPlanning/MapItemViewModel.swift	15153	מסכים וממשק
+OBAKit/TripPlanning/StopTripPlannerAction.swift	3723	מימוש
+OBAKit/TripPlanning/TripPlannerEndpoints.swift	2366	מימוש
+OBAKit/TripPlanning/WalkingDirections.swift	1053	מימוש
+OBAKit/TripPlanning/WalkingSpeedHealthKitProviding.swift	3038	מימוש
+OBAKit/TripPlanning/WalkingSpeedManager.swift	4536	שירותים וליבה
+OBAKit/Utilities/AccessibilityAnnouncement.swift	1078	מימוש
+OBAKit/Utilities/Animations.swift	1803	מימוש
+OBAKit/Utilities/Debouncer.swift	4401	מימוש
+OBAKit/Utilities/TaskController.swift	1584	מימוש
+OBAKit/Utilities/UncheckedSendableBox.swift	779	מימוש
+OBAKit/Vehicles/AgencyFeedStatus.swift	2436	מימוש
+OBAKit/Vehicles/FeedStatusSheet.swift	3061	מסכים וממשק
+OBAKit/Vehicles/RealtimeVehicle.swift	2615	מימוש
+OBAKit/Vehicles/VehicleDetailSheet.swift	6886	מסכים וממשק
+OBAKit/Vehicles/VehiclesMapView.swift	6811	מסכים וממשק
+OBAKit/Vehicles/VehiclesViewController.swift	1813	מסכים וממשק
+OBAKit/Vehicles/VehiclesViewModel.swift	8208	מסכים וממשק
+OBAKit/ViewModels/AgenciesViewModel.swift	1328	מסכים וממשק
+OBAKit/ViewModels/AgencyAlertsViewModel.swift	2553	מסכים וממשק
+OBAKit/ViewModels/BookmarksViewModel.swift	13333	מסכים וממשק
+OBAKit/ViewModels/CurrentTripViewModel.swift	12751	מסכים וממשק
+OBAKit/ViewModels/EditBookmarkViewModel.swift	8700	מסכים וממשק
+OBAKit/ViewModels/ManageBookmarksViewModel.swift	8875	מסכים וממשק
+OBAKit/ViewModels/ManageGroupsViewModel.swift	2901	מסכים וממשק
+OBAKit/ViewModels/MapPanelViewModel.swift	1951	מסכים וממשק
+OBAKit/ViewModels/MapViewModel/MapBaseType+MapStyle.swift	1634	מסכים וממשק
+OBAKit/ViewModels/MapViewModel/MapViewModel.swift	17070	מסכים וממשק
+OBAKit/ViewModels/MapViewModel/WeatherDisplay.swift	7821	מסכים וממשק
+OBAKit/ViewModels/RoutePickerViewModel.swift	5797	מסכים וממשק
+OBAKit/ViewModels/ServiceAlertViewModel.swift	6976	מסכים וממשק
+OBAKit/ViewModels/SettingsViewModel.swift	15292	מסכים וממשק
+OBAKit/ViewModels/StopViewModel.swift	48940	מסכים וממשק
+OBAKit/ViewModels/StopViewModelEnvironment.swift	9268	מסכים וממשק
+OBAKit/ViewModels/SurveyOrchestrator.swift	5167	מסכים וממשק
+OBAKit/ViewModels/SurveyViewModel.swift	8646	מסכים וממשק
+OBAKit/ViewModels/TripViewModel.swift	10402	מסכים וממשק
+OBAKit/ViewRouting/Router.swift	15864	מסכים וממשק
+OBAKit/ViewRouting/RouterDelegate.swift	606	מסכים וממשק
+OBAKit/WebView/DocumentWebView.swift	2736	מסכים וממשק
+OBAKit/WebView/document_web_view_content.html	1866	מסכים וממשק
+OBAKit/project.yml	2383	בנייה וכלים
+OBAKitCore/Bookmarks/BookmarkArrivalsLoader.swift	5690	מימוש
+OBAKitCore/Bookmarks/BookmarkDataLoader.swift	12855	מימוש
+OBAKitCore/Bookmarks/TripBookmarkKey.swift	2582	מימוש
+OBAKitCore/Bookmarks/WidgetTimelinePlanner.swift	4108	מימוש
+OBAKitCore/DataMigration/DataMigrator+Debug.swift	1027	מימוש
+OBAKitCore/DataMigration/DataMigrator+MigrationReport.swift	1024	מימוש
+OBAKitCore/DataMigration/DataMigrator.swift	19985	מימוש
+OBAKitCore/DataMigration/MigrationBookmark.swift	4486	מימוש
+OBAKitCore/DataMigration/MigrationDataExtractor.swift	4737	מימוש
+OBAKitCore/DataMigration/MigrationRecentStop.swift	1389	מימוש
+OBAKitCore/DataMigration/MigrationRegion.swift	848	מימוש
+OBAKitCore/DeepLinks/URLSchemeRouter.swift	10868	מימוש
+OBAKitCore/Extensions/Collections.swift	2218	מימוש
+OBAKitCore/Extensions/CoreLocationExtensions.swift	3557	מימוש
+OBAKitCore/Extensions/FoundationExtensions.swift	19758	מימוש
+OBAKitCore/Extensions/TimeZone+ScheduleBadge.swift	3570	מימוש
+OBAKitCore/Extensions/UIColor+Hex.swift	3394	מימוש
+OBAKitCore/Extensions/UIColor+WCAG.swift	2382	מימוש
+OBAKitCore/Location/LaunchMapCamera.swift	1653	מימוש
+OBAKitCore/Location/Location/LocationManagerProtocol.swift	3376	שירותים וליבה
+OBAKitCore/Location/Location/LocationService.swift	31100	שירותים וליבה
+OBAKitCore/Location/Location/ProximityMonitoring.swift	4965	מימוש
+OBAKitCore/Location/NearbyTripMatcher.swift	7082	מימוש
+OBAKitCore/Location/Regions/RegionsFileStorage.swift	4892	מימוש
+OBAKitCore/Location/Regions/RegionsService.swift	24688	שירותים וליבה
+OBAKitCore/Location/Regions/ResolvedRegionPersister.swift	1922	מימוש
+OBAKitCore/Location/Regions/ResolvedRegionStore.swift	2654	שירותים וליבה
+OBAKitCore/Models/AgencyAlertsStore.swift	13755	מודלים וחוזים
+OBAKitCore/Models/Extensions/CodableExtensions.swift	1935	מודלים וחוזים
+OBAKitCore/Models/Extensions/Searchable.swift	1897	מודלים וחוזים
+OBAKitCore/Models/Helpers/DebugDescriptionBuilder.swift	1050	מודלים וחוזים
+OBAKitCore/Models/Helpers/InternalTypes.swift	2654	מודלים וחוזים
+OBAKitCore/Models/Helpers/ModelHelpers.swift	1214	מודלים וחוזים
+OBAKitCore/Models/Helpers/Polyline.swift	13427	מודלים וחוזים
+OBAKitCore/Models/MoreTab/MoreTabConfiguration.swift	4535	מודלים וחוזים
+OBAKitCore/Models/Obaco/AgencyVehicle.swift	1018	מודלים וחוזים
+OBAKitCore/Models/Obaco/Alarm.swift	3612	מודלים וחוזים
+OBAKitCore/Models/Obaco/DonationRequest.swift	318	מודלים וחוזים
+OBAKitCore/Models/Obaco/GhostBusReport.swift	1444	מודלים וחוזים
+OBAKitCore/Models/Obaco/PaymentIntentResponse.swift	545	מודלים וחוזים
+OBAKitCore/Models/Obaco/WeatherForecast.swift	3850	מודלים וחוזים
+OBAKitCore/Models/OnDemand/BookingDeadlineEvaluator.swift	14972	מודלים וחוזים
+OBAKitCore/Models/OnDemand/OnDemandAvailability.swift	15617	מודלים וחוזים
+OBAKitCore/Models/OnDemand/OnDemandBookingResolution.swift	5955	מודלים וחוזים
+OBAKitCore/Models/OnDemand/OnDemandGeometry.swift	14893	מודלים וחוזים
+OBAKitCore/Models/OnDemand/OnDemandServiceMatch.swift	5739	מודלים וחוזים
+OBAKitCore/Models/OnDemand/OnDemandServiceSummary.swift	15929	מודלים וחוזים
+OBAKitCore/Models/Protobuf/gtfs-realtime.pb.swift	232352	מודלים וחוזים
+OBAKitCore/Models/Protobuf/gtfs-realtime.proto	64770	מודלים וחוזים
+OBAKitCore/Models/REST/AgencyAlert.swift	7388	מודלים וחוזים
+OBAKitCore/Models/REST/AgencyWithCoverage.swift	2219	מודלים וחוזים
+OBAKitCore/Models/REST/ArrivalDeparture.swift	21718	מודלים וחוזים
+OBAKitCore/Models/REST/Frequency.swift	1901	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/AvailabilityRule.swift	3850	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/GTFSTimeOfDay.swift	2277	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/OnDemandBookingRule.swift	3641	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/OnDemandCalendar.swift	2165	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/OnDemandEligibility.swift	1559	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/OnDemandGeometryDetail.swift	861	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/OnDemandLocationGroup.swift	1041	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/OnDemandService.swift	6557	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/ServiceArea.swift	4798	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/ServiceDate.swift	2587	מודלים וחוזים
+OBAKitCore/Models/REST/OnDemand/ServiceKind.swift	1325	מודלים וחוזים
+OBAKitCore/Models/REST/PolylineEntity.swift	764	מודלים וחוזים
+OBAKitCore/Models/REST/ProblemReporting.swift	3700	מודלים וחוזים
+OBAKitCore/Models/REST/RESTAPIResponse.swift	3399	מודלים וחוזים
+OBAKitCore/Models/REST/References/Agency.swift	3443	מודלים וחוזים
+OBAKitCore/Models/REST/References/References.swift	6649	מודלים וחוזים
+OBAKitCore/Models/REST/References/Route.swift	7417	מודלים וחוזים
+OBAKitCore/Models/REST/References/ServiceAlert.swift	12687	מודלים וחוזים
+OBAKitCore/Models/REST/References/Stop+Distance.swift	1414	מודלים וחוזים
+OBAKitCore/Models/REST/References/Stop.swift	10171	מודלים וחוזים
+OBAKitCore/Models/REST/References/Trip.swift	5943	מודלים וחוזים
+OBAKitCore/Models/REST/ScheduleForRoute.swift	8396	מודלים וחוזים
+OBAKitCore/Models/REST/ScheduleForStop.swift	7708	מודלים וחוזים
+OBAKitCore/Models/REST/StopArrivals.swift	3403	מודלים וחוזים
+OBAKitCore/Models/REST/StopsForRoute.swift	5270	מודלים וחוזים
+OBAKitCore/Models/REST/Surveys/StudyResponse.swift	10511	מודלים וחוזים
+OBAKitCore/Models/REST/Surveys/SurveySubmission.swift	4167	מודלים וחוזים
+OBAKitCore/Models/REST/TripDetails.swift	4410	מודלים וחוזים
+OBAKitCore/Models/REST/TripStatus.swift	13685	מודלים וחוזים
+OBAKitCore/Models/REST/TripStopTime.swift	2484	מודלים וחוזים
+OBAKitCore/Models/REST/VehicleStatus.swift	3163	מודלים וחוזים
+OBAKitCore/Models/Region.swift	30688	מודלים וחוזים
+OBAKitCore/Models/UserData/ArrivalDepartureDeepLink.swift	2510	מודלים וחוזים
+OBAKitCore/Models/UserData/BikeSpeed.swift	1596	מודלים וחוזים
+OBAKitCore/Models/UserData/Bookmarks/Bookmark+Deduplication.swift	662	מודלים וחוזים
+OBAKitCore/Models/UserData/Bookmarks/Bookmark.swift	10275	מודלים וחוזים
+OBAKitCore/Models/UserData/Bookmarks/BookmarkGroup.swift	2404	מודלים וחוזים
+OBAKitCore/Models/UserData/ProximityAlert.swift	5430	מודלים וחוזים
+OBAKitCore/Models/UserData/StopPreferences.swift	1788	מודלים וחוזים
+OBAKitCore/Models/UserData/UserDataStore.swift	54879	מודלים וחוזים
+OBAKitCore/Models/UserData/WalkingSpeed.swift	904	מודלים וחוזים
+OBAKitCore/Models/ViewModels/ArrivalDeparture+Deduplication.swift	6260	מסכים וממשק
+OBAKitCore/Models/ViewModels/GroupedArrivalDeparture.swift	901	מסכים וממשק
+OBAKitCore/Models/ViewModels/TransferContext.swift	2930	מסכים וממשק
+OBAKitCore/Models/ViewModels/TransferTripHighlight.swift	1228	מסכים וממשק
+OBAKitCore/Models/ViewModels/TransitAlertViewModel.swift	1467	מסכים וממשק
+OBAKitCore/Models/ViewModels/TripConvertible.swift	2406	מסכים וממשק
+OBAKitCore/Network/APIError+MissingStop.swift	1645	שירותים וליבה
+OBAKitCore/Network/APIService/APIService+GetData.swift	6299	שירותים וליבה
+OBAKitCore/Network/APIService/APIService+SendData.swift	3981	שירותים וליבה
+OBAKitCore/Network/APIService/APIService.swift	2760	שירותים וליבה
+OBAKitCore/Network/APIService/HTTPMethod.swift	546	שירותים וליבה
+OBAKitCore/Network/ErrorClassifier.swift	6468	מימוש
+OBAKitCore/Network/NearbyRouteDirections.swift	8558	מימוש
+OBAKitCore/Network/NearbyStopsLoader.swift	1209	מימוש
+OBAKitCore/Network/NetworkHelpers.swift	2402	מימוש
+OBAKitCore/Network/ObacoAPIService.swift	16864	שירותים וליבה
+OBAKitCore/Network/OnDemandSupport.swift	2556	מימוש
+OBAKitCore/Network/Operations/DecodableOperation.swift	405	מימוש
+OBAKitCore/Network/Operations/NetworkOperation.swift	7254	מימוש
+OBAKitCore/Network/RESTAPIService/RESTAPIService+Get.swift	17479	שירותים וליבה
+OBAKitCore/Network/RESTAPIService/RESTAPIService+GetAgencyAlerts.swift	1883	שירותים וליבה
+OBAKitCore/Network/RESTAPIService/RESTAPIService+GetProblem.swift	5025	שירותים וליבה
+OBAKitCore/Network/RESTAPIService/RESTAPIService+OnDemand.swift	4581	שירותים וליבה
+OBAKitCore/Network/RESTAPIService/RESTAPIService+Surveys.swift	2973	שירותים וליבה
+OBAKitCore/Network/RESTAPIService/RESTAPIService.swift	2098	שירותים וליבה
+OBAKitCore/Network/RESTAPIURLBuilder.swift	22706	שירותים וליבה
+OBAKitCore/Network/RegionsAPIService.swift	2212	שירותים וליבה
+OBAKitCore/Network/StandaloneAPIServiceProvider.swift	2349	שירותים וליבה
+OBAKitCore/Network/StopArrivalsPoller.swift	2032	מימוש
+OBAKitCore/Network/URLDataLoader.swift	431	מימוש
+OBAKitCore/OBAKitCore.docc/OBAKitCore.md	1304	תיעוד
+OBAKitCore/OBAKitCore.h	591	מימוש
+OBAKitCore/Orchestration/CoreAppConfig.swift	4916	מימוש
+OBAKitCore/Orchestration/CoreApplication.swift	15744	מימוש
+OBAKitCore/Orchestration/FeatureFlags.swift	1141	מימוש
+OBAKitCore/Orchestration/UserUUID.swift	1130	מימוש
+OBAKitCore/Persistence/CachedStop.swift	2825	מימוש
+OBAKitCore/Persistence/StopCacheDatabase.swift	5036	מימוש
+OBAKitCore/Persistence/StopCacheRepository.swift	4332	שירותים וליבה
+OBAKitCore/PrivacyInfo.xcprivacy	780	משאבים ונכסים
+OBAKitCore/Strings/CoreLocalization.swift	513	מימוש
+OBAKitCore/Strings/Strings.swift	14932	מימוש
+OBAKitCore/Strings/ar.lproj/Localizable.strings	31959	משאבים ונכסים
+OBAKitCore/Strings/en.lproj/Localizable.strings	29217	משאבים ונכסים
+OBAKitCore/Strings/es.lproj/Localizable.strings	29460	משאבים ונכסים
+OBAKitCore/Strings/fil.lproj/Localizable.strings	29699	משאבים ונכסים
+OBAKitCore/Strings/fr.lproj/Localizable.strings	29865	משאבים ונכסים
+OBAKitCore/Strings/it.lproj/Localizable.strings	29511	משאבים ונכסים
+OBAKitCore/Strings/ko.lproj/Localizable.strings	29907	משאבים ונכסים
+OBAKitCore/Strings/pl.lproj/Localizable.strings	29741	משאבים ונכסים
+OBAKitCore/Strings/pt-BR.lproj/Localizable.strings	29216	משאבים ונכסים
+OBAKitCore/Strings/ru.lproj/Localizable.strings	33399	משאבים ונכסים
+OBAKitCore/Strings/vi.lproj/Localizable.strings	30633	משאבים ונכסים
+OBAKitCore/Strings/zh-Hans.lproj/Localizable.strings	28409	משאבים ונכסים
+OBAKitCore/Strings/zh-Hant.lproj/Localizable.strings	28559	משאבים ונכסים
+OBAKitCore/Surveys/Error/SurveyError.swift	613	מימוש
+OBAKitCore/Surveys/Helper/ExternalSurveyURLBuilder.swift	3755	מימוש
+OBAKitCore/Surveys/Helper/ExternalSurveyURLBuilderProtocol.swift	245	מימוש
+OBAKitCore/Surveys/Helper/SurveyURLApplicationContext.swift	291	מימוש
+OBAKitCore/Surveys/Service/SurveyService.swift	13459	שירותים וליבה
+OBAKitCore/SwiftUI/Environment/CoreApplicationKey.swift	967	מסכים וממשק
+OBAKitCore/SwiftUI/Environment/OBAFormattersKey.swift	605	מסכים וממשק
+OBAKitCore/Theme/Theme.swift	1105	מימוש
+OBAKitCore/Theme/ThemeColors.swift	12538	מימוש
+OBAKitCore/UI/CountdownView.swift	2285	מסכים וממשק
+OBAKitCore/UI/DepartureTimeDisplay.swift	6397	מסכים וממשק
+OBAKitCore/UI/RealtimeGlyph.swift	1193	מסכים וממשק
+OBAKitCore/UI/RouteBadgeStyle.swift	1622	מסכים וממשק
+OBAKitCore/UI/RouteBadgeView.swift	2248	מסכים וממשק
+OBAKitCore/UI/TripCountdownFormatStyle.swift	7545	מסכים וממשק
+OBAKitCore/Utilities/DecodingErrorReporter.swift	2505	מימוש
+OBAKitCore/Utilities/Formatters.swift	49226	מימוש
+OBAKitCore/Utilities/Logger.swift	3204	מימוש
+OBAKitCore/Utilities/Types.swift	285	מודלים וחוזים
+OBAKitCore/Utilities/UnstructuredError.swift	536	מימוש
+OBAKitCore/Weather/WeatherFormatter.swift	9210	מימוש
+OBAKitCore/project.yml	2135	בנייה וכלים
+OBAKitCoreiOS/LiveActivities/LiveActivityLookup.swift	3147	מימוש
+OBAKitCoreiOS/LiveActivities/LiveActivityRegistry.swift	15529	מימוש
+OBAKitCoreiOS/LiveActivities/LiveActivityShortcutRequest.swift	3164	מימוש
+OBAKitCoreiOS/LiveActivities/LiveActivityStaleChrome.swift	1546	מימוש
+OBAKitCoreiOS/LiveActivities/LiveActivityTracker.swift	9159	מימוש
+OBAKitCoreiOS/LiveActivities/LiveActivityUpdateCoalescer.swift	3548	מימוש
+OBAKitCoreiOS/LiveActivities/TripActivityPresenter.swift	8363	מימוש
+OBAKitCoreiOS/LiveActivities/TripAttributes.swift	5798	מימוש
+OBAKitCoreiOS/LiveActivities/TripLiveActivityCardView.swift	7630	מסכים וממשק
+OBAKitCoreiOS/LiveActivities/TripLiveActivityRelevance.swift	6252	מימוש
+OBAKitCoreiOS/Location/LocationService+ProximityAlerts.swift	11003	שירותים וליבה
+OBAKitCoreiOS/Location/RegionMonitoringLocationManager.swift	1551	שירותים וליבה
+OBAKitCoreiOS/UIKit/ActivityIndicatedButton.swift	4980	מימוש
+OBAKitCoreiOS/UIKit/ArrivalDepartureDrivenUI.swift	2368	מימוש
+OBAKitCoreiOS/UIKit/AutoLayoutExtensions.swift	7299	מימוש
+OBAKitCoreiOS/UIKit/DepartureTimeBadge.swift	6400	מימוש
+OBAKitCoreiOS/UIKit/EmptyDataSetView.swift	8602	מסכים וממשק
+OBAKitCoreiOS/UIKit/ImageBadgeRenderer.swift	2810	מימוש
+OBAKitCoreiOS/UIKit/ListKitExtensions.swift	1010	מימוש
+OBAKitCoreiOS/UIKit/PaddingLabel.swift	1994	מימוש
+OBAKitCoreiOS/UIKit/ProminentButton.swift	1767	מימוש
+OBAKitCoreiOS/UIKit/UIKitExtensions.swift	20962	מימוש
+OBAKitCoreiOS/UIKit/UIViewPreview.swift	661	מסכים וממשק
+OBAKitCoreiOS/Widget/WidgetStrings.swift	3079	מימוש
+OBAKitTests/Alerts/TransitAlertHTMLInjectionTests.swift	10537	בדיקות
+OBAKitTests/Analytics/UmamiAnalyticsTests.swift	8699	בדיקות
+OBAKitTests/Application/AppConfigTests.swift	2495	בדיקות
+OBAKitTests/Application/ApplicationTests.swift	47551	בדיקות
+OBAKitTests/Application/FormattersTests.swift	20903	בדיקות
+OBAKitTests/Application/IconsTests.swift	2174	בדיקות
+OBAKitTests/Application/LiveActivityRegistryTests.swift	22201	בדיקות
+OBAKitTests/Application/LiveActivityShortcutDrainTests.swift	4626	בדיקות
+OBAKitTests/Application/Mapping/LaunchMapCameraTests.swift	3920	בדיקות
+OBAKitTests/Application/Mapping/MapRegionManagerTests.swift	28451	בדיקות
+OBAKitTests/Application/Mapping/StopIconFactoryTests.swift	2759	בדיקות
+OBAKitTests/Application/ThemeColorsTests.swift	6392	בדיקות
+OBAKitTests/Application/TimeZoneScheduleBadgeTests.swift	13253	בדיקות
+OBAKitTests/Application/UserUUIDTests.swift	1328	בדיקות
+OBAKitTests/BLTNBoard/BulletinOverlayWindowTests.swift	5736	בדיקות
+OBAKitTests/Bookmarks/BookmarkActionsTests.swift	22802	בדיקות
+OBAKitTests/Bookmarks/BookmarkArrivalsLoaderTests.swift	7107	בדיקות
+OBAKitTests/Bookmarks/BookmarkDataLoaderTests.swift	8578	בדיקות
+OBAKitTests/Bookmarks/BookmarkWidgetRefresherTests.swift	5648	בדיקות
+OBAKitTests/Bookmarks/NextDeparturesSummaryTests.swift	7206	בדיקות
+OBAKitTests/Bookmarks/WidgetTimelinePlannerTests.swift	7427	בדיקות
+OBAKitTests/ClassicUI/ClassicApplicationRootControllerTests.swift	4719	בדיקות
+OBAKitTests/Controllers/AddBookmarkViewControllerTests.swift	4665	בדיקות
+OBAKitTests/Controls/ActivityIndicatedButtonTests.swift	5435	בדיקות
+OBAKitTests/Controls/AlertPresenterTests.swift	3983	בדיקות
+OBAKitTests/Controls/BarButtonActivityIndicatorTests.swift	930	בדיקות
+OBAKitTests/Controls/DataLoadFeedbackGeneratorTests.swift	3381	בדיקות
+OBAKitTests/Controls/DepartureTimeBadgeTests.swift	3769	בדיקות
+OBAKitTests/Controls/EmptyDataSetViewTests.swift	3952	בדיקות
+OBAKitTests/Controls/HighlightChangeLabelTests.swift	2883	בדיקות
+OBAKitTests/Controls/LocalizedAlertErrorTests.swift	1537	בדיקות
+OBAKitTests/Controls/MarqueeLabelTests.swift	9321	בדיקות
+OBAKitTests/Controls/ModalDelegateTests.swift	992	בדיקות
+OBAKitTests/Controls/OBAFloatingPanelControllerTests.swift	2701	בדיקות
+OBAKitTests/Controls/OBAListViewSectionTests.swift	1613	בדיקות
+OBAKitTests/Controls/PaddingLabelTests.swift	2237	בדיקות
+OBAKitTests/Controls/PreviewableTests.swift	1474	בדיקות
+OBAKitTests/Controls/ProminentButtonTests.swift	1595	בדיקות
+OBAKitTests/Controls/ScreenAwakeCoordinatorTests.swift	14156	בדיקות
+OBAKitTests/Controls/StackedButtonTests.swift	3619	בדיקות
+OBAKitTests/Controls/StackedMarqueeTitleViewTests.swift	2664	בדיקות
+OBAKitTests/Controls/StackedTitleViewTests.swift	2623	בדיקות
+OBAKitTests/Controls/TaskButtonTests.swift	2017	בדיקות
+OBAKitTests/Controls/UIImageShadowTests.swift	5271	בדיקות
+OBAKitTests/Controls/VisualEffectContainerViewTests.swift	2002	בדיקות
+OBAKitTests/Controls/VisualEffectViewControllerTests.swift	1943	בדיקות
+OBAKitTests/Donations/DonationsManagerTests.swift	4065	בדיקות
+OBAKitTests/Errors/ErrorBulletinLifetimeTests.swift	10178	בדיקות
+OBAKitTests/Extensions/AutoLayoutExtensionsTests.swift	4476	בדיקות
+OBAKitTests/Extensions/CodableExtensionsTests.swift	3865	בדיקות
+OBAKitTests/Extensions/CollectionsTests.swift	812	בדיקות
+OBAKitTests/Extensions/CoreGraphicsExtensionsTests.swift	3526	בדיקות
+OBAKitTests/Extensions/CoreLocationExtensionsTests.swift	4401	בדיקות
+OBAKitTests/Extensions/CoreLocationTests.swift	1167	בדיקות
+OBAKitTests/Extensions/DebouncerTests.swift	2682	בדיקות
+OBAKitTests/Extensions/FoundationExtensionsTests.swift	13125	בדיקות
+OBAKitTests/Extensions/MapKitExtensionTest.swift	898	בדיקות
+OBAKitTests/Extensions/MapKitExtensionsTests.swift	6265	בדיקות
+OBAKitTests/Extensions/ModelExtensionsTests.swift	1738	בדיקות
+OBAKitTests/Extensions/ProgressHUDExtensionsTests.swift	1546	בדיקות
+OBAKitTests/Extensions/SwiftUIExtensionsTests.swift	796	בדיקות
+OBAKitTests/Extensions/UIApplicationExtensionsTests.swift	1409	בדיקות
+OBAKitTests/Extensions/UIColorWCAGTests.swift	4031	בדיקות
+OBAKitTests/Extensions/UIKitExtensionsTests.swift	3561	בדיקות
+OBAKitTests/Feedback/PromptCoordinatorTests.swift	11494	בדיקות
+OBAKitTests/Feedback/ReviewPromptPolicyTests.swift	14599	בדיקות
+OBAKitTests/Helpers/DelegateTestingHelper.swift	3593	בדיקות
+OBAKitTests/Helpers/Extensions/FoundationExtensions.swift	1762	בדיקות
+OBAKitTests/Helpers/Fixtures.swift	12055	בדיקות
+OBAKitTests/Helpers/Matchers/Approximately.swift	2864	בדיקות
+OBAKitTests/Helpers/Matchers/Color.swift	1779	בדיקות
+OBAKitTests/Helpers/Mocks/AnalyticsMock.swift	1497	בדיקות
+OBAKitTests/Helpers/Mocks/CountingDataLoader.swift	1179	בדיקות
+OBAKitTests/Helpers/Mocks/GatedDataLoader.swift	4423	בדיקות
+OBAKitTests/Helpers/Mocks/LocationServiceMocks.swift	9757	בדיקות
+OBAKitTests/Helpers/Mocks/MockAuthorizedLocationManager.swift	4461	בדיקות
+OBAKitTests/Helpers/Mocks/MockDataLoader.swift	8407	בדיקות
+OBAKitTests/Helpers/Mocks/MockExternalSurveyURLBuilder.swift	429	בדיקות
+OBAKitTests/Helpers/Mocks/MockPresentingViewController.swift	678	בדיקות
+OBAKitTests/Helpers/Mocks/MockRegionsFileStorage.swift	1674	בדיקות
+OBAKitTests/Helpers/Mocks/MockSurveyURLApplicationContext.swift	326	בדיקות
+OBAKitTests/Helpers/Mocks/OBAMockHeading.swift	2247	בדיקות
+OBAKitTests/Helpers/OBATestCase.swift	10989	בדיקות
+OBAKitTests/Helpers/Polling.swift	3242	בדיקות
+OBAKitTests/Helpers/SendableBox.swift	1274	בדיקות
+OBAKitTests/Helpers/TestClock.swift	3824	בדיקות
+OBAKitTests/Helpers/TestClockTests.swift	1023	בדיקות
+OBAKitTests/Helpers/TestData.swift	1883	בדיקות
+OBAKitTests/LiveActivities/TripCountdownFormatStyleTests.swift	5158	בדיקות
+OBAKitTests/Location/LocationServiceOneShotTests.swift	8197	בדיקות
+OBAKitTests/Location/LocationServiceRegionMonitoringTests.swift	22988	בדיקות
+OBAKitTests/Location/LocationServiceTests.swift	23887	בדיקות
+OBAKitTests/Location/RegionsFileStorageTests.swift	6831	בדיקות
+OBAKitTests/Location/RegionsServiceAutoSelectTests.swift	8372	בדיקות
+OBAKitTests/Location/RegionsServiceMigrationTests.swift	7433	בדיקות
+OBAKitTests/Location/RegionsServiceTests.swift	21391	בדיקות
+OBAKitTests/Location/ResolvedRegionStoreTests.swift	6834	בדיקות
+OBAKitTests/Mapping/BackgroundAnnotationDeemphasisTests.swift	12186	בדיקות
+OBAKitTests/Mapping/LaunchRouteGateTests.swift	4976	בדיקות
+OBAKitTests/Mapping/MapCameraInsetsTests.swift	3752	בדיקות
+OBAKitTests/Mapping/MapLayerRegistrarTests.swift	6707	בדיקות
+OBAKitTests/Mapping/MapLayerRendererDispatchTests.swift	4717	בדיקות
+OBAKitTests/Mapping/MapLayerViewportForwardingTests.swift	5468	בדיקות
+OBAKitTests/Mapping/MapRegionManagerPointsOfInterestTests.swift	3753	בדיקות
+OBAKitTests/Mapping/MapRegionManagerRentalFilterTests.swift	5685	בדיקות
+OBAKitTests/Mapping/MapSheetModelTests.swift	5439	בדיקות
+OBAKitTests/Mapping/MapStatusIndicatorTests.swift	3430	בדיקות
+OBAKitTests/Mapping/MapTypeButtonPresentationTests.swift	2004	בדיקות
+OBAKitTests/Mapping/MapViewControllerVisibleMapTests.swift	4045	בדיקות
+OBAKitTests/Mapping/OnDemandMapLayerTests.swift	28877	בדיקות
+OBAKitTests/Mapping/PolylineDirectionArrowsTests.swift	3243	בדיקות
+OBAKitTests/Mapping/RentalAnnotationSyncerTests.swift	4566	בדיקות
+OBAKitTests/Mapping/RentalAnnotationViewTests.swift	8818	בדיקות
+OBAKitTests/Mapping/RentalClusteringTests.swift	21271	בדיקות
+OBAKitTests/Mapping/RentalDeepLinkTests.swift	12271	בדיקות
+OBAKitTests/Mapping/RentalFixtures.swift	5308	בדיקות
+OBAKitTests/Mapping/RentalFormatTests.swift	9334	בדיקות
+OBAKitTests/Mapping/RentalLayerCoordinatorTests.swift	7536	בדיקות
+OBAKitTests/Mapping/RentalLinkOpenerTests.swift	5378	בדיקות
+OBAKitTests/Mapping/RentalRangeFilterTests.swift	2615	בדיקות
+OBAKitTests/Mapping/RentalRangePresetTests.swift	5119	בדיקות
+OBAKitTests/Mapping/RentalTripPlanTests.swift	5694	בדיקות
+OBAKitTests/Mapping/RentalVisibilityTests.swift	12734	בדיקות
+OBAKitTests/Mapping/RouteFilterOptionsTests.swift	3023	בדיקות
+OBAKitTests/Mapping/StopAnnotationCalloutTests.swift	7313	בדיקות
+OBAKitTests/Mapping/StopAnnotationSyncTests.swift	6084	בדיקות
+OBAKitTests/Mapping/StopClusterTests.swift	7281	בדיקות
+OBAKitTests/Mapping/StopRouteFocus/ShapeCacheTests.swift	3152	בדיקות
+OBAKitTests/Mapping/StopRouteFocus/StopMapFocusTests.swift	3249	בדיקות
+OBAKitTests/Mapping/StopRouteFocus/StopRouteFocusApplyTests.swift	7983	בדיקות
+OBAKitTests/Mapping/StopRouteFocus/StopRouteFocusMapLayerTests.swift	37392	בדיקות
+OBAKitTests/Mapping/StopRouteFocus/StopRouteFocusModelTests.swift	7992	בדיקות
+OBAKitTests/Mapping/StopRouteFocus/StopVehicleAnnotationTests.swift	9125	בדיקות
+OBAKitTests/Mapping/StopRouteFocus/VehicleCalloutViewTests.swift	6195	בדיקות
+OBAKitTests/Mapping/StopSheetLayoutMetricsTests.swift	1479	בדיקות
+OBAKitTests/Mapping/StopSheetPresenterTests.swift	22462	בדיקות
+OBAKitTests/Mapping/TripFocus/TripCameraFramingTests.swift	5615	בדיקות
+OBAKitTests/Mapping/TripFocus/TripFocusMapLayerTests.swift	9413	בדיקות
+OBAKitTests/Mapping/TripFocus/TripMapFocusFixture.swift	2401	בדיקות
+OBAKitTests/Mapping/TripFocus/TripRouteOverlayTests.swift	3037	בדיקות
+OBAKitTests/Mapping/TripFocus/TripShapeSplitTests.swift	6744	בדיקות
+OBAKitTests/Mapping/TripPlannerMapDelegateTests.swift	7671	בדיקות
+OBAKitTests/Mapping/VehicleCoordinateUpdateTests.swift	4414	בדיקות
+OBAKitTests/Modeling/AgencyAlertsTestDeviceGatingTests.swift	2486	בדיקות
+OBAKitTests/Modeling/DeepLinks/AppLinksRouterDecodeTests.swift	2206	בדיקות
+OBAKitTests/Modeling/DeepLinks/AppLinksRouterDeepLinkFormatTests.swift	5770	בדיקות
+OBAKitTests/Modeling/DeepLinks/StopUserActivityRoutingTests.swift	3259	בדיקות
+OBAKitTests/Modeling/DeepLinks/URLSchemeRouterTests.swift	30979	בדיקות
+OBAKitTests/Modeling/DeepLinks/UserActivityBuilderTests.swift	3647	בדיקות
+OBAKitTests/Modeling/Migration/DataMigratorTests.swift	12347	בדיקות
+OBAKitTests/Modeling/Migration/MigrationDataExtractorTests.swift	2898	בדיקות
+OBAKitTests/Modeling/Migration/MigrationModelTests.swift	11900	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/AgencyModelTests.swift	1246	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/AgencyTests.swift	5517	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/AlarmTests.swift	2014	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/ArrivalDepartureItemTransferTests.swift	4283	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/ArrivalDepartureTests.swift	19030	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/BinarySearchTests.swift	1100	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/EpochWidthTests.swift	3132	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/OnDemandModelTests.swift	12814	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/OnDemandReferencesTests.swift	5462	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/ReferencesTests.swift	11167	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/RegionSupportsScheduleForRouteTests.swift	2814	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/RegionsEncodingTests.swift	10400	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/RouteOnDemandPointerTests.swift	1976	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/RouteTests.swift	10502	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/ServiceAlertTests.swift	17910	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/StopTests.swift	3562	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/TransferContextTests.swift	6030	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/TransferTripHighlightTests.swift	1683	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/TripStatusTests.swift	14505	בדיקות
+OBAKitTests/Modeling/Model Unit Tests/TripTests.swift	7379	בדיקות
+OBAKitTests/Modeling/MoreTabConfigurationTests.swift	6205	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/AgencyAlertTranslationTests.swift	3354	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/AgencyVehicleModelOperationTests.swift	1016	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/AlarmModelOperationTests.swift	6353	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/GhostBusReportOperationTests.swift	5441	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/LiveActivityModelOperationTests.swift	4250	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/ObacoAlertModelTests.swift	1750	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/PushRegistrationModelOperationTests.swift	6849	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/RegionWideAgencyAlertTests.swift	9514	בדיקות
+OBAKitTests/Modeling/Obaco Model Service Tests/WeatherModelOperationTests.swift	2120	בדיקות
+OBAKitTests/Modeling/PolylineTests/FunctionalPolylineTests.swift	7548	בדיקות
+OBAKitTests/Modeling/PolylineTests/PolylineTests.swift	17680	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/AgenciesWithCoverageModelOperationTests.swift	1582	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/ArrivalDepartureDeduplicationTests.swift	9028	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/ArrivalDepartureFilterTests.swift	9391	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/CurrentTimeModelOperationTests.swift	870	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/OnDemandModelOperationTests.swift	6789	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/RegionalAlertsModelOperationTests.swift	951	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/RouteSearchModelOperationTests.swift	1725	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/ScheduleForRouteTests.swift	4660	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/ScheduleForStopTests.swift	5736	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/ShapeModelOperationTests.swift	1068	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/StopArrivalsModelOperationTests.swift	7424	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/StopProblemModelOperationTests.swift	1682	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/StopsForRouteModelOperationTests.swift	2325	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/StopsModelOperationTests.swift	3600	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/TripArrivalsModelOperationTests.swift	3296	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/TripDetailsModelOperationTests.swift	2746	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/TripProblemModelOperationTests.swift	2116	בדיקות
+OBAKitTests/Modeling/REST Model Service Tests/VehicleStatusModelOperationTests.swift	7160	בדיקות
+OBAKitTests/Modeling/Regions Model Service Tests/RegionsModelOperationTests.swift	3966	בדיקות
+OBAKitTests/Modeling/StopDistanceTests.swift	2816	בדיקות
+OBAKitTests/Modeling/Surveys Tests/SurveyExternalSurveyTests.swift	2125	בדיקות
+OBAKitTests/Modeling/Surveys Tests/SurveyServiceAppearanceTests.swift	16725	בדיקות
+OBAKitTests/Modeling/Surveys Tests/SurveyServiceExternalURLTests.swift	2795	בדיקות
+OBAKitTests/Modeling/Surveys Tests/SurveyServicePrioritizationTests.swift	13481	בדיקות
+OBAKitTests/Modeling/Surveys Tests/SurveyServiceStateTests.swift	12747	בדיקות
+OBAKitTests/Modeling/Surveys Tests/SurveyServiceTests.swift	29471	בדיקות
+OBAKitTests/Modeling/TripShapeIDDecodingTests.swift	1589	בדיקות
+OBAKitTests/Modeling/UserData/ArrivalDepartureDeepLinkTests.swift	6132	בדיקות
+OBAKitTests/Modeling/UserData/Bookmarks/BookmarkGroupTests.swift	903	בדיקות
+OBAKitTests/Modeling/UserData/Bookmarks/BookmarkTests.swift	6206	בדיקות
+OBAKitTests/Modeling/UserData/Bookmarks/UserDataStore_BookmarksTests.swift	23529	בדיקות
+OBAKitTests/Modeling/UserData/ProximityAlertTests.swift	15631	בדיקות
+OBAKitTests/Modeling/UserData/RecentStopsTests.swift	6487	בדיקות
+OBAKitTests/Modeling/UserData/UserDataStoreTests.swift	17519	בדיקות
+OBAKitTests/Modeling/WalkingDirections/BikeModeManagerTests.swift	8735	בדיקות
+OBAKitTests/Modeling/WalkingDirections/WalkingDirectionsTests.swift	2639	בדיקות
+OBAKitTests/Modeling/WalkingDirections/WalkingSpeedManagerTests.swift	8150	בדיקות
+OBAKitTests/Modeling/WalkingDirections/WalkingSpeedPresetTests.swift	1236	בדיקות
+OBAKitTests/Models/BookmarkIntentMappingTests.swift	3504	בדיקות
+OBAKitTests/Models/DepartureTimeDisplayTests.swift	5698	בדיקות
+OBAKitTests/Models/LiveActivityShortcutRequestTests.swift	5805	בדיקות
+OBAKitTests/Models/LiveActivityStaleChromeTests.swift	1172	בדיקות
+OBAKitTests/Models/LiveActivityUpdateMailboxTests.swift	3569	בדיקות
+OBAKitTests/Models/TripActivityPresenterTests.swift	8992	בדיקות
+OBAKitTests/Models/TripAttributesContentStateTests.swift	2007	בדיקות
+OBAKitTests/Models/TripAttributesIdentityTests.swift	5456	בדיקות
+OBAKitTests/Models/TripLiveActivityRelevanceTests.swift	6739	בדיקות
+OBAKitTests/NearbyTripMatcherTests.swift	12216	בדיקות
+OBAKitTests/Network/NearbyRouteDirectionsTests.swift	11087	בדיקות
+OBAKitTests/Network/NearbyStopsLoaderTests.swift	2805	בדיקות
+OBAKitTests/Network/OnDemandSupportTests.swift	6406	בדיקות
+OBAKitTests/Network/RegionsAPIServiceStandaloneTests.swift	1789	בדיקות
+OBAKitTests/Network/StandaloneAPIServiceProviderTests.swift	3525	בדיקות
+OBAKitTests/Network/StopArrivalsPollerTests.swift	5440	בדיקות
+OBAKitTests/Networking/APIErrorMissingStopTests.swift	3091	בדיקות
+OBAKitTests/Networking/AgencyAlertsStoreConcurrencyTests.swift	8646	בדיקות
+OBAKitTests/Networking/CaptivePortalDetectionTests.swift	1382	בדיקות
+OBAKitTests/Networking/DecodingErrorReporterTests.swift	13325	בדיקות
+OBAKitTests/Networking/ErrorClassifierTests.swift	22538	בדיקות
+OBAKitTests/Networking/Helper Tests/NetworkHelperTests.swift	8382	בדיקות
+OBAKitTests/Networking/HyperconnectivityTests.swift	6251	בדיקות
+OBAKitTests/Networking/NetworkHelpersTests.swift	1721	בדיקות
+OBAKitTests/Networking/RESTAPIURLBuilderTests.swift	7918	בדיקות
+OBAKitTests/OBAKitTests-Bridging-Header.h	104	בדיקות
+OBAKitTests/OnDemand/BookingDeadlineEvaluatorTests.swift	19531	בדיקות
+OBAKitTests/OnDemand/OnDemandAvailabilityTests.swift	24673	בדיקות
+OBAKitTests/OnDemand/OnDemandCopyTests.swift	15291	בדיקות
+OBAKitTests/OnDemand/OnDemandDockBarTests.swift	10411	בדיקות
+OBAKitTests/OnDemand/OnDemandDockHostTests.swift	14504	בדיקות
+OBAKitTests/OnDemand/OnDemandGeometryTests.swift	11615	בדיקות
+OBAKitTests/OnDemand/OnDemandPickerTests.swift	14387	בדיקות
+OBAKitTests/OnDemand/OnDemandPlannerFallbackTests.swift	12852	בדיקות
+OBAKitTests/OnDemand/OnDemandProbeControllerTests.swift	37561	בדיקות
+OBAKitTests/OnDemand/OnDemandServiceSummaryTests.swift	23750	בדיקות
+OBAKitTests/OnDemand/OnDemandServiceViewTests.swift	27921	בדיקות
+OBAKitTests/OnDemand/OnDemandServicesListTests.swift	10896	בדיקות
+OBAKitTests/OnDemand/OnDemandSortTests.swift	7304	בדיקות
+OBAKitTests/OnDemand/OnDemandStringsTests.swift	3577	בדיקות
+OBAKitTests/OnDemand/OnDemandZoneCardTests.swift	8669	בדיקות
+OBAKitTests/Onboarding/OnboardingRegionSelectionTests.swift	6075	בדיקות
+OBAKitTests/Onboarding/OnboardingRegistryTests.swift	4717	בדיקות
+OBAKitTests/Onboarding/OnboardingStepStoreTests.swift	2520	בדיקות
+OBAKitTests/Onboarding/RegionCustomFormTests.swift	3718	בדיקות
+OBAKitTests/Orchestration/CoreAppConfigTests.swift	2354	בדיקות
+OBAKitTests/Orchestration/ExternalNavigationTests.swift	3390	בדיקות
+OBAKitTests/Persistence/StopCacheRepositoryTests.swift	14772	בדיקות
+OBAKitTests/ProximityAlerts/ProximityAlertAuthorizationTests.swift	4747	בדיקות
+OBAKitTests/ProximityAlerts/ProximityAlertManagerTests.swift	32787	בדיקות
+OBAKitTests/ProximityAlerts/ProximityAlertMenuItemTests.swift	2105	בדיקות
+OBAKitTests/ProximityAlerts/ProximityAlertOutcomeTests.swift	6519	בדיקות
+OBAKitTests/ProximityAlerts/ProximityAlertSettingsReasonTests.swift	5592	בדיקות
+OBAKitTests/PushNotifications/OBACloudPushServiceTests.swift	5411	בדיקות
+OBAKitTests/PushNotifications/PushRegistrationManagerTests.swift	17123	בדיקות
+OBAKitTests/PushNotifications/PushServiceTests.swift	12353	בדיקות
+OBAKitTests/Recent/RecentStopsViewModelTests.swift	11249	בדיקות
+OBAKitTests/Reporting/ReportProblemCopyTests.swift	1191	בדיקות
+OBAKitTests/Schedules/ScheduleForRouteViewModelTests.swift	12627	בדיקות
+OBAKitTests/Schedules/ScheduleForStopViewModelTests.swift	8307	בדיקות
+OBAKitTests/Schedules/TimetableStopNameTests.swift	1449	בדיקות
+OBAKitTests/Search/MockVoiceSearchController.swift	2057	בדיקות
+OBAKitTests/Search/SearchInteractorTests.swift	4867	בדיקות
+OBAKitTests/Search/SearchManagerTests.swift	7486	בדיקות
+OBAKitTests/Search/SearchModelTests.swift	4984	בדיקות
+OBAKitTests/Search/SearchResultRouterTests.swift	8919	בדיקות
+OBAKitTests/Search/SearchResultRowTests.swift	5628	בדיקות
+OBAKitTests/Search/SearchSheetViewModelTests.swift	22838	בדיקות
+OBAKitTests/Search/SearchViewModelTests.swift	17242	בדיקות
+OBAKitTests/Search/SpeechVoiceSearchIsolationTests.swift	1703	בדיקות
+OBAKitTests/Search/VoiceSearchQueryClassifierTests.swift	4788	בדיקות
+OBAKitTests/Settings/SettingsBikeModeTests.swift	6458	בדיקות
+OBAKitTests/Settings/SettingsExperimentalFlagsTests.swift	3089	בדיקות
+OBAKitTests/Settings/SettingsViewModelTests.swift	5664	בדיקות
+OBAKitTests/Settings/SettingsWalkingModeTests.swift	3187	בדיקות
+OBAKitTests/Sheet/AppSheetRouteTests.swift	24171	בדיקות
+OBAKitTests/Sheet/AppSheetViewFactoryTests.swift	30055	בדיקות
+OBAKitTests/Sheet/Home/BookmarksSheetViewTests.swift	6255	בדיקות
+OBAKitTests/Sheet/Home/HomeSectionModelTests.swift	31998	בדיקות
+OBAKitTests/Sheet/Home/HomeSheetViewModelTests.swift	11785	בדיקות
+OBAKitTests/Sheet/Home/NearbyCoordinateResolverTests.swift	2643	בדיקות
+OBAKitTests/Sheet/Home/NearbyStopsIndexSectionTests.swift	3397	בדיקות
+OBAKitTests/Sheet/Home/RecentStopsSheetViewTests.swift	6451	בדיקות
+OBAKitTests/Sheet/MapItemSheetViewTests.swift	8916	בדיקות
+OBAKitTests/Sheet/MapSearchDisplayModelTests.swift	6596	בדיקות
+OBAKitTests/Sheet/MapStopsObserverTests.swift	18339	בדיקות
+OBAKitTests/Sheet/MapViewportRecorderTests.swift	2241	בדיקות
+OBAKitTests/Sheet/MoreSheetHostTests.swift	1440	בדיקות
+OBAKitTests/Sheet/RouteStopsSheetViewTests.swift	2279	בדיקות
+OBAKitTests/Sheet/ScrollToTopVisibilityTests.swift	2165	בדיקות
+OBAKitTests/Sheet/SearchResultsSheetViewTests.swift	13822	בדיקות
+OBAKitTests/Sheet/SheetCoordinatorTests.swift	18100	בדיקות
+OBAKitTests/Sheet/StopPageActionRowStateTests.swift	5072	בדיקות
+OBAKitTests/Sheet/StopSheetTitleFadeTests.swift	2151	בדיקות
+OBAKitTests/Sheet/TripFocusMapDisplayModelTests.swift	10271	בדיקות
+OBAKitTests/Sheet/TripPageSheetHostTests.swift	3660	בדיקות
+OBAKitTests/Sheet/TripPlannerMapDisplayModelTests.swift	18985	בדיקות
+OBAKitTests/Sheet/TripPresentationBridgeTests.swift	4673	בדיקות
+OBAKitTests/Stops/ArrivalFilterEmptyStateTests.swift	4189	בדיקות
+OBAKitTests/Stops/NearbyStopsViewModelTests.swift	5745	בדיקות
+OBAKitTests/Stops/StopArrivalAccessibilityClockTests.swift	4937	בדיקות
+OBAKitTests/Stops/StopDeparturesSectionsOnDemandTests.swift	5698	בדיקות
+OBAKitTests/Stops/StopPage/AlarmLeadTimeTests.swift	998	בדיקות
+OBAKitTests/Stops/StopPage/DepartureFilterMenuTests.swift	3534	בדיקות
+OBAKitTests/Stops/StopPage/DepartureStatusBridgeTests.swift	3447	בדיקות
+OBAKitTests/Stops/StopPage/DepartureStatusTests.swift	1616	בדיקות
+OBAKitTests/Stops/StopPage/FeatureFlagsTests.swift	1114	בדיקות
+OBAKitTests/Stops/StopPage/StopPageAccessibilityCopyTests.swift	2168	בדיקות
+OBAKitTests/Stops/StopPage/StopPageActionPresenterTests.swift	18467	בדיקות
+OBAKitTests/Stops/StopPage/StopPageChipFocusTests.swift	2820	בדיקות
+OBAKitTests/Stops/StopPage/StopPageContentTests.swift	14268	בדיקות
+OBAKitTests/Stops/StopPage/StopPageListBuilderTests.swift	3719	בדיקות
+OBAKitTests/Stops/StopPage/StopPagePresentationTests.swift	5434	בדיקות
+OBAKitTests/Stops/StopPage/StopPageSheetHeaderCloseButtonTests.swift	2159	בדיקות
+OBAKitTests/Stops/StopPage/StopPageSheetHeaderLayoutTests.swift	7262	בדיקות
+OBAKitTests/Stops/StopPage/StopTripSpacingTests.swift	2592	בדיקות
+OBAKitTests/Stops/StopPage/WalkTimeInfoTests.swift	1310	בדיקות
+OBAKitTests/Strings/LocalizationTests.swift	33967	בדיקות
+OBAKitTests/Strings/WatchLocalizationTests.swift	4251	בדיקות
+OBAKitTests/Surveys/ExternalSurveyLauncherTests.swift	4188	בדיקות
+OBAKitTests/Surveys/ExternalSurveyURLBuilderTests.swift	14128	בדיקות
+OBAKitTests/Surveys/SurveyCellTests.swift	2949	בדיקות
+OBAKitTests/Surveys/SurveyViewControllerTests.swift	2232	בדיקות
+OBAKitTests/Surveys/SurveysTestHelpers.swift	3493	בדיקות
+OBAKitTests/Theme/ThemeTests.swift	1061	בדיקות
+OBAKitTests/Tips/TipsTests.swift	1904	בדיקות
+OBAKitTests/ToastMessageBar/ToastManagerTests.swift	2487	בדיקות
+OBAKitTests/Trip/DestinationStopPickerControllerTests.swift	26268	בדיקות
+OBAKitTests/Trip/TripETADistanceTests.swift	3446	בדיקות
+OBAKitTests/Trip/TripMapAnnotationPolicyTests.swift	19135	בדיקות
+OBAKitTests/Trip/TripPageAppStorageTests.swift	2945	בדיקות
+OBAKitTests/Trip/TripPageBackBehaviorTests.swift	3826	בדיקות
+OBAKitTests/Trip/TripPageCollapseTests.swift	2866	בדיקות
+OBAKitTests/Trip/TripPageFixture.swift	1295	בדיקות
+OBAKitTests/Trip/TripPageScheduleTests.swift	10846	בדיקות
+OBAKitTests/Trip/TripProvenanceLineTests.swift	2007	בדיקות
+OBAKitTests/Trip/TripSharingCoordinatorTests.swift	16941	בדיקות
+OBAKitTests/Trip/TripStopListModelTests.swift	15176	בדיקות
+OBAKitTests/TripPlanning/MapItemViewModelTests.swift	5632	בדיקות
+OBAKitTests/TripPlanning/StopTripPlannerActionTests.swift	6320	בדיקות
+OBAKitTests/TripPlanning/TripPlanEmptyNotificationTests.swift	1120	בדיקות
+OBAKitTests/TripPlanning/TripPlannerEndpointsTests.swift	3819	בדיקות
+OBAKitTests/UI/RouteBadgeStyleTests.swift	1544	בדיקות
+OBAKitTests/UI/UIViewScrollViewSearchTests.swift	2759	בדיקות
+OBAKitTests/Utilities/ImageBadgeRendererTests.swift	3474	בדיקות
+OBAKitTests/Utilities/LoggerTests.swift	1322	בדיקות
+OBAKitTests/Utilities/UnstructuredErrorTests.swift	925	בדיקות
+OBAKitTests/Vehicles/AgencyFeedStatusTests.swift	5493	בדיקות
+OBAKitTests/ViewModels/AgenciesViewModelTests.swift	3719	בדיקות
+OBAKitTests/ViewModels/AgencyAlertsViewModelTests.swift	8770	בדיקות
+OBAKitTests/ViewModels/BookmarksViewModelTests.swift	31479	בדיקות
+OBAKitTests/ViewModels/CurrentTripViewModelTests.swift	21416	בדיקות
+OBAKitTests/ViewModels/EditBookmarkViewModelTests.swift	24757	בדיקות
+OBAKitTests/ViewModels/ManageBookmarksViewModelTests.swift	18492	בדיקות
+OBAKitTests/ViewModels/ManageGroupsViewModelTests.swift	8547	בדיקות
+OBAKitTests/ViewModels/MapBaseTypeMapStyleTests.swift	2040	בדיקות
+OBAKitTests/ViewModels/MapPanelLayersModelTests.swift	28839	בדיקות
+OBAKitTests/ViewModels/MapPanelViewModelTests.swift	6542	בדיקות
+OBAKitTests/ViewModels/MapViewModelTests.swift	34090	בדיקות
+OBAKitTests/ViewModels/RoutePickerViewModelTests.swift	18341	בדיקות
+OBAKitTests/ViewModels/ServiceAlertViewModelTests.swift	4981	בדיקות
+OBAKitTests/ViewModels/StopViewModelOnDemandTests.swift	17866	בדיקות
+OBAKitTests/ViewModels/StopViewModelTests.swift	66137	בדיקות
+OBAKitTests/ViewModels/SurveyOrchestratorTests.swift	14153	בדיקות
+OBAKitTests/ViewModels/SurveyViewModelTests.swift	33966	בדיקות
+OBAKitTests/ViewModels/TripStopListItemTests.swift	29243	בדיקות
+OBAKitTests/ViewModels/TripViewModelTests.swift	15421	בדיקות
+OBAKitTests/ViewModels/VehiclesViewModelTests.swift	8488	בדיקות
+OBAKitTests/ViewRouting/ViewRouterTests.swift	1186	בדיקות
+OBAKitTests/Weather/WeatherDisplayTests.swift	13913	בדיקות
+OBAKitTests/Weather/WeatherFormatterTests.swift	7808	בדיקות
+OBAKitTests/WebView/DocumentWebViewTests.swift	7158	בדיקות
+OBAKitTests/fixtures/2_agencies_with_coverage.json	1370	בדיקות
+OBAKitTests/fixtures/agencies_with_coverage.json	6156	בדיקות
+OBAKitTests/fixtures/agencies_with_coverage_tampa.json	553	בדיקות
+OBAKitTests/fixtures/agency_1.json	498	בדיקות
+OBAKitTests/fixtures/api_where_vehicle_1_4351.json	24372	בדיקות
+OBAKitTests/fixtures/arrival-and-departure-for-stop-1_11420.json	4718	בדיקות
+OBAKitTests/fixtures/arrival-and-departure-for-stop-MTS_11589.json	6682	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures-for-stop-1739-rvtd.json	6187	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures-for-stop-1_10914-duplicates.json	20422	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures-for-stop-1_10914.json	15495	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures-for-stop-1_75414.json	10872	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures_1_1121.json	27680	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures_1_11250.json	39898	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures_1_11370.json	43225	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures_1_29270.json	97014	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures_1_29320.json	95718	בדיקות
+OBAKitTests/fixtures/arrivals-and-departures_1_99610.json	25397	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_empty.json	1195	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_15th-galer.json	26959	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_1_10020.json	13760	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_1_10020_no_realtime.json	13768	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_1_29261.json	8942	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_1_75403.json	11208	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_dart_4041_alerts.json	3324	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_hart_1622_one_past_arrival.json	5305	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_hart_3105.json	3596	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_hart_6497.json	113794	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_mts_11670_route_alerts.json	46634	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_mts_11671_filter_route_alerts.json	18198	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_mts_13353_route_and_stop_alerts.json	19587	בדיקות
+OBAKitTests/fixtures/arrivals_and_departures_for_stop_psta_4077_alerts.json	10260	בדיקות
+OBAKitTests/fixtures/arrivals_and_departurse_for_stop_total_stops_in_trip.json	29996	בדיקות
+OBAKitTests/fixtures/bike_rental_tampa_all.json	44325	בדיקות
+OBAKitTests/fixtures/captive_portal.html	70	בדיקות
+OBAKitTests/fixtures/create_alarm.json	66	בדיקות
+OBAKitTests/fixtures/create_ghost_bus_report.json	35	בדיקות
+OBAKitTests/fixtures/current_time.json	226	בדיקות
+OBAKitTests/fixtures/decoder-failure__regions-v3.json	19032	בדיקות
+OBAKitTests/fixtures/flex-booking-vectors.json	20601	בדיקות
+OBAKitTests/fixtures/frequency-vehicle.json	6416	בדיקות
+OBAKitTests/fixtures/live_activity_content_state.json	452	בדיקות
+OBAKitTests/fixtures/migration_test_preferences.plist	28347	בדיקות
+OBAKitTests/fixtures/ondemand_service_alexandria.json	107889	בדיקות
+OBAKitTests/fixtures/ondemand_services_for_agency_alexandria.json	8180	בדיקות
+OBAKitTests/fixtures/ondemand_services_for_agency_charlevoix.json	28498	בדיקות
+OBAKitTests/fixtures/ondemand_services_for_location_point.json	8230	בדיקות
+OBAKitTests/fixtures/ondemand_services_for_location_point_near.json	2155	בדיקות
+OBAKitTests/fixtures/ondemand_services_for_location_viewport.json	8238	בדיקות
+OBAKitTests/fixtures/puget_sound_alerts.pb	23794	בדיקות
+OBAKitTests/fixtures/pugetsound-weather.json	12941	בדיקות
+OBAKitTests/fixtures/references.json	29772	בדיקות
+OBAKitTests/fixtures/regions-just-puget-sound.json	3973	בדיקות
+OBAKitTests/fixtures/regions-puget-sound-no-sidecar.json	3955	בדיקות
+OBAKitTests/fixtures/regions-v3.json	19215	בדיקות
+OBAKitTests/fixtures/report_stop_problem.json	75	בדיקות
+OBAKitTests/fixtures/report_trip_problem.json	75	בדיקות
+OBAKitTests/fixtures/route_1_10.json	689	בדיקות
+OBAKitTests/fixtures/route_hart_5.json	630	בדיקות
+OBAKitTests/fixtures/route_ids_for_agency_40.json	532	בדיקות
+OBAKitTests/fixtures/route_with_ondemand_pointer.json	719	בדיקות
+OBAKitTests/fixtures/routes-for-location-10.json	986	בדיקות
+OBAKitTests/fixtures/routes_for_location_downtown_seattle1.json	2602	בדיקות
+OBAKitTests/fixtures/routes_for_location_outofrange.json	202	בדיקות
+OBAKitTests/fixtures/routes_for_location_query.json	577	בדיקות
+OBAKitTests/fixtures/routes_for_location_queryfail.json	203	בדיקות
+OBAKitTests/fixtures/schedule-for-route_1_100223.json	165314	בדיקות
+OBAKitTests/fixtures/schedule-for-stop_1_75403.json	34707	בדיקות
+OBAKitTests/fixtures/schedule_for_stop_1_75403.json	15761	בדיקות
+OBAKitTests/fixtures/schedule_for_stop_1_75403_with_date.json	59961	בדיקות
+OBAKitTests/fixtures/shape_1_20010002.json	554	בדיקות
+OBAKitTests/fixtures/shape_1_40046045.json	888	בדיקות
+OBAKitTests/fixtures/stop_1_1121.json	847	בדיקות
+OBAKitTests/fixtures/stop_1_11250.json	831	בדיקות
+OBAKitTests/fixtures/stop_1_11370.json	817	בדיקות
+OBAKitTests/fixtures/stop_1_29261.json	1268	בדיקות
+OBAKitTests/fixtures/stop_1_29270.json	1508	בדיקות
+OBAKitTests/fixtures/stop_1_29320.json	1051	בדיקות
+OBAKitTests/fixtures/stop_1_99610.json	848	בדיקות
+OBAKitTests/fixtures/stop_alexandria_4258639.json	379	בדיקות
+OBAKitTests/fixtures/stop_ids_for_agency_40.json	721	בדיקות
+OBAKitTests/fixtures/stop_with_ondemand_pointer.json	442	בדיקות
+OBAKitTests/fixtures/stops-for-route-1_100002.json	37923	בדיקות
+OBAKitTests/fixtures/stops_for_location_downtown_seattle.json	41556	בדיקות
+OBAKitTests/fixtures/stops_for_location_downtown_seattle1.json	45200	בדיקות
+OBAKitTests/fixtures/stops_for_location_outofrange.json	202	בדיקות
+OBAKitTests/fixtures/stops_for_location_query.json	751	בדיקות
+OBAKitTests/fixtures/stops_for_location_queryfail.json	203	בדיקות
+OBAKitTests/fixtures/stops_for_location_seattle.json	24959	בדיקות
+OBAKitTests/fixtures/stops_for_location_seattle_span.json	1266	בדיקות
+OBAKitTests/fixtures/stops_for_route_1_44.json	24717	בדיקות
+OBAKitTests/fixtures/stops_for_route_1_44_noshapes.json	22669	בדיקות
+OBAKitTests/fixtures/stops_for_surveys.json	3321	בדיקות
+OBAKitTests/fixtures/survey_submission_malformed_response.json	159	בדיקות
+OBAKitTests/fixtures/survey_submission_response.json	195	בדיקות
+OBAKitTests/fixtures/surveys_always_visible_one_time.json	5244	בדיקות
+OBAKitTests/fixtures/surveys_malformed_response.json	1126	בדיקות
+OBAKitTests/fixtures/surveys_missing_optional_fields.json	735	בדיקות
+OBAKitTests/fixtures/test_404_1.json	123	בדיקות
+OBAKitTests/fixtures/test_badjson.json	2008	בדיקות
+OBAKitTests/fixtures/trip-for-vehicle-1_2799.json	4331	בדיקות
+OBAKitTests/fixtures/trip_1_18196913.json	921	בדיקות
+OBAKitTests/fixtures/trip_details_1_18196913.json	41760	בדיקות
+OBAKitTests/fixtures/trip_details_1_18196913_no_schedule.json	1037	בדיקות
+OBAKitTests/fixtures/trip_details_1_18196913_no_status.json	23563	בדיקות
+OBAKitTests/fixtures/trip_details_1_18196913_no_trip.json	23327	בדיקות
+OBAKitTests/fixtures/trips_for_location_outofrange.json	202	בדיקות
+OBAKitTests/fixtures/trips_for_location_test1.json	203	בדיקות
+OBAKitTests/fixtures/trips_for_route_hart_5.json	106409	בדיקות
+OBAKitTests/fixtures/trips_for_route_hart_5_no_status.json	29200	בדיקות
+OBAKitTests/fixtures/urimap.json	4609	בדיקות
+OBAKitTests/fixtures/vehicle_for_id_4011.json	6310	בדיקות
+OBAKitTests/fixtures/vehicles-query-1_1.json	2322	בדיקות
+OBAKitTests/project.yml	1191	בדיקות
+OBAKitUITests/Info.plist	701	בדיקות
+OBAKitUITests/MainFlowUITests.swift	7435	בדיקות
+OBAKitUITests/OnboardingUITests.swift	5270	בדיקות
+OBAKitUITests/project.yml	296	בדיקות
+OBAKitWatch/Arrivals/ArrivalRow.swift	2243	מימוש
+OBAKitWatch/Arrivals/StopArrivalsModel.swift	2727	מודלים וחוזים
+OBAKitWatch/Arrivals/StopArrivalsScreen.swift	978	מסכים וממשק
+OBAKitWatch/Arrivals/StopArrivalsView.swift	2845	מסכים וממשק
+OBAKitWatch/Host/WatchAppHost.swift	5079	מימוש
+OBAKitWatch/Nearby/NearbyRoutesModel.swift	5198	מודלים וחוזים
+OBAKitWatch/Nearby/NearbyRoutesView.swift	3712	מסכים וממשק
+OBAKitWatch/Nearby/RouteDirectionCard.swift	1648	מימוש
+OBAKitWatch/OBAKitWatch.h	470	מימוש
+OBAKitWatch/Route/RouteDirectionModel.swift	4342	מודלים וחוזים
+OBAKitWatch/Route/RouteDirectionScreen.swift	1956	מסכים וממשק
+OBAKitWatch/Route/RouteDirectionView.swift	7709	מסכים וממשק
+OBAKitWatch/Shared/MessageView.swift	1142	מסכים וממשק
+OBAKitWatch/Strings/ar.lproj/Localizable.strings	2111	משאבים ונכסים
+OBAKitWatch/Strings/en.lproj/Localizable.strings	1751	משאבים ונכסים
+OBAKitWatch/Strings/es.lproj/Localizable.strings	1902	משאבים ונכסים
+OBAKitWatch/Strings/fil.lproj/Localizable.strings	1920	משאבים ונכסים
+OBAKitWatch/Strings/fr.lproj/Localizable.strings	1927	משאבים ונכסים
+OBAKitWatch/Strings/it.lproj/Localizable.strings	1901	משאבים ונכסים
+OBAKitWatch/Strings/ko.lproj/Localizable.strings	1982	משאבים ונכסים
+OBAKitWatch/Strings/pl.lproj/Localizable.strings	1938	משאבים ונכסים
+OBAKitWatch/Strings/pt-BR.lproj/Localizable.strings	1907	משאבים ונכסים
+OBAKitWatch/Strings/ru.lproj/Localizable.strings	2336	משאבים ונכסים
+OBAKitWatch/Strings/vi.lproj/Localizable.strings	2014	משאבים ונכסים
+OBAKitWatch/Strings/zh-Hans.lproj/Localizable.strings	1793	משאבים ונכסים
+OBAKitWatch/Strings/zh-Hant.lproj/Localizable.strings	1807	משאבים ונכסים
+OBAKitWatch/WatchLocalization.swift	667	מימוש
+OBAKitWatch/WatchRootView.swift	2017	מסכים וממשק
+OBAKitWatch/project.yml	1244	בנייה וכלים
+OBAWidget/Components/RefreshButton.swift	2081	מסכים וממשק
+OBAWidget/Entries/BookmarkEntry.swift	1833	מימוש
+OBAWidget/Main/OBAAppIntents.swift	747	מימוש
+OBAWidget/Main/OBAWidgetBundle.swift	245	מימוש
+OBAWidget/OBAWidget-Bridging-Header.h	206	מימוש
+OBAWidget/PrivacyInfo.xcprivacy	752	משאבים ונכסים
+OBAWidget/Provider/BookmarkTimelineProvider.swift	2586	שירותים וליבה
+OBAWidget/Provider/WidgetDataProvider.swift	3354	שירותים וליבה
+OBAWidget/Resources/regions.json	19004	משאבים ונכסים
+OBAWidget/Strings/ar.lproj/AppIntents.strings	736	משאבים ונכסים
+OBAWidget/Strings/en.lproj/AppIntents.strings	669	משאבים ונכסים
+OBAWidget/Strings/es.lproj/AppIntents.strings	679	משאבים ונכסים
+OBAWidget/Strings/fil.lproj/AppIntents.strings	701	משאבים ונכסים
+OBAWidget/Strings/fr.lproj/AppIntents.strings	678	משאבים ונכסים
+OBAWidget/Strings/it.lproj/AppIntents.strings	680	משאבים ונכסים
+OBAWidget/Strings/ko.lproj/AppIntents.strings	696	משאבים ונכסים
+OBAWidget/Strings/pl.lproj/AppIntents.strings	675	משאבים ונכסים
+OBAWidget/Strings/pt-BR.lproj/AppIntents.strings	674	משאבים ונכסים
+OBAWidget/Strings/ru.lproj/AppIntents.strings	725	משאבים ונכסים
+OBAWidget/Strings/vi.lproj/AppIntents.strings	702	משאבים ונכסים
+OBAWidget/Strings/zh-Hans.lproj/AppIntents.strings	663	משאבים ונכסים
+OBAWidget/Strings/zh-Hant.lproj/AppIntents.strings	669	משאבים ונכסים
+OBAWidget/Utils/LocalizationKeys.swift	575	מימוש
+OBAWidget/Views/DepartureTimeBadgeView.swift	2743	מסכים וממשק
+OBAWidget/Views/WidgetRowView.swift	6534	מסכים וממשק
+OBAWidget/Widgets/OBAWidget.swift	1200	מימוש
+OBAWidget/Widgets/OBAWidgetEntryView.swift	2732	מסכים וממשק
+OBAWidget/Widgets/TripLiveActivity.swift	10066	מימוש
+OBAWidget/project.yml	511	בנייה וכלים
+README.markdown	12927	תיעוד
+WatchApp/WatchApp.swift	663	מימוש
+WatchApp/ar.lproj/InfoPlist.strings	182	משאבים ונכסים
+WatchApp/es.lproj/InfoPlist.strings	138	משאבים ונכסים
+WatchApp/fil.lproj/InfoPlist.strings	138	משאבים ונכסים
+WatchApp/fr.lproj/InfoPlist.strings	143	משאבים ונכסים
+WatchApp/it.lproj/InfoPlist.strings	121	משאבים ונכסים
+WatchApp/ko.lproj/InfoPlist.strings	151	משאבים ונכסים
+WatchApp/pl.lproj/InfoPlist.strings	79	משאבים ונכסים
+WatchApp/project.yml	1453	בנייה וכלים
+WatchApp/pt-BR.lproj/InfoPlist.strings	132	משאבים ונכסים
+WatchApp/ru.lproj/InfoPlist.strings	242	משאבים ונכסים
+WatchApp/vi.lproj/InfoPlist.strings	163	משאבים ונכסים
+WatchApp/zh-Hans.lproj/InfoPlist.strings	116	משאבים ונכסים
+WatchApp/zh-Hant.lproj/InfoPlist.strings	125	משאבים ונכסים
+WebResources/OBAKit-Logo-Web.png	166998	משאבים ונכסים
+docs/LiveActivityPushNotifications.md	25189	תיעוד
+docs/ai-team/ASANA_POLICY.md	6375	תיעוד
+docs/ai-team/BRANCH_INTEGRATION.md	951	תיעוד
+docs/ai-team/PLATFORMS.md	2134	תיעוד
+docs/ai-team/PROJECT_ASSIGNMENTS.md	3153	תיעוד
+docs/ai-team/TASK_HANDOFF_TEMPLATE.md	1418	תיעוד
+docs/ai-team/TEAM.md	6628	תיעוד
+docs/ai-team/VALIDATION.md	1828	תיעוד
+docs/arrival-vs-departure-caption.md	838	תיעוד
+docs/bookmark-duplicate-analytics.md	415	תיעוד
+docs/bookmark-edit-performance.md	661	תיעוד
+docs/compact-stop-trip-mode.md	1277	תיעוד
+docs/duplicate-trip-stop-ids.md	896	תיעוד
+docs/launch-map-camera.md	1047	תיעוד
+docs/live-activity-push-relevance-score.md	1221	תיעוד
+docs/live-activity-stale-chrome.md	718	תיעוד
+docs/live-activity-track-selected-trip.md	2108	תיעוד
+docs/map-route-labels.md	1125	תיעוד
+docs/polyline-direction-arrows.md	976	תיעוד
+docs/push-notifications.md	22080	תיעוד
+docs/region-timezone-display.md	2150	תיעוד
+docs/rental-fuel-label-dark-mode.md	1121	תיעוד
+docs/shortcut-live-activity.md	3653	תיעוד
+docs/superpowers/plans/2026-06-02-wire-external-surveys.md	36284	תיעוד
+docs/superpowers/plans/2026-06-21-umami-analytics.md	30515	תיעוד
+docs/superpowers/plans/2026-07-02-more-floating-button.md	25762	תיעוד
+docs/superpowers/plans/2026-07-10-stop-page-rethink.md	126291	תיעוד
+docs/superpowers/plans/2026-07-17-map-panel-region-manager.md	38634	תיעוד
+docs/superpowers/plans/2026-07-17-onboarding-rethink.md	67121	תיעוד
+docs/superpowers/plans/2026-07-18-add-region-url-expansion.md	35141	תיעוד
+docs/superpowers/plans/2026-07-18-push-registrations.md	51009	תיעוד
+docs/superpowers/plans/2026-07-20-stop-ui-accessibility.md	30646	תיעוד
+docs/superpowers/plans/2026-07-25-feedback-prompt.md	70462	תיעוד
+docs/superpowers/plans/2026-07-29-rental-range-filter.md	89755	תיעוד
+docs/superpowers/plans/2026-07-30-lime-deep-links.md	33122	תיעוד
+docs/superpowers/plans/2026-07-31-map-stop-selection.md	122812	תיעוד
+docs/superpowers/plans/2026-07-31-stop-details-sheet.md	125471	תיעוד
+docs/superpowers/plans/2026-08-02-scroll-to-top.md	21116	תיעוד
+docs/superpowers/plans/2026-08-08-stop-sheet-header-and-toolbar.md	32554	תיעוד
+docs/superpowers/plans/2026-08-14-home-sheet-sections.md	97949	תיעוד
+docs/superpowers/plans/2026-08-15-home-sheet-section-indexes.md	86377	תיעוד
+docs/superpowers/plans/2026-08-16-mappanel-map-settings.md	115884	תיעוד
+docs/superpowers/plans/2026-08-22-map-panel-trip-planner.md	14517	תיעוד
+docs/superpowers/plans/2026-09-20-watchos-core-portability.md	130426	תיעוד
+docs/superpowers/plans/2026-09-22-watchos-mvp-app.md	127483	תיעוד
+docs/superpowers/plans/2026-09-24-gtfs-flex-ios.md	243907	תיעוד
+docs/superpowers/plans/2026-09-26-drt-ui-ios.md	502120	תיעוד
+docs/superpowers/specs/2026-06-02-wire-external-surveys-design.md	13109	תיעוד
+docs/superpowers/specs/2026-06-10-release-readiness-testing-design.md	3751	תיעוד
+docs/superpowers/specs/2026-06-21-umami-analytics-design.md	14753	תיעוד
+docs/superpowers/specs/2026-07-02-more-floating-button-design.md	6862	תיעוד
+docs/superpowers/specs/2026-07-05-bulletin-overlay-window-hardening-design.md	10077	תיעוד
+docs/superpowers/specs/2026-07-10-stop-page-rethink-design.md	21694	תיעוד
+docs/superpowers/specs/2026-07-17-map-panel-region-manager-design.md	11321	תיעוד
+docs/superpowers/specs/2026-07-17-onboarding-rethink-design.md	10895	תיעוד
+docs/superpowers/specs/2026-07-18-add-region-url-expansion-design.md	6583	תיעוד
+docs/superpowers/specs/2026-07-20-stop-ui-accessibility-design.md	7979	תיעוד
+docs/superpowers/specs/2026-07-25-feedback-prompt-design.md	28282	תיעוד
+docs/superpowers/specs/2026-07-29-rental-range-filter-design.md	21963	תיעוד
+docs/superpowers/specs/2026-07-30-lime-deep-links-design.md	17046	תיעוד
+docs/superpowers/specs/2026-07-31-map-stop-selection-design.md	32091	תיעוד
+docs/superpowers/specs/2026-07-31-stop-details-sheet-design.md	27428	תיעוד
+docs/superpowers/specs/2026-07-31-trip-page-rethink-design.md	5957	תיעוד
+docs/superpowers/specs/2026-08-02-scroll-to-top-design.md	6820	תיעוד
+docs/superpowers/specs/2026-08-07-stop-sheet-header-and-toolbar-design.md	9799	תיעוד
+docs/superpowers/specs/2026-08-13-home-sheet-sections-design.md	15989	תיעוד
+docs/superpowers/specs/2026-08-14-error-copy-reachability-design.md	2901	תיעוד
+docs/superpowers/specs/2026-08-14-stale-stop-filter-design.md	1784	תיעוד
+docs/superpowers/specs/2026-08-15-home-sheet-section-indexes-design.md	15030	תיעוד
+docs/superpowers/specs/2026-08-16-mappanel-map-settings-design.md	15399	תיעוד
+docs/superpowers/specs/2026-09-06-voice-search-mic-design.md	1713	תיעוד
+docs/superpowers/specs/2026-09-20-watchos-architecture-design.md	59364	תיעוד
+docs/superpowers/specs/2026-09-22-watchos-mvp-app-design.md	34869	תיעוד
+docs/superpowers/specs/2026-09-24-gtfs-flex-ios-spec.md	42383	תיעוד
+docs/superpowers/specs/2026-09-24-gtfs-flex-wiki.md	59139	תיעוד
+docs/superpowers/specs/2026-09-26-drt-ui-design.md	85906	תיעוד
+docs/swift6-escape-hatches.md	1193	תיעוד
+docs/swift6-migration-plan.md	42121	תיעוד
+docs/swiftlint-ci-gate.md	590	תיעוד
+docs/transfer-arrival-banner.md	1714	תיעוד
+docs/trip-map-callouts.md	2878	תיעוד
+docs/trip-planner-from-stop.md	461	תיעוד
+docs/vehicle-coordinate-interpolation.md	1216	תיעוד
+docs/weather-map-button.md	804	תיעוד
+fastlane/Appfile	62	משאבים ונכסים
+fastlane/Fastfile	1626	בנייה וכלים
+scripts/_cold_build.sh	2065	מימוש
+scripts/assert_no_watch_target	1079	משאבים ונכסים
+scripts/ci/check_israel_testflight_spec.py	3152	מימוש
+scripts/ci/pin_israel_testflight_version.py	4193	מימוש
+scripts/ci/prepare_israel_testflight.py	7909	מימוש
+scripts/ci/test_israel_testflight_version.py	3345	מימוש
+scripts/ci/verify_israel_profiles.py	3339	מימוש
+scripts/docs	2020	משאבים ונכסים
+scripts/extract_strings	1696	משאבים ונכסים
+scripts/firebase-upload-symbols	267600	משאבים ונכסים
+scripts/generate_project	6796	משאבים ונכסים
+scripts/measure_test_build_time	1661	משאבים ונכסים
+scripts/proto-gen.sh	110	מימוש
+scripts/resolve_simulator_udid	2784	משאבים ונכסים
+scripts/resolve_watch_simulator_udid	2492	משאבים ונכסים
+scripts/setup	2411	משאבים ונכסים
+scripts/swiftlint.sh	750	מימוש
+scripts/update_package_resolved	601	משאבים ונכסים
+scripts/upload_symbols	309	משאבים ונכסים
+scripts/version	836	משאבים ונכסים
+scripts/watch_smoke_test	4385	משאבים ונכסים
+tools/ai-team/ensure-team.ps1	1732	משאבים ונכסים
