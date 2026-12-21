@@ -53,17 +53,17 @@ final class IsraelNearbyRouteOverlay: MKPolyline {
 /// Guaranteed to represent a genuine, verified real-time vehicle with valid coordinates and human details.
 final class IsraelNearbyVehicleAnnotation: VehicleAnnotation {
     let id: String
-    let routeID: RouteID
+    private(set) var routeID: RouteID
     var routeColor: UIColor
-    let routeShortName: String
-    let headsign: String
-    let agencyName: String
-    let nextStopName: String?
-    let etaDate: Date?
-    let lastUpdateTime: Date?
-    let tripID: String
-    let arrivalDeparture: ArrivalDeparture?
-    let tripConvertible: TripConvertible?
+    private(set) var routeShortName: String
+    private(set) var headsign: String
+    private(set) var agencyName: String
+    private(set) var nextStopName: String?
+    private(set) var etaDate: Date?
+    private(set) var lastUpdateTime: Date?
+    private(set) var tripID: String
+    private(set) var arrivalDeparture: ArrivalDeparture?
+    private(set) var tripConvertible: TripConvertible?
 
     nonisolated override init() {
         fatalError("Use init(id:routeID:routeColor:tripStatus:...)")
@@ -104,6 +104,31 @@ final class IsraelNearbyVehicleAnnotation: VehicleAnnotation {
         }
         if coordinate.latitude != 0 || coordinate.longitude != 0 {
             self.coordinate = coordinate
+        }
+        updateTitles()
+    }
+
+    func update(from vehicle: AmbientLiveVehicle) {
+        guard id == vehicle.id else { return }
+        routeID = vehicle.routeID
+        routeColor = UIColor(vehicle.routeColor)
+        routeShortName = vehicle.routeShortName
+        headsign = vehicle.headsign
+        agencyName = vehicle.agencyName
+        nextStopName = vehicle.nextStopName
+        etaDate = vehicle.etaDate
+        lastUpdateTime = vehicle.lastUpdateTime
+        tripID = vehicle.tripID
+        arrivalDeparture = vehicle.arrivalDeparture
+        tripConvertible = vehicle.tripConvertible ?? vehicle.arrivalDeparture.map { TripConvertible(arrivalDeparture: $0) }
+        if let status = vehicle.arrivalDeparture?.tripStatus {
+            tripStatus = status
+        } else if tripStatus != nil {
+            tripStatus = nil
+        }
+        // The validated coordinate is authoritative, including the position fallback.
+        if coordinate.latitude != vehicle.coordinate.latitude || coordinate.longitude != vehicle.coordinate.longitude {
+            coordinate = vehicle.coordinate
         }
         updateTitles()
     }
@@ -204,8 +229,9 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
     var onContentDidChange: (() -> Void)?
 
     private var debounceTask: Task<Void, Never>?
-    private var fetchTask: Task<Void, Never>?
-    private var generation: Int = 0
+    private var repositoryObservation: AnyCancellable?
+    private var isActive = false
+    private var hasVisibleViewport = false
 
     init(
         mapView: MKMapView,
@@ -234,26 +260,43 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
     // MARK: - MapLayer Protocol
 
     func activate() {
+        isActive = true
+        if repositoryObservation == nil {
+            let repository = IsraelViewportRouteRepository.shared
+            repositoryObservation = repository.$activeVehicles
+                .combineLatest(repository.$currentSnapshot)
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _, _ in
+                    guard let self, self.isActive, self.hasVisibleViewport else { return }
+                    // @Published emits before assignment. Delivery on the main run loop
+                    // lets the repository finish applying the accepted snapshot first.
+                    self.applyRepositorySnapshot()
+                }
+        }
         if let rect = mapRegionManager?.lastVisibleMapRect {
             viewportDidChange(rect)
         }
     }
 
     func deactivate() {
+        isActive = false
+        hasVisibleViewport = false
+        repositoryObservation?.cancel()
+        repositoryObservation = nil
         debounceTask?.cancel()
         debounceTask = nil
-        fetchTask?.cancel()
-        fetchTask = nil
         removeAllContent()
     }
 
     func viewportDidChange(_ mapRect: MKMapRect?) {
         debounceTask?.cancel()
+        guard isActive else { return }
         guard let mapRect = mapRect, application.currentRegion?.regionIdentifier == 972 else {
-            fetchTask?.cancel()
+            hasVisibleViewport = false
             removeAllContent()
             return
         }
+        hasVisibleViewport = true
 
         debounceTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 300_000_000) // 300ms settle debounce
@@ -373,26 +416,17 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
     // MARK: - Private Loading
 
     private func refreshNearbyRoutes(for mapRect: MKMapRect) {
-        fetchTask?.cancel()
-        generation += 1
-        let currentGen = generation
-
-        fetchTask = Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            guard let manager = self.mapRegionManager else { return }
-            let stops = manager.stops
-            guard !stops.isEmpty else { return }
-
-            IsraelViewportRouteRepository.shared.updateViewport(
-                visibleRect: mapRect,
-                stops: stops,
-                apiService: self.apiService,
-                shapeCache: self.shapeCache
-            )
-
-            guard !Task.isCancelled, currentGen == self.generation else { return }
-            self.applyRepositorySnapshot()
-        }
+        guard isActive, hasVisibleViewport,
+              let manager = mapRegionManager, !manager.stops.isEmpty else { return }
+        IsraelViewportRouteRepository.shared.updateViewport(
+            visibleRect: mapRect,
+            stops: manager.stops,
+            apiService: apiService,
+            shapeCache: shapeCache
+        )
+        // Cached content can be applied immediately; the observation applies new
+        // vehicles and shapes when the asynchronous fetch actually completes.
+        applyRepositorySnapshot()
     }
 
     private func applyRepositorySnapshot() {
@@ -409,7 +443,14 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
             vehicleAnnotations.removeAll { toRemove.contains($0) }
         }
 
-        let existingIDs = Set(vehicleAnnotations.map(\.id))
+        let existing = Dictionary(uniqueKeysWithValues: vehicleAnnotations.map { ($0.id, $0) })
+        for vehicle in vehicles {
+            if let annotation = existing[vehicle.id] {
+                annotation.update(from: vehicle)
+                (mapView.view(for: annotation) as? PulsingVehicleAnnotationView)?.realTimeAnnotationColor = annotation.routeColor
+            }
+        }
+        let existingIDs = Set(existing.keys)
         var toAdd: [IsraelNearbyVehicleAnnotation] = []
         for v in vehicles where !existingIDs.contains(v.id) {
             let convertible = v.tripConvertible ?? (v.arrivalDeparture.map { TripConvertible(arrivalDeparture: $0) })
@@ -438,6 +479,24 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
 
         // In-place diff polylines
         let polylines = repo.activePolylines
+        let retainedRouteIDs = Set(polylines.keys)
+        let removedOverlays = overlays.filter { !retainedRouteIDs.contains($0.routeID) }
+        let removedArrows = arrowAnnotations.filter { annotation in
+            guard let routeID = annotation.routeID else { return true }
+            return !retainedRouteIDs.contains(routeID)
+        }
+        if !removedOverlays.isEmpty {
+            mapView.removeOverlays(removedOverlays)
+            overlays.removeAll { !retainedRouteIDs.contains($0.routeID) }
+        }
+        if !removedArrows.isEmpty {
+            mapView.removeAnnotations(removedArrows)
+            arrowAnnotations.removeAll { annotation in
+                guard let routeID = annotation.routeID else { return true }
+                return !retainedRouteIDs.contains(routeID)
+            }
+        }
+        ambientPolylines.removeAll { !retainedRouteIDs.contains($0.id) }
         let existingOverlayIDs = Set(overlays.map(\.routeID))
         var newOverlays: [IsraelNearbyRouteOverlay] = []
         var newArrows: [PolylineArrowAnnotation] = []
@@ -476,7 +535,6 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
     }
 
     private func removeAllContent() {
-        generation += 1
         IsraelViewportRouteRepository.shared.reset()
         mapView.removeOverlays(overlays)
         mapView.removeAnnotations(arrowAnnotations)
