@@ -1,5 +1,65 @@
 # OneBusAway · תחבורה ציבורית
 
+<!-- code-atlas-live-sync-20261221 -->
+## קטלוג חי לענף הנוכחי (`main`)
+
+- **מאגר:** `davidpovarsky/onebusaway-ios` · **ענף:** `main` · **בסיס מסונכרן:** `45eab297f5bf` · **תאריך סנכרון:** `2026-12-21`
+- **סה״כ נתיבים במעקב (אחרי ניקיון):** `1,675` · **תיקיות קוד:** `233`
+- **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
+- **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
+
+### עץ ברמה העליונה (main)
+
+```text
+  .agents/  (16)
+  .claude/  (2)
+  .codex/  (7)
+  .gitattributes
+  .github/  (4)
+  .gitignore
+  .ruby-gemset
+  .ruby-version
+  .swiftlint.yml
+  .swiftpm/  (1)
+  AGENTS.md
+  Apps/  (116)
+  CLAUDE.md
+  CODE_ATLAS.md
+  EVIDENCE_ARCHIVE.md
+  GEMINI.md
+  Gemfile
+  Gemfile.lock
+  LICENSE
+  OBAKit/  (630)
+  OBAKitCore/  (171)
+  OBAKitCoreiOS/  (24)
+  OBAKitTests/  (507)
+  OBAKitUITests/  (4)
+  OBAKitWatch/  (29)
+  OBAWidget/  (29)
+  README.markdown
+  WatchApp/  (14)
+  WebResources/  (1)
+  docs/  (84)
+  fastlane/  (2)
+  scripts/  (19)
+  tools/  (1)
+```
+
+### התפלגות נתיבים (main)
+
+| סוג משוער | כמות | דוגמאות |
+|---|---:|---|
+| בדיקות | 511 | `OBAKitTests/Alerts/TransitAlertHTMLInjectionTests.swift` · `OBAKitTests/Analytics/UmamiAnalyticsTests.swift` |
+| מימוש | 311 | `Apps/KiedyBus/AppDelegate.h` · `Apps/KiedyBus/AppDelegate.m` |
+| מסכים וממשק | 297 | `Apps/KiedyBus/Base.lproj/LaunchScreen.storyboard` · `Apps/OneBusAway/Base.lproj/LaunchScreen.storyboard` |
+| משאבים ונכסים | 276 | `.claude/settings.json` · `.claude/skills/.gitkeep` |
+| תיעוד | 111 | `.agents/agents/dana.md` · `.agents/agents/eitan.md` |
+| מודלים וחוזים | 86 | `OBAKit/Analytics/AnalyticsModel.swift` · `OBAKit/Donations/DonationModel.swift` |
+| שירותים וליבה | 54 | `Apps/OneBusAway/gpx_files/capitolhill.gpx` · `Apps/Shared/CommonClient/OBARootInterfaceLauncher.h` |
+| בנייה וכלים | 29 | `.codex/agents/dana.toml` · `.codex/agents/eitan.toml` |
+<!-- /code-atlas-live-sync-20261221 -->
+
 [תיקיות מימוש](.github/code-atlas/MODULES.md) · [עץ מלא](.github/code-atlas/TREE.txt) · [מפתח נתיבים](.github/code-atlas/paths.tsv) · [הצהרות נבחרות](.github/code-atlas/symbols.tsv)
 
 **בחירת גרסה** · המדריך להלן מתייחס לענף ברירת המחדל `main`. לפני עריכה השוו את ענף העבודה ואת מזהה הגרסה. המפה מתעדת את מבנה הפרויקט ואינה מעניקה הרשאות כתיבה.
