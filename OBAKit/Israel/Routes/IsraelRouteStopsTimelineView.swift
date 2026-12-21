@@ -11,7 +11,7 @@ import OBAKitCore
 
 struct IsraelRouteStopsTimelineView: View {
     let stopsForRoute: StopsForRoute
-    let displayModel: MapSearchDisplayModel
+    @ObservedObject var displayModel: MapSearchDisplayModel
     let onSelectStop: (Stop.ID, CLLocationCoordinate2D) -> Void
 
     private var timelineItems: [IsraelRouteStopItem] {
@@ -31,12 +31,42 @@ struct IsraelRouteStopsTimelineView: View {
     public var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
+                if displayModel.hasSelectedIsraelRoute {
+                    liveVehicleStatus
+                }
                 ForEach(Array(timelineItems.enumerated()), id: \.element.id) { index, item in
                     timelineRow(item: item, isFirst: item.isFirstStop, isLast: item.isLastStop)
                 }
             }
             .padding(.vertical, 12)
         }
+    }
+
+    private var liveVehicleStatus: some View {
+        HStack(spacing: 8) {
+            if displayModel.selectedRouteLoading {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: displayModel.selectedRouteError == nil ? "bus.fill" : "exclamationmark.circle")
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                if displayModel.selectedRouteError != nil {
+                    Text("לא ניתן לרענן את נתוני הרכבים")
+                } else if displayModel.selectedRouteLoading && displayModel.selectedRouteVehicles.isEmpty {
+                    Text("טוען נתוני רכבים לקו")
+                } else if displayModel.selectedRouteVehicles.isEmpty {
+                    Text("לא התקבלו מיקומי רכבים חיים לקו")
+                } else {
+                    Text("רכבים במפה: \(displayModel.selectedRouteVehicles.count)")
+                }
+            }
+            Spacer()
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .accessibilityIdentifier("oba.israel.selected_route.vehicles")
     }
 
     private func timelineRow(item: IsraelRouteStopItem, isFirst: Bool, isLast: Bool) -> some View {
@@ -74,6 +104,16 @@ struct IsraelRouteStopsTimelineView: View {
                 }
 
                 Spacer()
+
+                let approaching = displayModel.selectedRouteVehicles.filter {
+                    $0.arrivalDeparture?.tripStatus?.nextStop?.id == item.id
+                }.count
+                if approaching > 0 {
+                    Label("\(approaching)", systemImage: "bus.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color(uiColor: ThemeColors.shared.brand))
+                        .accessibilityLabel("רכבים עם תחנה הבאה מאומתת: \(approaching)")
+                }
 
                 Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))

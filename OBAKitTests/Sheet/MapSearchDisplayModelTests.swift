@@ -169,4 +169,20 @@ final class MapSearchDisplayModelTests {
             Issue.record("Expected .none")
         }
     }
+
+    @Test func `Selected route session stays with its owner and clears on pop`() async throws {
+        let model = MapSearchDisplayModel()
+        let stops = try loadStopsForRoute()
+        let route = try #require(stops.route)
+        let session = IsraelSelectedRouteSession(route: route, stopsForRoute: stops, loadVehicles: nil)
+        model.show(stopsForRoute: stops, owner: .routeStops(stops), selectedSession: session)
+        #expect(model.hasSelectedIsraelRoute)
+        model.clearIfOwnerAbsent(from: [.home, .routeStops(stops)])
+        #expect(model.hasSelectedIsraelRoute)
+        model.clearIfOwnerAbsent(from: [.home])
+        #expect(!model.hasSelectedIsraelRoute)
+        #expect(model.selectedRouteVehicles.isEmpty)
+        #expect(!model.selectedRouteLoading)
+    }
+
 }

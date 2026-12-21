@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import Combine
 import MapKit
 import SwiftUI
 import OBAKitCore
@@ -61,6 +62,38 @@ final class MapSearchDisplayModel: ObservableObject {
 
     @Published private(set) var display: Display = .none
     @Published private(set) var cameraTarget: CameraTarget?
+    @Published private(set) var hasSelectedIsraelRoute = false
+    @Published private(set) var selectedRouteVehicles: [AmbientLiveVehicle] = []
+    @Published private(set) var selectedRouteLoading = false
+    @Published private(set) var selectedRouteError: Error?
+    private var selectedRouteSession: IsraelSelectedRouteSession?
+    private var selectedRouteObservation: AnyCancellable?
+
+    private func bindSelectedRoute(_ session: IsraelSelectedRouteSession?) {
+        clearSelectedRoute()
+        guard let session else { return }
+        selectedRouteSession = session
+        hasSelectedIsraelRoute = true
+        selectedRouteObservation = session.$vehicles
+            .combineLatest(session.$isLoading, session.$lastError)
+            .sink { [weak self] vehicles, loading, error in
+                self?.selectedRouteVehicles = vehicles
+                self?.selectedRouteLoading = loading
+                self?.selectedRouteError = error
+            }
+        session.startPeriodicRefresh()
+    }
+
+    func clearSelectedRoute() {
+        selectedRouteObservation?.cancel()
+        selectedRouteObservation = nil
+        selectedRouteSession?.stopPeriodicRefresh()
+        selectedRouteSession = nil
+        hasSelectedIsraelRoute = false
+        selectedRouteVehicles = []
+        selectedRouteLoading = false
+        selectedRouteError = nil
+    }
 
     /// The sheet route this display belongs to, and the thing that decides how long
     /// it stays on the map.
@@ -86,18 +119,22 @@ final class MapSearchDisplayModel: ObservableObject {
     }
 
     func show(mapItem: MKMapItem, animated: Bool, owner: AppSheetRoute) {
+        clearSelectedRoute()
         self.owner = owner
         display = .mapItem(mapItem)
         cameraTarget = .coordinate(mapItem.placemark.coordinate, animated: animated)
     }
 
     func show(stop: Stop, owner: AppSheetRoute) {
+        clearSelectedRoute()
         self.owner = owner
         display = .stop(stop)
         cameraTarget = .coordinate(stop.coordinate, animated: true)
     }
 
-    func show(stopsForRoute: StopsForRoute, owner: AppSheetRoute) {
+    func show(stopsForRoute: StopsForRoute, owner: AppSheetRoute,
+              selectedSession: IsraelSelectedRouteSession? = nil) {
+        bindSelectedRoute(selectedSession?.route.id == stopsForRoute.route?.id ? selectedSession : nil)
         self.owner = owner
         let color = stopsForRoute.route.map { Color(uiColor: $0.color ?? ThemeColors.shared.brand) }
             ?? Color(uiColor: ThemeColors.shared.brand)
@@ -144,6 +181,7 @@ final class MapSearchDisplayModel: ObservableObject {
     }
 
     func clear() {
+        clearSelectedRoute()
         owner = nil
         display = .none
         cameraTarget = nil
