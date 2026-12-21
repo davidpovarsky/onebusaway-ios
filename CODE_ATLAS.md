@@ -1,5 +1,78 @@
 # OneBusAway · תחבורה ציבורית
 
+<!-- code-atlas-live-sync-20261221 -->
+## קטלוג חי לענף הנוכחי (`development/hila-v5-native-sequence-20261214`)
+
+- **מאגר:** `davidpovarsky/onebusaway-ios` · **ענף:** `development/hila-v5-native-sequence-20261214` · **בסיס מסונכרן:** `0aa81458530d` · **תאריך סנכרון:** `2026-12-21`
+- **סה״כ נתיבים במעקב (אחרי ניקיון):** `1,846` · **תיקיות קוד:** `271`
+- **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
+- **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
+
+### עץ ברמה העליונה (development/hila-v5-native-sequence-20261214)
+
+```text
+  .agents/  (16)
+  .claude/  (2)
+  .codex/  (7)
+  .gitattributes
+  .github/  (6)
+  .gitignore
+  .ruby-gemset
+  .ruby-version
+  .swiftlint.yml
+  .swiftpm/  (1)
+  AGENTS.md
+  Apps/  (117)
+  CLAUDE.md
+  CODE_ATLAS.md
+  EVIDENCE_ARCHIVE.md
+  GEMINI.md
+  Gemfile
+  Gemfile.lock
+  IMPLEMENTATION_EXECUTION_LOG.md
+  ISRAEL_FINAL_REPAIR_ACCEPTANCE.md
+  ISRAEL_MAP_ZOOM_CRASH_REPRODUCTION.md
+  IsraelMOT/  (92)
+  LICENSE
+  MAP_ENDPOINT_DECISION.md
+  NEXT_PROVIDER_BUS_NEARBY_CONTRACT.md
+  OBAKit/  (654)
+  OBAKitCore/  (174)
+  OBAKitCoreiOS/  (24)
+  OBAKitTests/  (514)
+  OBAKitUITests/  (6)
+  OBAKitWatch/  (30)
+  OBAWidget/  (30)
+  PROVIDER_CAPABILITY_MATRIX.csv
+  README.markdown
+  RELEASE_READINESS.md
+  ROUTE_PARITY_AFTER.md
+  STOP_CATALOG_SOURCE_DECISION.md
+  TEST_EVIDENCE.md
+  UPSTREAM_TOUCHPOINTS.md
+  WatchApp/  (15)
+  WebResources/  (1)
+  docs/  (98)
+  fastlane/  (2)
+  reports/  (8)
+  scripts/  (23)
+  tools/  (1)
+```
+
+### התפלגות נתיבים (development/hila-v5-native-sequence-20261214)
+
+| סוג משוער | כמות | דוגמאות |
+|---|---:|---|
+| בדיקות | 550 | `IsraelMOT/Tests/DTO/MOTDTODecodingTests.swift` · `IsraelMOT/Tests/DTO/MOTGetRoutesEncodingTests.swift` |
+| מימוש | 356 | `Apps/KiedyBus/AppDelegate.h` · `Apps/KiedyBus/AppDelegate.m` |
+| מסכים וממשק | 305 | `Apps/KiedyBus/Base.lproj/LaunchScreen.storyboard` · `Apps/OneBusAway/Base.lproj/LaunchScreen.storyboard` |
+| משאבים ונכסים | 289 | `.claude/settings.json` · `.claude/skills/.gitkeep` |
+| תיעוד | 141 | `.agents/agents/dana.md` · `.agents/agents/eitan.md` |
+| מודלים וחוזים | 104 | `IsraelMOT/Contracts/Identifiers.swift` · `IsraelMOT/Contracts/MOTFeatureCapabilities.swift` |
+| שירותים וליבה | 70 | `Apps/OneBusAway/gpx_files/capitolhill.gpx` · `Apps/Shared/CommonClient/OBARootInterfaceLauncher.h` |
+| בנייה וכלים | 31 | `.codex/agents/dana.toml` · `.codex/agents/eitan.toml` |
+<!-- /code-atlas-live-sync-20261221 -->
+
 [תיקיות מימוש](.github/code-atlas/MODULES.md) · [עץ מלא](.github/code-atlas/TREE.txt) · [מפתח נתיבים](.github/code-atlas/paths.tsv) · [הצהרות נבחרות](.github/code-atlas/symbols.tsv)
 
 **בחירת גרסה** · המדריך להלן מתייחס לענף ברירת המחדל `main`. לפני עריכה השוו את ענף העבודה ואת מזהה הגרסה. המפה מתעדת את מבנה הפרויקט ואינה מעניקה הרשאות כתיבה.
