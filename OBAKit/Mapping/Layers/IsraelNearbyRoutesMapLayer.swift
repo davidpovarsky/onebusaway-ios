@@ -181,6 +181,11 @@ public struct IsraelMapMetrics: Sendable {
 /// without requiring the rider to tap and open an individual stop sheet first.
 @MainActor
 final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
+    /// Sparser than a focused trip's arrows: many routes share the ambient map.
+    static func arrowPlacements(along coordinates: [CLLocationCoordinate2D]) -> [PolylineArrowPlacement] {
+        PolylineDirectionArrows.placements(along: coordinates, spacing: 1200, maximumCount: 6)
+    }
+
 
     static let layerID = "israelNearbyRoutes"
     static let routeCap: Int = 6
@@ -570,7 +575,7 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
             newOverlays.append(contentsOf: [casing, core])
             overlays.append(contentsOf: [casing, core])
 
-            let placements = Array(PolylineDirectionArrows.placements(along: coords, spacing: 1200, maximumCount: 6).prefix(4))
+            let placements = Array(Self.arrowPlacements(along: coords).prefix(4))
             let arrows = placements.map {
                 PolylineArrowAnnotation(placement: $0, tintColor: ThemeColors.shared.brand, routeID: routeID)
             }

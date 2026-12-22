@@ -22,6 +22,7 @@ struct IsraelTargetMembershipTests {
                 .deletingLastPathComponent() // Integration
                 .deletingLastPathComponent() // Tests
                 .deletingLastPathComponent() // IsraelMOT
+                .deletingLastPathComponent() // OBAKit
                 .deletingLastPathComponent() // repository root
                 .appendingPathComponent("OBAWidget")
                 .appendingPathComponent("project.yml"),

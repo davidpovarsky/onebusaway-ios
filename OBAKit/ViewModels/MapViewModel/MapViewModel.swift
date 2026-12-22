@@ -166,15 +166,18 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
     var isWeatherFeatureAvailable: Bool {
         // Dedicated Israel edition uses GPS weather; international OBA editions
         // keep their original region-based Obaco weather behaviour.
-        Bundle.main.fixedRegionName == "Israel"
-            || application.features.obaco == .running
+        usesIsraelWeather || application.features.obaco == .running
+    }
+
+    private var usesIsraelWeather: Bool {
+        application.config.fixedRegionName == "Israel"
     }
 
     func loadWeather() async {
         weatherLoadGeneration &+= 1
         let generation = weatherLoadGeneration
 
-        if Bundle.main.fixedRegionName == "Israel" {
+        if usesIsraelWeather {
             await israelWeatherController.refresh(
                 locationService: application.locationService,
                 locale: { self.application.locale },
@@ -446,16 +449,14 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
         }
     }
 
-    /// Refresh weather when the device gets a first fix or moves far enough.
+    /// Latches `didReceiveInitialLocation` on the first fix. In the Israel edition,
+    /// also refreshes the weather on the first fix and after a long enough move.
     nonisolated func locationService(_ service: LocationService, locationChanged location: CLLocation) {
         Task { @MainActor in
-            guard Bundle.main.fixedRegionName == "Israel" else {
-                guard !self.didReceiveInitialLocation else { return }
+            if !self.didReceiveInitialLocation {
                 self.didReceiveInitialLocation = true
-                return
             }
-            self.didReceiveInitialLocation = true
-            guard self.israelWeatherController.shouldRefresh(for: location) else { return }
+            guard self.usesIsraelWeather, self.israelWeatherController.shouldRefresh(for: location) else { return }
             await self.loadWeather()
         }
     }

@@ -72,7 +72,7 @@ struct IsraelOperatorColorsTests {
             coords.append(CLLocationCoordinate2D(latitude: 31.78 + Double(i) * 0.01, longitude: 35.20))
         }
 
-        let placements = PolylineDirectionArrows.placements(along: coords)
+        let placements = IsraelNearbyRoutesMapLayer.arrowPlacements(along: coords)
         #expect(placements.count <= 6, "Placements must not exceed maximumPlacementCount of 6")
     }
 }

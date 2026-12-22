@@ -125,30 +125,6 @@
 /* Title of the Credits controller */
 "credits_controller.title" = "קרדיטים ותודות";
 
-/* Loading message while searching for the user's vehicle. */
-"current_trip_controller.detecting" = "מאתר את כלי התחבורה שלך...";
-
-/* Distance from user to vehicle. e.g. '0.2 mi away' */
-"current_trip_controller.distance_fmt" = "%@ ממך";
-
-/* Error when the API service is unavailable. */
-"current_trip_controller.error_no_service" = "לא ניתן להתחבר לשירות התחבורה.";
-
-/* Error message when the user's location is not available. */
-"current_trip_controller.location_unavailable" = "המיקום אינו זמין. אנא הפעל שירותי מיקום.";
-
-/* Section header when multiple vehicles are found on the selected route. */
-"current_trip_controller.multiple_vehicles" = "נמצאו מספר כלי תחבורה";
-
-/* Title for the current trip screen. */
-"current_trip_controller.my_trip" = "הנסיעה שלי";
-
-/* Message when the route has no real-time tracking data. */
-"current_trip_controller.no_realtime" = "אין מעקב זמן אמת עבור קו זה";
-
-/* Message when no active vehicle is found near the user on the selected route. */
-"current_trip_controller.no_results" = "לא נמצא כלי תחבורה פעיל במסלול זה בקרבתך";
-
 /* Button to retry finding the user's vehicle. */
 "current_trip_controller.retry" = "נסה שוב";
 
@@ -413,9 +389,6 @@
 /* Error message when the server rejects a duplicate ghost bus report. */
 "ghost_bus_report.error.already_reported" = "נסיעה זו כבר דווחה ממכשיר זה בעבר.";
 
-/* Title of the ghost bus submission error alert. */
-"ghost_bus_report.error.title" = "לא ניתן לשלוח דיווח";
-
 /* Footer under the submit button on the ghost bus form. Says who receives the report, and that location goes with it only when the rider shares it. %@ is the app name. Must not call the report anonymous: it carries the app's persistent user identifier. */
 "ghost_bus_report.footer_recipients_fmt" = "הדיווח שלך נשלח אל %@ ומשרד התחבורה לשיפור השירות.";
 
@@ -455,45 +428,22 @@
 /* Alert title when Live Activity fails to start */
 "live_activity.error.title" = "לא ניתן להתחיל מעקב";
 
-/* Toast shown when a Live Activity starts on the Lock Screen */
-"live_activity.no_upcoming_departures" = "זמן הגעה לא זמין";
 "live_activity.started.title" = "מעקב פעיל במסך הנעילה";
 
 /* Loading state text */
 "loading" = "טוען...";
 
-/* Description of why we need location services */
-"location_permission_bulletin.description_text" = "אנא אפשר ליישום גישה למיקומך לצורך איתור תחנות קרובות.";
-
-/* Title of the alert that appears to request your location. */
-"location_permission_bulletin.title" = "ברוכים הבאים!";
-
 /* Button that opens iOS Settings so the user can enable location services for the app. */
 "locationservices_alert_gotosettings.button" = "פתח בהגדרות";
 
-/* Body of the alert prompting the user to grant precise location. */
-"locationservices_alert_imprecise.message" = "לדיוק מרבי בזיהוי התחנות הקרובות ביותר אליך, מומלץ לאפשר מיקום מדויק בהגדרות המכשיר.";
-
-/* Title of the alert prompting the user to upgrade from approximate to precise location. %@ is the app name. */
-"locationservices_alert_imprecise.title" = "%@ פועל בצורה מיטבית עם מיקום מדויק";
-
-/* Cancel button in the precise-location alert; dismisses without raising accuracy from reduced to full. */
-"locationservices_alert_keep_precise_location_off.button" = "השאר מיקום מדויק כבוי";
-
 /* Cancel button in the location-permission alert; dismisses without granting authorization or opening Settings. */
 "locationservices_alert_keepoff.button" = "השאר מיקום כבוי";
-
-/* Title of the alert asking the user to enable location services. */
-"locationservices_alert_notdetermined.title" = "הפעלת שירותי מיקום";
 
 /* Body of the alert prompting the user to turn on location services. */
 "locationservices_alert_off.message" = "שירותי המיקום כבויים. לא נוכל לאתר תחנות קרובות באופן אוטומטי.";
 
 /* Title of the alert prompting the user to turn on location services. %@ is the app name. */
 "locationservices_alert_off.title" = "%@ פועל בצורה מיטבית עם שירותי המיקום שלך.";
-
-/* Button that grants one-time full-accuracy location for the current map session while keeping the default reduced-accuracy setting. */
-"locationservices_alert_request_precise_location_once.button" = "אפשר פעם אחת";
 
 /* Message shown when there are no logs to display */
 "log_viewer_controller.no_logs" = "אין יומנים זמינים.";
@@ -525,9 +475,6 @@
 /* Placeholder text for Bookmark Group. */
 "manage_groups_controller.text_field_placeholder" = "שם הקבוצה";
 
-/* Manage Groups controller title */
-"manage_groups_controller.title" = "עריכת קבוצות";
-
 /* Map controller for centering the map on the user's current location. */
 "map_controller.center_user_location" = "מרכז את המפה על מיקומי הנוכחי";
 
@@ -545,9 +492,6 @@
 
 /* Voiceover text for the button that opens the Map settings sheet, which covers the base map, points of interest, transit layers and other travel modes. */
 "map_controller.map_settings.accessibility_label" = "הגדרות מפה";
-
-/* Voiceover text indicating that this button toggles the base map type. */
-"map_controller.map_type.accessibility_label" = "סוג תצוגת מפה";
 
 /* Voiceover value combining the base map type with the number of enabled map layers. %1$@ is the base map type, %2$d is the layer count. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
 "map_controller.map_type.accessibility_value_with_layers_fmt" = "%1$@, %2$d שכבות פעילות";
@@ -657,17 +601,8 @@
 /* Basemap style: standard street map */
 "map_sheet.basemap_standard" = "רגיל";
 
-/* Map sheet section for display options like Points of Interest */
-"map_sheet.display_group" = "תצוגת מפה";
-
-/* Map sheet row label for the rental minimum-range filter */
-"map_sheet.minimum_range" = "טווח מינימלי";
-
 /* Range filter menu option imposing no minimum range */
 "map_sheet.minimum_range_any" = "הכל";
-
-/* Map sheet group header for non-transit mobility layers */
-"map_sheet.other_modes_group" = "אמצעי תחבורה נוספים";
 
 /* Button restoring the default map layer configuration */
 "map_sheet.reset" = "איפוס";
@@ -693,14 +628,8 @@
 /* Title of the Map sheet */
 "map_sheet.title" = "מפה";
 
-/* Map sheet group header for transit layers */
-"map_sheet.transit_group" = "תחבורה ציבורית";
-
 /* Title of the alert shown when location services are disabled for the app. */
 "map_status_alert.location_services_off.title" = "שירותי מיקום כבויים";
-
-/* Title of the alert shown when the user has restricted the app to reduced-accuracy location. */
-"map_status_alert.precise_location_off.title" = "מיקום מדויק כבוי";
 
 /* Displayed in the map status view at the top of the map when the user has declined to give the app access to their location */
 "map_status_view.location_services_unavailable" = "שירותי מיקום אינם זמינים";
@@ -876,9 +805,6 @@
 /* Vehicle occupancy is full */
 "occupancy_status.full" = "מלא לחלוטין";
 
-/* A format string that denotes that the associated occupancy status is historical data. e.g. 'Historical: Standing room only' */
-"occupancy_status.historical_fmt" = "היסטורי: %@";
-
 /* Vehicle occupancy is low */
 "occupancy_status.many_seats_available" = "מקומות ישיבה רבים פנויים";
 
@@ -954,12 +880,6 @@
 /* Footnote of the location onboarding screen; the argument is the app name */
 "onboarding.location.footnote_fmt" = "%@ משתמש במיקומך רק בזמן שהאפליקציה פתוחה.";
 
-/* Button the user taps to grant access to their location. */
-"onboarding.location.primary_button" = "השתמש במיקום שלי";
-
-/* Button the user can tap on to decline access to their location. */
-"onboarding.location.secondary_button" = "לא עכשיו";
-
 /* Title of the location onboarding screen */
 "onboarding.location.title" = "צפה בתחבורה סביבך";
 
@@ -978,17 +898,8 @@
 /* Footnote of the notifications onboarding screen */
 "onboarding.notifications.footnote" = "התראות מרכזיות בלבד. ללא ספאם.";
 
-/* Decline button when the notifications step appears alone */
-"onboarding.notifications.maybe_later_button" = "אולי מאוחר יותר";
-
 /* Badge shown when the notifications step appears alone for existing users */
 "onboarding.notifications.new_badge" = "חדש";
-
-/* Decline button on the notifications onboarding screen */
-"onboarding.notifications.not_now_button" = "לא עכשיו";
-
-/* Primary button on the notifications onboarding screen */
-"onboarding.notifications.primary_button" = "הפעל התראות";
 
 /* Title of the notifications onboarding screen */
 "onboarding.notifications.title" = "הישאר מעודכן בשינויים";
@@ -1040,21 +951,6 @@
 
 /* Title of the notification shown when the rider nears the stop they set a destination alert on. */
 "proximity_alert.notification.title" = "מתקרב לתחנה שלך";
-
-/* Reachability bulletin shown when the user has disabled cellular data for this app in iOS Settings. Both substituted values are the app name. */
-"reachability_bulletin.description.cellular_data_restricted_fmt" = "ליישום %1$@ אין גישה לנתונים סלולריים. אפשר נתונים סלולריים עבור %2$@ בהגדרות המכשיר.";
-
-/* Reachability bulletin for a cellular connection that can't access the Internet. */
-"reachability_bulletin.description.cellular_no_internet" = "אין גישה לאינטרנט דרך החיבור הסלולרי.";
-
-/* Reachability bulletin for a phone with no connection. */
-"reachability_bulletin.description.not_connected" = "אין חיבור לאינטרנט. נסה להתחבר דרך WiFi או נתונים סלולריים.";
-
-/* Reachability bulletin for a WiFi network that can't access the Internet. */
-"reachability_bulletin.description.wifi_no_internet" = "רשת ה-WiFi אינה מספקת גישה לאינטרנט.";
-
-/* Title of the alert that appears when the app can't connect to the server. */
-"reachability_bulletin.title" = "אין חיבור לאינטרנט";
 
 /* Title for a confirmation alert displayed before the user deletes all of their recent stops. */
 "recent_stops.confirmation_alert.title" = "האם אתה בטוח שברצונך למחוק את התחנות האחרונות?";
@@ -1308,27 +1204,6 @@
 /* Error shown when a tapped search result cannot be turned into something to display. */
 "search_results_sheet.unresolvable_result" = "לא ניתן לפתוח תוצאה זו.";
 
-/* Accessibility label for the button that clears the search query. */
-"search_sheet.clear_query" = "נקה";
-
-/* The transit agencies affected by this service alert. */
-"service_alert_controller.affected_agencies" = "מפעילים מושפעים";
-
-/* The routes affected by this service alert. */
-"service_alert_controller.affected_routes" = "קווים מושפעים";
-
-/* The stops affected by this service alert. */
-"service_alert_controller.affected_stops" = "תחנות מושפעות";
-
-/* The trips affected by this service alert. */
-"service_alert_controller.affected_trips" = "נסיעות מושפעות";
-
-/* As in 'this is in effect/occurring' from/to */
-"service_alert_controller.in_effect" = "בתוקף";
-
-/* Directs the user to tap on the link that comes at the end of the string. Learn more: <HYPERLINK IS INSERTED HERE> */
-"service_alert_controller.learn_more_fmt" = "מידע נוסף: %@";
-
 /* Settings > Accessibility > Toggle that tightens spacing on the new stop and trip screens */
 "settings_controller.accessibility_section.compact_stop_trip" = "דפי תחנה ונסיעה קומפקטיים";
 
@@ -1353,29 +1228,17 @@
 /* Settings section title for controlling which arrivals/departures are shown */
 "settings_controller.arrival_display_section.title" = "תצוגת הגעות ויציאות";
 
-/* Settings > Arrival & Departure Display > Toggle that shows the Arriving at XX:XX via route banner when opening a stop from a trip */
-"settings_controller.arrival_display_section.transfer_banner" = "הצג באנר הגעה במעבר קווים";
-
 /* Settings > Arrival & Departure Display > Footer describing the transfer banner and region time zone toggles */
 "settings_controller.arrival_display_section.footer" = "באנר הגעה מציג זמנים ביחס לזמן ההגעה שלך לתחנה.";
 
 /* Settings > Arrival & Departure Display > Opt-in toggle for displaying arrival clocks in the transit region's time zone */
 "settings_controller.arrival_display_section.region_time_zone" = "הצג זמנים לפי אזור הזמן של הרשת";
 
-/* Title for the departure filter selection alert */
-"settings_controller.arrival_filter.selector_title" = "הצג יציאות";
-
 /* Title for the departure filter setting row */
 "settings_controller.arrival_filter.title" = "הצג יציאות";
 
-/* Settings > Bike Mode > HealthKit denial or no-data toast */
-"settings_controller.bike_mode.healthkit_unavailable" = "לא ניתן לסנכרן מהירות מ-Health. משתמש במהירות רכיבה סטנדרטית.";
-
 /* Settings > Bike Mode > on/off toggle */
 "settings_controller.bike_mode.title" = "מצב אופניים";
-
-/* Settings > Bike Mode section > HealthKit toggle */
-"settings_controller.bike_mode.use_healthkit" = "השתמש בנתוני Health";
 
 /* Settings > Bike Mode section footer */
 "settings_controller.bike_mode_section.footer" = "משתמש במהירות רכיבה מהירה להערכת זמני הגעה.";
@@ -1397,15 +1260,6 @@
 
 /* Settings > Debug section title */
 "settings_controller.debug_section.title" = "ניפוי שגיאות (Debug)";
-
-/* Settings > Experimental section > Map panel toggle */
-"settings_controller.experimental_section.map_panel" = "השתמש בחלונית מפה חדשה";
-
-/* Settings > Experimental section > Footer indicating changes apply on relaunch */
-"settings_controller.experimental_section.map_panel.footer" = "יש להפעיל מחדש את האפליקציה.";
-
-/* Settings > Experimental section > New stop page toggle */
-"settings_controller.experimental_section.new_stop_page" = "השתמש בדף תחנה משודרג";
 
 /* Settings > Experimental section title */
 "settings_controller.experimental_section.title" = "ניסיוני";
@@ -1455,17 +1309,11 @@
 /* Settings > Walking Speed > Fast preset label */
 "settings_controller.walking_speed.fast" = "מהירה (~6.4 קמ\"ש)";
 
-/* Settings > Walking Speed > HealthKit denial or no-data toast */
-"settings_controller.walking_speed.healthkit_unavailable" = "לא ניתן לסנכרן מהירות מ-Health.";
-
 /* Settings > Walking Speed > Slow preset label */
 "settings_controller.walking_speed.slow" = "מתונה (~3.2 קמ\"ש)";
 
 /* Settings > Walking Speed section > Speed picker */
 "settings_controller.walking_speed.title" = "מהירות הליכה";
-
-/* Settings > Walking Speed section > HealthKit toggle */
-"settings_controller.walking_speed.use_healthkit" = "השתמש בנתוני Health";
 
 /* Settings > Walking Speed section title */
 "settings_controller.walking_speed_section.title" = "מהירות הליכה";
@@ -1473,20 +1321,11 @@
 /* A message that appears when a user's alarm is created. */
 "stop_controller.alarm_created_message" = "ההתראה נוצרה בהצלחה";
 
-/* A header for the arrivals and departures section of the stop controller. */
-"stop_controller.arrival_departure_header" = "הגעות ויציאות";
-
 /* Title for the menu that filters departures by data type */
 "stop_controller.arrival_filter.menu_title" = "סוג יציאה";
 
-/* Message shown when the Departure Type filter hides every departure at a stop */
-"stop_controller.arrival_filter.no_results" = "No departures match the current filter. Change the יציאה Type in the ⋯ menu.";
-
 /* An error message displayed when a stop is shown by tapping on a bookmark—and the bookmark doesn't seem to point to a valid stop any longer. This problem will occur when a transit agency changes its stop IDs, perhaps as part of an annual transit system realignment. */
 "stop_controller.bad_bookmark_error_message" = "This bookmark may not work anymore. Did your transit agency change something? Please delete and recreate the bookmark.";
-
-/* Title of the error shown when a stop is opened from a bookmark that no longer points to a valid stop. */
-"stop_controller.bad_bookmark_error_title" = "Broken סימנייה";
 
 /* A string listing the data providers (agencies) for this stop's data. It contains one or more providers separated by commas. e.g. Data provided by King County Metro, Sound Transit */
 "stop_controller.data_attribution_format" = "הנתונים מסופקים על ידי %@";
@@ -1496,27 +1335,6 @@
 
 /* Title shown when an external survey link cannot be opened */
 "stop_controller.external_survey_error.title" = "Can't Open Survey";
-
-/* Load More button */
-"stop_controller.load_more_button" = "טען עוד";
-
-/* A header for the past arrivals and departures section of the stop controller. */
-"stop_controller.past_departures_header" = "Past יציאהs";
-
-/* Header for past departures of a specific route */
-"stop_controller.past_departures_route_header" = "Past יציאהs - %@";
-
-/* Title of the message shown when the server has no stop at the requested ID. */
-"stop_controller.stop_not_found_title" = "תחנה Not Found";
-
-/* This is an instruction given to the user the first time they look at a stop view instructing them on how to access more options, including the ability to add alarms. */
-"stop_controller.swipe_spotlight_text.with_alarm" = "Swipe on a row to view more options, including adding alarms.";
-
-/* This is an instruction given to the user the first time they look at a stop view instructing them on how to access more options, EXCLUDING the ability to add alarms. */
-"stop_controller.swipe_spotlight_text.without_alarm" = "Swipe on a row to view more options.";
-
-/* Button to reveal departures that leave before the rider's transfer arrival. Parameter is the count of hidden departures. Plural forms live in Localizable.stringsdict; the value above is only the not-found fallback. */
-"stop_controller.transfer_show_earlier_departures_fmt" = "Show %d earlier departures";
 
 /* Spoken suffix on the currently-focused route chip. */
 "stop_header.chip.highlighted" = "highlighted on map";
@@ -1559,9 +1377,6 @@
 
 /* VoiceOver description of the bike divider. %d is bike minutes. */
 "stop_page.bike_divider_a11y_fmt" = "היציאות שמעל נקודה זו יוצאות לפני תום %d דקות הרכיבה שלך לתחנה";
-
-/* Divider between departures you'd miss on a bike and ones you can still catch. %d is the bike time in minutes. */
-"stop_page.bike_divider_fmt" = "%d דק׳ רכיבה — אפשר להספיק ליציאות הבאות";
 
 /* Shown in place of the minutes countdown when the vehicle is departing now */
 "stop_page.countdown.now" = "עכשיו";
@@ -1620,9 +1435,6 @@
 /* VoiceOver hint on the header card's walk-time button. */
 "stop_page.header.walk_a11y_hint" = "פותח הוראות הליכה לתחנה זו.";
 
-/* Button in the trip panel to start a Live Activity for this departure on the Lock Screen and Dynamic Island */
-"stop_page.live_activity.track" = "מעקב במסך הנעילה";
-
 /* Extends the departure time window */
 "stop_page.load_more" = "טען עוד";
 
@@ -1634,9 +1446,6 @@
 
 /* Stop page mode toggle: flat time-sorted list */
 "stop_page.mode.time" = "זמן";
-
-/* Button revealing recently departed trips. %d is the count. */
-"stop_page.past_toggle_fmt" = "קודמות · %d";
 
 /* Button hiding recently departed trips */
 "stop_page.past_toggle_hide" = "הסתר יציאות קודמות";
@@ -1761,18 +1570,6 @@
 /* VoiceOver description of the walk divider. %d is walk minutes. */
 "stop_page.walk_divider_a11y_fmt" = "היציאות שמעל נקודה זו יוצאות לפני תום %d דקות ההליכה שלך לתחנה";
 
-/* Divider between departures you'd miss on foot and ones you can still catch. %d is the walk time in minutes. */
-"stop_page.walk_divider_fmt" = "%d דק׳ הליכה — אפשר להספיק ליציאות הבאות";
-
-/* Title of the Sorting section */
-"stop_preferences_controller.sorting_section.header_title" = "Sort By";
-
-/* Sort by route option */
-"stop_preferences_controller.sorting_section.sort_by_route" = "Sort by route";
-
-/* Sort by time option */
-"stop_preferences_controller.sorting_section.sort_by_time" = "Sort by time";
-
 /* Title of the Edit Stop preferences controller */
 "stop_preferences_controller.title" = "העדפות תצוגת קווים";
 
@@ -1878,9 +1675,6 @@
 /* Button to proceed to next survey question */
 "survey_cell.next_button" = "Next";
 
-/* Button that opens an external survey in the browser */
-"survey_cell.open_external_survey_button" = "Open Survey";
-
 /* Message shown when an external survey link cannot be opened */
 "survey_launcher.external_survey_error.message" = "This survey link couldn't be opened. Please try again later.";
 
@@ -1892,9 +1686,6 @@
 
 /* Primary button on the survey launcher card; opens the survey. */
 "survey_launcher.take_survey_button" = "Take survey";
-
-/* Title of the survey launcher card on the stop screen. */
-"survey_launcher.title" = "סקר נוסעים";
 
 /* Message shown when an external survey link cannot be opened */
 "survey_vc.external_survey_error.message" = "This survey link couldn't be opened. Please try again later.";
@@ -1910,9 +1701,6 @@
 
 /* OK button on survey alerts */
 "survey_vc.ok_button" = "OK";
-
-/* Button that opens an external survey in the browser */
-"survey_vc.open_external_survey_button" = "Open Survey";
 
 /* Section header for survey questions */
 "survey_vc.questions_section_title" = "Questions";
@@ -1937,21 +1725,6 @@
 
 /* A notice when a transit alert doesn't have body text. */
 "transit_alert.no_additional_details.body" = "No additional details available.";
-
-/* Describes the next trip of this vehicle. e.g. Continues as 10 - Downtown Seattle */
-"trip_details_controller.continues_as_fmt" = "Continues as %@";
-
-/* Last report: <TIME> */
-"trip_details_controller.last_report_fmt" = "Last report: %@";
-
-/* Service alerts header in the trip details controller. */
-"trip_details_controller.service_alerts_footer" = "נסיעה Details";
-
-/* Button that moves the map to focus on the selected stop */
-"trip_details_controller.show_on_map" = "Show on Map";
-
-/* Describes the previous trip of this vehicle. e.g. Starts as 10 - Downtown Seattle */
-"trip_details_controller.starts_as_fmt" = "Starts as %@";
 
 /* Header above the trip's full stop list. %d is the number of stops. Plural forms live in Localizable.stringsdict; this value is only the not-found fallback. */
 "trip_page.all_stops_fmt" = "כל %d התחנות";
@@ -1989,9 +1762,6 @@
 /* Trip page menu item for reporting a scheduled vehicle that never arrived. */
 "trip_page.report_ghost_bus" = "דווח על אוטובוס שלא הגיע";
 
-/* Trip page button that lowers the sheet to reveal the trip's route on the map behind it. */
-"trip_page.show_on_map" = "הצג במפה";
-
 /* VoiceOver clause on a stop the vehicle has already served. */
 "trip_page.stop_list.a11y_passed" = "כבר עבר";
 
@@ -2019,18 +1789,6 @@
 /* Trip page button opening the route's schedule. */
 "trip_page.view_schedule" = "הצג לוח זמנים";
 
-/* Shown when the vehicle is arriving at the user's stop */
-"trip_progress.arriving_now" = "Arriving now";
-
-/* Estimated time of arrival to the user's stop. e.g. ~8 min to your stop */
-"trip_progress.eta_to_stop_fmt" = "~%d min to your stop";
-
-/* Shown when the vehicle has already passed the user's destination stop */
-"trip_progress.passed_your_stop" = "Passed your stop";
-
-/* Shows the current stop position. e.g. Stop 5 of 18 */
-"trip_progress.stop_count_fmt" = "תחנה %1$d of %2$d";
-
 /* Alert message when trip sharing fails. */
 "trip_sharing.share_error.message" = "Something went wrong while preparing the trip link. Please try again.";
 
@@ -2048,15 +1806,6 @@
 
 /* Voiceover text explaining that this stop is not part of the shared ride */
 "trip_stop.outside_ride.accessibility_label" = "Not part of the shared ride";
-
-/* Voiceover text explaining that the vehicle has already passed this stop */
-"trip_stop.passed_stop.accessibility_label" = "Passed stop";
-
-/* Voiceover text explaining that this stop is the user's destination */
-"trip_stop.user_destination.accessibility_label" = "Your destination";
-
-/* Voiceover text explaining that the vehicle is currently at this stop */
-"trip_stop.vehicle_location.accessibility_label" = "רכב is here";
 
 /* Suggested invocation phrase for Siri Shortcut */
 "user_activity_builder.show_me_my_bus" = "Show me my bus";
@@ -2135,24 +1884,6 @@
 
 /* Voiceover text describing no departures in the near-future. */
 "voiceover.bookmarkarrivaldata.value.noupcomingdepartures_fmt" = "No upcoming departures";
-
-/* A label for blind or low-vision users on the UI element that describes how long it takes to walk to the stop. */
-"walk_time_view.accessibility_label" = "Time to walk to stop";
-
-/* A label for blind or low-vision users on the UI element that describes how long it takes to bike to the stop. */
-"walk_time_view.accessibility_label_bike" = "Time to bike to stop";
-
-/* Accessibility string with placeholders for distance from stop, walking time to stop, and predicted arrival time. e.g. 1.2 miles. Takes 17 minutes to walk, arriving at 9:41 am */
-"walk_time_view.accessibility_value" = "%1$@. Takes %2$@ to walk, arriving at %3$@";
-
-/* Accessibility string with placeholders for distance from stop, biking time to stop, and predicted arrival time. e.g. 1.2 miles. Takes 6 minutes to bike, arriving at 9:41 am */
-"walk_time_view.accessibility_value_bike" = "%1$@. Takes %2$@ to bike, arriving at %3$@";
-
-/* Format string with placeholders for distance from stop, travel time to stop, and predicted arrival time. e.g. 1.2 miles, 17m: arriving at 09:41 A.M. */
-"walk_time_view.distance_time_fmt" = "%1$@, %2$@: arriving at %3$@";
-
-/* Accessibility label for the transfer arrival banner shown when navigating to a connecting stop. */
-"walk_time_view.transfer_accessibility_label" = "Transfer arrival time";
 
 /* Spoken value for the map weather control. First %@ is the temperature, second is the weather condition. */
 "weather.button_accessibility_value_format" = "%1$@, %2$@";

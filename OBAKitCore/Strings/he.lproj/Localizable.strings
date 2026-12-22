@@ -125,9 +125,6 @@
 /* This is button text that tells the user they can tap on it to learn more about the topic at hand. */
 "common.learn_more" = "מידע נוסף";
 
-/* Fallback title for the stop arrivals screen when the stop name is not yet available. */
-"common.live_arrivals" = "זמני הגעה בזמן אמת";
-
 /* Used to indicate that content is loading. */
 "common.loading" = "טוען…";
 
@@ -395,12 +392,6 @@
 /* Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past. */
 "formatters.time_fmt" = "%d דקות";
 
-/* Transfer arrival banner. First parameter is the arrival time, second is the route name and headsign. e.g. 'Arriving at 4:10 PM via 10 - Capitol Hill' */
-"formatters.transfer.arrival_banner_fmt" = "מגיע אל %1$@ דרך %2$@";
-
-/* Short text shown when a departure occurs at the same time as the rider's transfer arrival. */
-"formatters.transfer.on_arrival" = "עכשיו";
-
 /* VoiceOver lead-in before the spoken list of the next departures on a Live Activity, e.g. '…, later departures, 15 minutes, 22 minutes'. */
 "live_activity.a11y_later_departures" = "יציאות מאוחרות יותר";
 
@@ -418,12 +409,6 @@
 
 /* Title for the tip pointing at the map toolbar's basemap button when a region gains bike and scooter rental map layers */
 "map_layers_tip.title" = "חדש: אופניים וקורקינטים";
-
-/* Error when a route has no real-time vehicle tracking data. */
-"nearby_trip_matcher.error.no_realtime" = "אין נתוני מעקב בזמן אמת עבור קו זה.";
-
-/* Error when no transit stops are found near the user's location. */
-"nearby_trip_matcher.error.no_stops" = "לא נמצאו תחנות בסביבה.";
 
 /* Bus. Used for short- and long-distance bus routes. */
 "route_type.bus" = "אוטובוס";
