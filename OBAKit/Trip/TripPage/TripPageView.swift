@@ -74,7 +74,6 @@ struct TripPageRootView: View {
         )
         .defaultAppStorage(userDefaults)
         .environment(\.obaFormatters, formatters)
-        .accessibilityIdentifier("oba.trip_page.view")
     }
 }
 
@@ -214,6 +213,7 @@ struct TripPageView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
+            .accessibilityIdentifier("oba.trip_page.view")
         }
         .background(Color(uiColor: .systemGroupedBackground))
         // On the VStack, NOT on the ScrollView inside it. Inset here shortens the
