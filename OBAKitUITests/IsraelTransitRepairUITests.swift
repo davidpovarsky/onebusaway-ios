@@ -418,7 +418,9 @@ final class IsraelTransitRepairUITests: XCTestCase {
 
         let transfers = try revealOption(option("transfers"))
         XCTAssertEqual(transfers.value as? String, "1")
-        transfers.tap()
+        // The row is one switch element; in Hebrew the control is at its left edge,
+        // and a tap on the label in the middle does not flip it.
+        transfers.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
         XCTAssertEqual(transfers.value as? String, "0")
 
         try decreaseMaximumTime(option("walk_minutes"), from: 120, to: 119)
