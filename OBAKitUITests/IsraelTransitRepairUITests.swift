@@ -46,8 +46,6 @@ final class IsraelTransitRepairUITests: XCTestCase {
 
         // Look for search bar or search icon
         let candidates = [
-            app.searchFields["oba.search_field"],
-            app.textFields["oba.search_field"],
             app.searchFields["oba.search_bar"],
             app.otherElements["oba.search_bar"].searchFields.firstMatch,
             app.searchFields.firstMatch,
@@ -70,8 +68,6 @@ final class IsraelTransitRepairUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
 
         let activeFields = [
-            app.searchFields["oba.search_field"],
-            app.textFields["oba.search_field"],
             app.searchFields["oba.search_bar"],
             app.searchFields.firstMatch,
             app.textFields.firstMatch
@@ -156,8 +152,6 @@ final class IsraelTransitRepairUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
 
         let searchField = [
-            app.textFields["oba.search_field"],
-            app.searchFields["oba.search_field"],
             app.searchFields.firstMatch,
             app.textFields.firstMatch
         ].first(where: { $0.waitForExistence(timeout: 5.0) })
@@ -222,7 +216,6 @@ final class IsraelTransitRepairUITests: XCTestCase {
         ].first(where: { $0.waitForExistence(timeout: 5) }))
         search.tap()
         let field = try XCTUnwrap([
-            app.textFields["oba.search_field"], app.searchFields["oba.search_field"],
             app.searchFields.firstMatch, app.textFields.firstMatch
         ].first(where: { $0.waitForExistence(timeout: 5) }))
         field.tap()
@@ -469,7 +462,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertTrue(isHittable, "The fixture search entry must be tappable before opening search")
         search.tap()
         return try XCTUnwrap([
-            app.textFields["oba.search_field"], app.searchFields["oba.search_field"]
+            app.searchFields.firstMatch
         ].first(where: { $0.waitForExistence(timeout: 3) }))
     }
 
@@ -478,7 +471,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
                   useRouteFixture: true)
         XCTAssertTrue(try locateAndVerifyMap().exists)
         let search = try XCTUnwrap([
-            app.buttons["home_search_button"], app.searchFields["oba.search_field"],
+            app.buttons["home_search_button"], app.searchFields.firstMatch,
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
         ].first(where: { $0.waitForExistence(timeout: 3) }))
         XCTAssertTrue(search.isEnabled)
@@ -566,7 +559,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
         )
         XCTAssertTrue(try locateAndVerifyMap().exists)
         let search = try XCTUnwrap([
-            app.buttons["home_search_button"], app.searchFields["oba.search_field"],
+            app.buttons["home_search_button"], app.searchFields.firstMatch,
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
         ].first(where: { $0.waitForExistence(timeout: 3) }))
         if useMapPanel {

@@ -143,6 +143,7 @@ struct StopPageActionRow: View {
         }
         .filledCircleSurface()
         .accessibilityLabel(Strings.more)
+        .accessibilityIdentifier("oba.stop_details.more")
         .largeContentViewer(Strings.more, systemImage: "ellipsis")
     }
 

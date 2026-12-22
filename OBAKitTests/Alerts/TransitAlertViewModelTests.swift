@@ -57,6 +57,20 @@ final class TransitAlertViewModelTests {
         #expect(longVM.subtitle == String(repeating: "A", count: 256))
     }
 
+    @Test func missingPublicationTimeShowsNoInventedDate() throws {
+        let alert = try Fixtures.dictionaryToModel(type: ServiceAlert.self, dictionary: [
+            "id": "mot:alert:without-publication",
+            "activeWindows": [], "allAffects": [], "consequences": [],
+            "summary": ["lang": "en", "value": "Provider notice"],
+            "description": ["lang": "en", "value": "Original message body"]
+        ])
+        let viewModel = TransitAlertDataListViewModel(alert, forLocale: Locale(identifier: "en"))
+
+        #expect(alert.createdAt == nil)
+        #expect(viewModel.title == "Provider notice")
+        #expect(viewModel.body == "Original message body")
+    }
+
     @Test func testNilTitleAndBodyFallbackToEmptyString() {
         let emptyAlert = MockAlert(titleText: nil, bodyText: nil, urlValue: nil)
         let vm = TransitAlertDataListViewModel(emptyAlert, forLocale: Locale(identifier: "en"))
