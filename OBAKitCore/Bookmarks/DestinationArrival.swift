@@ -37,8 +37,8 @@ public struct DestinationArrival: Equatable, Sendable {
     /// the card shows next to it.
     ///
     /// The origin is located by `origin.stopSequence` (its index in the trip's
-    /// stop list), falling back to the first visit to its stop ID if the two
-    /// disagree. The destination must come *after* the origin, so a loop trip
+    /// stop list), falling back to its stop ID if the two disagree and the trip
+    /// visits that stop once. The destination must come *after* the origin, so a loop trip
     /// that visits the destination before the origin does not report a time
     /// that has already passed.
     ///
@@ -74,11 +74,12 @@ public struct DestinationArrival: Equatable, Sendable {
     }
 
     private static func originIndex(of origin: ArrivalDeparture, in stopTimes: [TripStopTime]) -> Int? {
-        let sequence = origin.stopSequence
-        if stopTimes.indices.contains(sequence), stopTimes[sequence].stopID == origin.stopID {
+        if let sequence = origin.stopSequence, stopTimes.indices.contains(sequence), stopTimes[sequence].stopID == origin.stopID {
             return sequence
         }
-        return stopTimes.firstIndex { $0.stopID == origin.stopID }
+        // Without a matching sequence, a stop the trip visits twice stays unknown.
+        let matches = stopTimes.indices.filter { stopTimes[$0].stopID == origin.stopID }
+        return matches.count == 1 ? matches.first : nil
     }
 }
 
