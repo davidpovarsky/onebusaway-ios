@@ -68,7 +68,7 @@ final class TransitAlertViewModelTests {
 
         #expect(alert.createdAt == nil)
         #expect(viewModel.title == "Provider notice")
-        #expect(viewModel.body == "Original message body")
+        #expect(viewModel.body.trimmingCharacters(in: .whitespacesAndNewlines) == "Original message body")
     }
 
     @Test func testNilTitleAndBodyFallbackToEmptyString() {

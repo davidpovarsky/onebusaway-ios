@@ -2601,3 +2601,6 @@
 
 /* Title for the route picker screen where the user selects their transit route. */
 "route_picker.title" = "اختر خطك";
+
+/* No scheduled time */
+"trip_stop.no_time" = "لا يتوفر وقت";

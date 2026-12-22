@@ -2601,3 +2601,6 @@
 
 /* Title for the route picker screen where the user selects their transit route. */
 "route_picker.title" = "Sélectionnez votre ligne";
+
+/* No scheduled time */
+"trip_stop.no_time" = "Heure non disponible";
