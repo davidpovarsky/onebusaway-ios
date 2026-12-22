@@ -30,7 +30,7 @@ final class TripDetailsModelOperationTests: OBATestCase {
         dataLoader = (restService.dataLoader as! MockDataLoader)
     }
 
-    func checkExpectations(_ tripDetails: TripDetails) {
+    func checkExpectations(_ tripDetails: TripDetails) throws {
         #expect(tripDetails.frequency == nil)
 
         #expect(tripDetails.tripID == self.tripID)
@@ -56,8 +56,10 @@ final class TripDetailsModelOperationTests: OBATestCase {
         #expect(stopTime.distanceAlongTrip == 0)
         expectClose(tripDetails.stopTimes[1].distanceAlongTrip!, 337.331, within: 0.001)
         for time in tripDetails.stopTimes {
-            #expect(time.arrivalDate >= tripDetails.serviceDate)
-            #expect(time.departureDate >= time.arrivalDate)
+            let arrival = try #require(time.arrivalDate)
+            #expect(arrival >= tripDetails.serviceDate)
+            let departure = try #require(time.departureDate)
+            #expect(departure >= arrival)
         }
 
         #expect(tripDetails.previousTrip!.id == "1_18196851")
@@ -74,7 +76,7 @@ final class TripDetailsModelOperationTests: OBATestCase {
         dataLoader.mock(URLString: vehicleTripAPIPath, with: data)
 
         let trip = try await restService.getVehicleTrip(vehicleID: vehicleID).entry
-        self.checkExpectations(trip)
+        try self.checkExpectations(trip)
     }
 
     @Test func `Loading trip details success`() async throws {
@@ -82,7 +84,7 @@ final class TripDetailsModelOperationTests: OBATestCase {
         dataLoader.mock(URLString: tripDetailsAPIPath, with: data)
 
         let trip = try await restService.getTrip(tripID: tripID, vehicleID: "12345", serviceDate: Date()).entry
-        self.checkExpectations(trip)
+        try self.checkExpectations(trip)
     }
 
     /// Not every server sends a stop's distance. An absent one is `nil`, not `0`.

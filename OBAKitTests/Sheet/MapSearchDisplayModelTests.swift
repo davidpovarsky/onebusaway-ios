@@ -79,10 +79,11 @@ final class MapSearchDisplayModelTests {
         model.show(mapItem: priorItem, animated: true, owner: .mapItem(priorItem))
         #expect(model.cameraTarget != nil)
         let emptyRoute = try RouteStopsUIKitFixtures.decode(
-            RouteStopsUIKitFixtures.responseData(empty: true)
+            // One point: bounds that exist but have no size.
+            RouteStopsUIKitFixtures.responseData(empty: true, polylines: emptyRect ? ["_p~iF~ps|U"] : [])
         )
         if emptyRect {
-            emptyRoute.mapRect = MKMapRect(x: 100, y: 100, width: 0, height: 0)
+            #expect(emptyRoute.mapRect.isEmpty && !emptyRoute.mapRect.isNull)
         } else {
             #expect(emptyRoute.mapRect.isNull)
         }

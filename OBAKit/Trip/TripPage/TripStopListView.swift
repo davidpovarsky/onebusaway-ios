@@ -252,6 +252,8 @@ private struct TripStopRow: View {
 
         if let date = row.date {
             clauses.append(formatters.timeFormatter.string(from: date))
+        } else {
+            clauses.append(OBALoc("trip_stop.no_time", value: "No time available", comment: "No scheduled time"))
         }
         if row.isVehicleHere {
             clauses.append(OBALoc("trip_page.stop_list.a11y_vehicle_here", value: "vehicle is here", comment: "VoiceOver clause on the stop the vehicle is currently at."))

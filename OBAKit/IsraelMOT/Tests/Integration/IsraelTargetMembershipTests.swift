@@ -106,7 +106,7 @@ struct IsraelTargetMembershipTests {
             from: JSONSerialization.data(withJSONObject: MOTRegionFactory.makeIsraelRegionJSON()))
         #expect(region.regionIdentifier == 972)
         let all = Bookmark(name: "QA stop", regionIdentifier: 972, stop: stop)
-        let pinned = Bookmark(name: "QA route", regionIdentifier: 972, arrivalDeparture: target)
+        let pinned = try #require(Bookmark(name: "QA route", regionIdentifier: 972, arrivalDeparture: target))
         let wrong = Bookmark(name: "Other region", regionIdentifier: 1, stop: stop)
         let result = await IsraelWidgetArrivalsClient.shared.loadDepartures(
             for: [all, pinned, wrong], in: region, apiKey: "fixture", appVersion: "1.0",

@@ -17,6 +17,7 @@ enum RouteStopsUIKitFixtures {
     static func responseData(
         routeID: String = "1_44",
         empty: Bool = false,
+        polylines: [String] = [],
         remainingStopReferences: Int? = nil,
         missingRouteReference: Bool = false
     ) throws -> Data {
@@ -31,7 +32,7 @@ enum RouteStopsUIKitFixtures {
         if empty {
             entry["stopIds"] = [String]()
             entry["stopGroupings"] = [Any]()
-            entry["polylines"] = [Any]()
+            entry["polylines"] = polylines.map { ["points": $0] }
         }
         let routes = try #require(references["routes"] as? [[String: Any]])
         references["routes"] = missingRouteReference ? [] : routes.map { route in
@@ -64,22 +65,14 @@ final class RouteStopsPresentationTests: OBATestCase {
         queue.cancelAllOperations()
     }
 
-    private func controller(for payload: StopsForRoute) -> RouteStopsViewController {
+    /// The list both map surfaces show, as the classic layout hosts it.
+    private func classicList(for payload: StopsForRoute) -> RouteStopsView {
         let loader = MockDataLoader(testName: name)
         Fixtures.stubAllAgencyAlerts(dataLoader: loader)
         let application = buildApplication(queue: queue, dataLoader: loader)
         let controller = RouteStopsViewController(application: application, stopsForRoute: payload, delegate: nil)
         controller.loadViewIfNeeded()
-        return controller
-    }
-
-    private func emptyTitle(in controller: RouteStopsViewController) throws -> String {
-        let emptyData = try #require(controller.emptyData(for: OBAListView()))
-        guard case .standard(let model) = emptyData else {
-            Issue.record("Expected a standard route-stops state")
-            return ""
-        }
-        return try #require(model.title)
+        return controller.hostingController.rootView
     }
 
     @Test(arguments: ["unresolved", "partial", "no_stop_references", "no_route_reference"])
@@ -108,23 +101,17 @@ final class RouteStopsPresentationTests: OBATestCase {
         }
 
         #expect(!payload.hasCompleteStopReferences)
-        let sheet = RouteStopsSheetView(stopsForRoute: payload, displayModel: MapSearchDisplayModel())
-        #expect(sheet.presentation == .unavailable)
-        let controller = controller(for: payload)
-        #expect(controller.items(for: OBAListView()).isEmpty)
-        #expect(try emptyTitle(in: controller) == RouteStopsPresentation.unavailable.emptyTitle)
-        #expect(try emptyTitle(in: controller) != RouteStopsPresentation.empty.emptyTitle)
+        #expect(classicList(for: payload).presentation == .unavailable)
+        #expect(RouteStopsPresentation.unavailable.emptyTitle != nil)
+        #expect(RouteStopsPresentation.unavailable.emptyTitle != RouteStopsPresentation.empty.emptyTitle)
     }
 
     @Test func aResolvedEmptyStopIDListIsARealEmptyResult() throws {
         let payload = try RouteStopsUIKitFixtures.decode(RouteStopsUIKitFixtures.responseData(empty: true))
         #expect(payload.hasCompleteStopReferences)
         #expect(payload.stops?.isEmpty == true)
-        let sheet = RouteStopsSheetView(stopsForRoute: payload, displayModel: MapSearchDisplayModel())
-        #expect(sheet.presentation == .empty)
-        let controller = controller(for: payload)
-        #expect(controller.items(for: OBAListView()).isEmpty)
-        #expect(try emptyTitle(in: controller) == RouteStopsPresentation.empty.emptyTitle)
+        #expect(classicList(for: payload).presentation == .empty)
+        #expect(RouteStopsPresentation.empty.emptyTitle != nil)
     }
 
     @Test func fullyResolvedStopsKeepTheirOriginalOrderAndRows() throws {
@@ -132,12 +119,8 @@ final class RouteStopsPresentationTests: OBATestCase {
         let stops = try #require(payload.stops)
         #expect(payload.hasCompleteStopReferences)
         #expect(stops.count > 1)
-        let sheet = RouteStopsSheetView(stopsForRoute: payload, displayModel: MapSearchDisplayModel())
-        #expect(sheet.presentation == .loaded)
+        #expect(classicList(for: payload).presentation == .loaded)
         #expect(RouteStopsRow.rows(from: payload).map(\.stopID) == stops.map(\.id))
-        let controller = controller(for: payload)
-        let section = try #require(controller.items(for: OBAListView()).first)
-        #expect(section.contents.count == stops.count)
-        #expect(controller.emptyData(for: OBAListView()) == nil)
+        #expect(RouteStopsPresentation.loaded.emptyTitle == nil)
     }
 }

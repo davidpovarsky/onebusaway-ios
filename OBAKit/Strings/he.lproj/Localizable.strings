@@ -3070,3 +3070,6 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "פרנהייט (°F)";
+
+/* No scheduled time */
+"trip_stop.no_time" = "אין זמן זמין";

@@ -107,7 +107,7 @@ extension Sequence where Element == ArrivalDeparture {
             // Without a sequence, separate visits cannot be identified as a
             // terminal arrival/departure pair. Preserve every supplied visit.
             guard arrDep.stopSequence != nil else {
-                result.append(arrDep)
+                slots.append(VisitSlot(entry: arrDep, nonZeroSequence: nil, hasTerminalEntry: false))
                 continue
             }
 

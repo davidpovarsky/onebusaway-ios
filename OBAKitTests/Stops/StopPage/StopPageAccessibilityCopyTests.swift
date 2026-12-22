@@ -131,7 +131,7 @@ struct StopPageAccessibilityCopyTests {
 
     @MainActor
     private func hebrewPluralFormat(_ key: String) throws -> String {
-        let path = try #require(Bundle(for: DonationCell.self).path(forResource: "he", ofType: "lproj"))
+        let path = try #require(Bundle.obaKit.path(forResource: "he", ofType: "lproj"))
         let bundle = try #require(Bundle(path: path))
         // Bundle lookup retains the stringsdict rules attached to the format.
         let format = bundle.localizedString(forKey: key, value: "MISSING_HEBREW_FORMAT", table: nil)

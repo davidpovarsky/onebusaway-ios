@@ -5,7 +5,6 @@
 
 import Foundation
 
-private nonisolated final class MOTPlannerOptionsBundleToken: NSObject {}
 
 /// Options used by the official MOT planner. Time limits are minutes, not
 /// OTPKit's maximum walking distance in meters.
@@ -35,7 +34,7 @@ nonisolated public struct MOTPlannerOptions: Codable, Equatable, Sendable {
         case invalidTravelMinutes(Int)
 
         public var errorDescription: String? {
-            let bundle = Bundle(for: MOTPlannerOptionsBundleToken.self)
+            let bundle = Bundle.module
             switch self {
             case .noTransportations:
                 return NSLocalizedString(

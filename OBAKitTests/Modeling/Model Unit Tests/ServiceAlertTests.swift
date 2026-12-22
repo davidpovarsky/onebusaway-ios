@@ -490,7 +490,7 @@ final class ServiceAlertTests: OBATestCase {
         #expect(alert.situationDescription == nil)
         #expect(alert.urlString == nil)
         #expect(alert.activeWindows.isEmpty)
-        #expect(alert.publicationWindows.isEmpty)
+        #expect(alert.publicationWindows?.isEmpty == true)
         #expect(alert.affectedEntities.isEmpty)
         #expect(alert.consequences.isEmpty)
     }

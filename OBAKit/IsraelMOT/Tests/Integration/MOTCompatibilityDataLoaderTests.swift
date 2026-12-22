@@ -1304,8 +1304,8 @@ struct MOTCompatibilityDataLoaderTests {
         #expect(tripDetails.timeZone == "Asia/Jerusalem")
         #expect(!tripDetails.stopTimes.isEmpty)
         #expect(tripDetails.trip != nil)
-        #expect(tripDetails.trip.routeID == "mot:route:33285")
-        #expect(tripDetails.trip.shapeID == "mot:shape:33285")
+        #expect(tripDetails.trip?.routeID == "mot:route:33285")
+        #expect(tripDetails.trip?.shapeID == "mot:shape:33285")
 
         // Verify strictly resolvable references
         #expect(response.references?.routes.count == 1)

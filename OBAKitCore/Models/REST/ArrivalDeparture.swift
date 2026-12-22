@@ -158,7 +158,7 @@ public final class ArrivalDeparture: NSObject, Identifiable, Decodable, HasRefer
         status: String = "default",
         stopID: StopID,
         stop: Stop? = nil,
-        stopSequence: Int = 0,
+        stopSequence: Int? = 0,
         totalStopsInTrip: Int? = nil,
         tripHeadsign: String? = nil,
         tripID: TripIdentifier,

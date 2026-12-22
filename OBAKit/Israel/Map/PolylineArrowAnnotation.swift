@@ -68,7 +68,7 @@ final class PolylineArrowAnnotationView: MKAnnotationView {
         let configuration = UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)
         image = UIImage(systemName: "chevron.up", withConfiguration: configuration)?
             .withTintColor(arrow.tintColor, renderingMode: .alwaysOriginal)
-        transform = PolylineDirectionArrows.viewTransform(headingDegrees: arrow.headingDegrees)
+        transform = CGAffineTransform(rotationAngle: CGFloat(arrow.headingDegrees) * .pi / 180)
         alpha = arrow.alpha
         centerOffset = .zero
     }

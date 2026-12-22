@@ -153,7 +153,8 @@ final class ScheduleForRouteTests: OBATestCase {
         return try #require(calendar.date(from: components))
     }
 
-    private func formatHourMinute(_ date: Date, timeZone: TimeZone) -> String {
+    private func formatHourMinute(_ date: Date?, timeZone: TimeZone) -> String? {
+        guard let date else { return nil }
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
