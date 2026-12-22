@@ -5,7 +5,7 @@
 "api_error.cellular_data_restricted_fmt" = "현재 %1$@의 셀룰러 데이터 사용이 허용되어 있지 않습니다. 설정 > 셀룰러로 이동하여 %2$@의 셀룰러 데이터를 켜거나 WiFi 네트워크에 연결해 주세요.";
 
 /* An error shown when the server returns data the app can't understand, indicating a likely server-side issue. */
-"api_error.decoding_failure" = "서버가 예기치 않은 데이터를 반환했습니다. 서버에 문제가 있는 것으로 보입니다. 잠시 후 다시 시도해 주세요.";
+"api_error.decoding_failure" = "서버가 이 앱에서 읽을 수 없는 데이터를 반환했습니다. 보통 정류장 또는 기관 피드 문제입니다. 잠시 후 다시 시도해 주세요.";
 
 /* An error message that informs the user that the wrong kind of content was received from the server. */
 "api_error.invalid_content_type_fmt" = "서버에서 %1$@ 데이터를 받을 것으로 예상했지만 %2$@ 데이터를 받았습니다.";
@@ -31,10 +31,19 @@
 "api_error.server_error_fmt" = "%@ 서버가 요청을 처리하는 중 오류가 발생했습니다. 다시 시도해 주세요.";
 
 /* An error shown when the regional transit server is unavailable. The first substituted value is the region name, the second is the app name. */
-"api_error.server_unavailable_fmt" = "%1$@ 서버가 현재 다운된 것으로 보여 %2$@에서 이 지역의 대중교통 정보를 표시할 수 없습니다. 서버가 복구되면 앱이 다시 정상적으로 작동합니다.";
+"api_error.server_unavailable_fmt" = "%1$@ 서버에 연결할 수 없습니다. 현재 %2$@에서 이 지역의 대중교통 정보를 표시할 수 없습니다. 서버가 중단되었거나 VPN 또는 방화벽이 접속을 막고 있을 수 있습니다.";
 
 /* An error message that tells the user that surveys are not available. */
 "api_error.survey_service_not_configured" = "이 지역에서는 설문조사 서비스를 사용할 수 없습니다.";
+
+/* Arrivals cannot load without a region */
+"arrivals.no_service" = "선택된 대중교통 지역이 없습니다.";
+
+/* Shown when a location fix fails or times out */
+"nearby.location_failed" = "현재 위치를 찾을 수 없습니다. 다시 시도하세요.";
+
+/* Shown when offline */
+"nearby.offline" = "오프라인 상태입니다. 주변 노선을 찾을 수 없습니다.";
 
 /* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
 "common.add_alarm" = "미리 알림 추가";
@@ -119,9 +128,6 @@
 
 /* This is button text that tells the user they can tap on it to learn more about the topic at hand. */
 "common.learn_more" = "더 알아보기";
-
-/* Fallback title for the stop arrivals screen when the stop name is not yet available. */
-"common.live_arrivals" = "실시간 도착 정보";
 
 /* Used to indicate that content is loading. */
 "common.loading" = "불러오는 중…";
@@ -343,6 +349,9 @@
 /* Describes an on-time departure. e.g. departed on time. */
 "formatters.deviation.departure_past_on_time" = "정시에 출발함";
 
+/* Last segment of a stop's route label on the map, counting the routes that didn't fit. The argument is the number of hidden routes. e.g. '+2' after '65 | 75 | 372' */
+"formatters.map_route_pill_overflow_fmt" = "+%d";
+
 /* Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…' */
 "formatters.map_routes_overflow_fmt" = "%@…";
 
@@ -382,23 +391,17 @@
 /* Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past. */
 "formatters.time_fmt" = "%d분";
 
-/* Transfer arrival banner. First parameter is the arrival time, second is the route name and headsign. e.g. 'Arriving at 4:10 PM via 10 - Capitol Hill' */
-"formatters.transfer.arrival_banner_fmt" = "%2$@ 이용, %1$@ 도착";
+/* Said about a transit stop where a rider in a wheelchair can board (GTFS wheelchair_boarding 1: some vehicles at the stop can be boarded in a wheelchair). Read by VoiceOver. */
+"formatters.wheelchair_boarding.accessible" = "휠체어 이용 가능";
 
-/* Short text shown when a departure occurs at the same time as the rider's transfer arrival. */
-"formatters.transfer.on_arrival" = "지금";
+/* Said about a transit stop where a rider in a wheelchair cannot board (GTFS wheelchair_boarding 2). Shown next to the wheelchair symbol on the stop page, and read by VoiceOver. */
+"formatters.wheelchair_boarding.not_accessible" = "휠체어 이용 불가";
 
 /* The body of the tip pointing at the map toolbar's basemap button, which opens the Map sheet where the rental layers are turned on and off */
 "map_layers_tip.message" = "지도에 자전거와 킥보드를 표시하려면 여기를 누르세요.";
 
 /* Title for the tip pointing at the map toolbar's basemap button when a region gains bike and scooter rental map layers */
 "map_layers_tip.title" = "신규: 자전거 및 킥보드";
-
-/* Error when a route has no real-time vehicle tracking data. */
-"nearby_trip_matcher.error.no_realtime" = "이 노선에는 실시간 차량 추적 데이터가 없습니다.";
-
-/* Error when no transit stops are found near the user's location. */
-"nearby_trip_matcher.error.no_stops" = "주변에서 정류장을 찾을 수 없습니다.";
 
 /* Bus. Used for short- and long-distance bus routes. */
 "route_type.bus" = "버스";
@@ -435,6 +438,12 @@
 
 /* Shown on a Live Activity when ActivityKit marks it stale (no recent update). */
 "live_activity.stale_warning" = "이 데이터가 오래되었을 수 있습니다.";
+
+/* Shown under the arrivals on a rider's first Live Activity on the Lock Screen, explaining how to remove it. The direction is the Lock Screen's swipe; in right-to-left languages it is mirrored. */
+"live_activity.dismiss_hint" = "왼쪽으로 쓸어서 닫기";
+
+/* Shown on a Live Activity Dynamic Island when all tracked departures have passed and no upcoming departure is available yet. */
+"live_activity.no_upcoming_departures" = "예정된 출발 없음";
 
 /* Error shown when a location request is made without authorization */
 "location_service.error.not_authorized" = "위치 접근 권한이 없습니다.";
@@ -510,7 +519,6 @@
 
 /* Accessibility label  that toggles the selection state of a survey option. */
 "surveys.accessibility_tap_toggle_selection" = "탭하여 선택 전환";
-
 
 /* Clock time with a timezone badge, e.g. 4:00 PM (PST). First argument is the clock. Second is the badge. */
 "timezone.clock_with_badge_fmt" = "%1$@ (%2$@)";
@@ -599,6 +607,16 @@
 /* Weather condition label for windy conditions. */
 "weather.condition.wind" = "바람";
 
+/* Label of the bookmark control in Control Center before a bookmark is picked for it, or after its bookmark was deleted. */
+"widget.control.choose_bookmark" = "즐겨찾기 선택";
+
+/* Subtitle of the Primary Bookmark Control Center control prompting the rider to add a bookmark. */
+"widget.control.next_bus.empty_subtitle" = "즐겨찾기 추가";
+
+/* Title of the Primary Bookmark Control Center control when no bookmarks are saved. */
+"widget.control.next_bus.empty_title" = "기본 즐겨찾기";
+
+
 /* Widget empty state. Quotes the bookmark editor's switch title (edit_bookmark_controller.show_in_today_view_switch_title); keep the two identical. */
 "widget.empty_state" = "즐겨찾기에서 ‘투데이 보기 위젯에 표시’를 켜면 여기에 표시됩니다.";
 
@@ -614,5 +632,194 @@
 /* Widget row subtitle when a bookmark has no departures soon. %d is a number of minutes (currently always 60); the abbreviation avoids plural agreement. */
 "widget.no_departures_in_next_minutes_fmt" = "앞으로 %d분 동안 출발 없음";
 
+/* Home screen widget header when the device is offline and the departures shown are the last ones the widget saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"widget.offline_saved_fmt" = "오프라인, %@에 저장됨";
+
+/* VoiceOver accessibility label for the button that shows the next page of bookmarks in the home screen widget. */
+"widget.pagination.next_page" = "다음 페이지";
+
+/* VoiceOver accessibility label for the current bookmark page in the home screen widget, e.g. 'Page 1 of 3'. */
+"widget.pagination.page_indicator_fmt" = "%2$d페이지 중 %1$d페이지";
+
+/* VoiceOver accessibility label for the button that shows the previous page of bookmarks in the home screen widget. */
+"widget.pagination.previous_page" = "이전 페이지";
+
 /* Widget row subtitle when departures for a bookmark are not loaded yet. Tapping opens the stop in the app. */
 "widget.tap_for_more_information" = "자세한 정보를 보려면 탭하세요";
+
+/* An error shown when the server answers HTTP 429 Too Many Requests. The substituted value is the app name. */
+"api_error.rate_limited_fmt" = "%@에 현재 처리할 수 있는 것보다 많은 요청이 들어오고 있습니다. 1분 후에 다시 시도해 주세요.";
+
+/* Explanation of an error where a Wi-Fi network requires signing in on a login page. */
+"error_report.explanation.captive_portal" = "연결된 Wi-Fi 네트워크에서 인터넷에 연결하려면 로그인이 필요합니다. 로그인하거나 셀룰러로 전환해 주세요.";
+
+/* Explanation of an error where cellular data is turned off for the app. The substituted value is the app name. */
+"error_report.explanation.cellular_data_restricted_fmt" = "%@에서 셀룰러 데이터를 사용할 수 없도록 설정되어 있습니다. 설정 > 셀룰러에서 켜거나 Wi-Fi에 연결해 주세요.";
+
+/* Explanation of an error the app doesn't recognize. 'These details' are the support details shown below it. */
+"error_report.explanation.fallback" = "예기치 않은 문제가 발생했습니다. 일시적인 오류일 수 있습니다. 다시 시도해 보시고, 문제가 계속되면 아래 세부 정보를 지원팀에 보내 주세요. 문제 해결에 도움이 됩니다.";
+
+/* Explanation of an error where the server's response couldn't be read. */
+"error_report.explanation.invalid_response_data" = "서버가 응답했지만 데이터가 불완전하거나 읽을 수 없는 형식입니다. 보통 휴대폰이 아니라 운영 기관 피드의 문제입니다.";
+
+/* Explanation of an error where no transit region is selected. The substituted value is the app name. */
+"error_report.explanation.no_region_selected_fmt" = "%@을(를) 사용하려면 대중교통 지역을 선택해야 합니다.";
+
+/* Explanation of a 404 Not Found error for something other than a stop or trip. */
+"error_report.explanation.not_found" = "서버에 요청한 항목이 없습니다. 삭제되었거나 이름이 바뀌었을 수 있습니다.";
+
+/* Explanation of an error where the device has no internet connection. */
+"error_report.explanation.offline" = "휴대폰이 인터넷에 연결되어 있지 않습니다. 연결이 복구되면 정보가 다시 업데이트됩니다.";
+
+/* Explanation of an error caused by the server being overloaded with requests (HTTP 429). The substituted value is the app name. */
+"error_report.explanation.rate_limited_fmt" = "%@에 현재 처리할 수 있는 것보다 많은 요청이 들어오고 있습니다. 보통 1분 안에 저절로 해결됩니다.";
+
+/* Explanation of an internal server error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_error_fmt" = "%@ 서버가 이 요청을 처리하는 중 문제가 발생했습니다. 서버는 계속 작동 중이므로 다시 시도하면 대개 해결됩니다.";
+
+/* Explanation of an error where the regional server can't be reached. Mentions VPNs because riders often hit this on a filtered network. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_unavailable_fmt" = "%@ 서버가 응답하지 않습니다. 서버가 중단되었거나 VPN, 방화벽 또는 콘텐츠 차단기가 접속을 막고 있을 수 있습니다.";
+
+/* Explanation of an error where the server no longer has the requested stop. */
+"error_report.explanation.stop_not_found" = "운영 기관에서 더 이상 이 정류장을 제공하지 않습니다. 정류장이 이전되었거나 폐쇄되었을 수 있습니다.";
+
+/* Explanation of an error where the server no longer has the requested trip. */
+"error_report.explanation.trip_not_found" = "이 운행은 이미 종료되었거나 오늘 운행 일정에서 제외되어 표시할 실시간 위치가 없습니다.";
+
+/* One-line toast text under a title saying the Wi-Fi network needs the rider to sign in. */
+"error_report.summary.captive_portal" = "계속하려면 네트워크 로그인 페이지를 여세요.";
+
+/* One-line toast text under a title saying cellular data is off for the app. */
+"error_report.summary.cellular_data_restricted" = "설정에서 켜거나 Wi-Fi를 사용하세요.";
+
+/* One-line toast text for an error the app doesn't recognize. */
+"error_report.summary.fallback" = "문제가 발생했습니다.";
+
+/* One-line toast text: the server answered with data the app can't read. */
+"error_report.summary.invalid_response_data" = "서버가 읽을 수 없는 데이터를 보냈습니다.";
+
+/* One-line toast text: no transit region has been selected. */
+"error_report.summary.no_region_selected" = "대중교통 정보를 보려면 지역을 선택하세요.";
+
+/* One-line toast text: the server has no record of the thing that was requested. */
+"error_report.summary.not_found" = "서버에 해당 항목이 없습니다.";
+
+/* One-line toast text: the device has no internet connection. */
+"error_report.summary.offline" = "연결 상태를 확인한 후 다시 시도하세요.";
+
+/* One-line toast text: the server is getting too many requests. The substituted value is the app name. */
+"error_report.summary.rate_limited_fmt" = "%@ 서버가 혼잡합니다.";
+
+/* One-line toast text: the regional server returned an internal error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_error_fmt" = "%@ 서버에 문제가 발생했습니다.";
+
+/* One-line toast text: the regional server is down or unreachable. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_unavailable_fmt" = "%@ 서버에 연결할 수 없습니다.";
+
+/* One-line toast text: the agency no longer lists this stop. */
+"error_report.summary.stop_not_found" = "운행하지 않는 정류장입니다.";
+
+/* One-line toast text: the trip has finished or was removed from today's service. */
+"error_report.summary.trip_not_found" = "운행이 종료되었습니다.";
+/* One-line toast text: server TLS certificate is untrusted. */
+"error_report.summary.tls_untrusted_cert" = "보안 인증서를 신뢰할 수 없습니다.";
+
+/* One-line toast text: server TLS certificate is expired or device clock is wrong. */
+"error_report.summary.tls_expired_cert" = "기기의 날짜와 시간을 확인하세요.";
+
+/* One-line toast text: TLS handshake failed. */
+"error_report.summary.tls_handshake_failed" = "보안 연결을 설정할 수 없습니다.";
+
+
+/* Title of an error about a failed request for a stop's arrival times. */
+"error_report.title.arrival_times" = "도착 시간을 불러올 수 없음";
+
+/* Title of an error about a failed request for bike and scooter share data. */
+"error_report.title.bike_share" = "공유 자전거 정보를 불러올 수 없음";
+
+/* Title of an error shown when the Wi-Fi network requires the rider to sign in on a login page before it connects to the internet. */
+"error_report.title.captive_portal" = "이 Wi-Fi는 로그인이 필요합니다";
+
+/* Title of an error shown when cellular data is turned off for this app in Settings. The substituted value is the app name. */
+"error_report.title.cellular_data_restricted_fmt" = "%@의 셀룰러 데이터가 꺼져 있음";
+
+/* Title of an error about a ghost bus report (a scheduled bus that never came) that failed to send. */
+"error_report.title.ghost_bus_report" = "신고를 보낼 수 없음";
+
+/* Title of an error about a failed request for a vehicle's live position. */
+"error_report.title.live_position" = "실시간 위치를 불러올 수 없음";
+
+/* Title of an error about a failed request for the stops near the rider. */
+"error_report.title.nearby_stops" = "주변 정류장을 불러올 수 없음";
+
+/* Title of an error shown when no transit region has been selected. */
+"error_report.title.no_region_selected" = "지역을 선택하세요";
+
+/* Title of an error shown when the device has no internet connection. */
+"error_report.title.offline" = "오프라인 상태입니다";
+
+/* Title of an error about a failed request for a route's line on the map. */
+"error_report.title.route_map" = "노선 지도를 불러올 수 없음";
+
+/* Title of an error about a failed request for a schedule. */
+"error_report.title.schedule" = "시간표를 불러올 수 없음";
+
+/* Title of an error about a failed search. */
+"error_report.title.search_results" = "검색 결과를 불러올 수 없음";
+
+/* Title of an error about a failed request for transit service alerts. */
+"error_report.title.service_alerts" = "운행 알림을 불러올 수 없음";
+
+/* Title of an error about a failed request when the app can't tell what the request was for. */
+"error_report.title.unknown" = "이 정보를 불러올 수 없음";
+
+/* Explanation of an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.explanation.authentication" = "서버가 이 앱의 요청을 받아들이지 않았습니다. 문제가 계속되면 지원팀에 문의해 주세요.";
+
+/* One-line toast text for an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.summary.authentication" = "서버가 이 앱의 요청을 받아들이지 않았습니다.";
+
+/* Error message when feed payload contains zero bytes. */
+"gtfs_realtime.error.empty_data" = "GTFS-Realtime feed payload is empty.";
+
+/* Error message when feed timestamp exceeds allowable future clock skew. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.future_feed_fmt" = "GTFS-Realtime feed timestamp is too far in the future (timestamp: %1$@, ahead by: %2$@).";
+
+/* Error message when feed payload cannot be decoded as protobuf. %@ is the error description. */
+"gtfs_realtime.error.malformed_data_fmt" = "Failed to parse GTFS-Realtime Protobuf message: %@";
+
+/* Error message when feed timestamp is older than allowed staleness threshold. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.stale_feed_fmt" = "GTFS-Realtime feed is stale (timestamp: %1$@, age: %2$@).";
+
+/* Error message when feed uses unsupported incrementality like differential. %@ is the mode name. */
+"gtfs_realtime.error.unsupported_incrementality_fmt" = "Unsupported GTFS-Realtime incrementality mode: %@.";
+
+/* An error shown when an SSL/TLS connection fails due to an untrusted certificate. */
+"api_error.tls_untrusted_cert" = "서버의 보안 인증서를 신뢰할 수 없어 보안 연결을 설정할 수 없습니다. 공용 Wi-Fi 네트워크에 연결되어 있는 경우 로그인하거나 셀룰러 데이터로 전환해 보세요.";
+
+/* An error shown when an SSL/TLS connection fails due to an expired or invalid-date certificate. */
+"api_error.tls_expired_cert" = "서버의 보안 인증서가 만료되었거나 아직 유효하지 않아 보안 연결을 설정할 수 없습니다. 설정에서 기기의 날짜와 시간이 올바르게 설정되어 있는지 확인하거나 나중에 다시 시도해 주세요.";
+
+/* An error shown when an SSL/TLS handshake or secure connection fails. */
+"api_error.tls_handshake_failed" = "서버와의 보안 연결을 설정할 수 없습니다. 네트워크 연결을 확인하고 활성화된 VPN이나 프록시를 끈 후 다시 시도해 주세요.";
+
+/* Button on a Live Activity Lock Screen card that stops tracking and dismisses the Live Activity. */
+"live_activity.end" = "종료";
+
+/* VoiceOver accessibility label for the Refresh button on a Live Activity card. */
+"live_activity.a11y_refresh" = "도착 정보 새로 고침";
+
+/* VoiceOver accessibility label for the End button on a Live Activity card. */
+"live_activity.a11y_end" = "실시간 현황 종료";
+
+/* Title of the Track Trip Control Center toggle when no trip bookmarks are saved. */
+"widget.control.track_trip.empty_title" = "운행 추적";
+
+/* On-state value label for the Track Trip Control Center toggle while a Live Activity is running. */
+"widget.control.track_trip.tracking_value" = "추적 중";
+
+/* Off-state value label for the Track Trip Control Center toggle when no Live Activity is running. */
+"widget.control.track_trip.idle_value" = "끔";
+
+/* Error message shown when toggling Live Activity trip tracking with no trip bookmarks in the current region. */
+"widget.control.track_trip.no_bookmarks_error" = "실시간 현황 추적을 시작하려면 앱에서 노선 즐겨찾기를 추가하세요.";

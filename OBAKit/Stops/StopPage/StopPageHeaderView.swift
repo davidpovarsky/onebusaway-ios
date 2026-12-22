@@ -15,8 +15,8 @@ import OBAKitCore
 /// updated" status line, stop name, the code/direction subtitle with inline
 /// route chips (wrapping onto as many lines as needed, never truncated), and
 /// the travel pills — a walk estimate and a bike estimate, each at the user's
-/// respective speed and always shown regardless of Bike Mode (§4.5). Tapping
-/// the walk pill opens walking directions in an external maps app.
+/// respective speed and always shown regardless of Bike Mode (§4.5). What
+/// tapping one does is up to `StopDirectionsPill`.
 ///
 /// A plain-value view: it never touches `StopViewModel`. The map snapshot is
 /// produced by a `snapshotLoader` closure supplied by the hosting VC, so the
@@ -32,9 +32,8 @@ struct StopPageHeaderView: View {
     /// The "Updated: …" line; empty hides it.
     let statusText: String
     let snapshotLoader: (CGSize) async -> UIImage?
-    /// Opens walking directions to the stop (VC-owned; disambiguates between
-    /// maps apps when more than one is available).
-    let onWalkingDirections: () -> Void
+    /// What the walk and bike chips do (VC-owned); see `StopDirectionsPill`.
+    let pillDirections: StopPillDirections
 
     @State private var snapshot: UIImage?
     @State private var cardWidth: CGFloat = 0
@@ -67,7 +66,7 @@ struct StopPageHeaderView: View {
                     HeaderStatusLine(statusText: statusText)
                 }
                 Text(stop.name)
-                    .font(.title2.weight(.heavy))
+                    .font(.stopPageTitle)
                     .foregroundStyle(.white)
                     // Accessibility sizes get more lines so the full name still
                     // reads instead of clipping at the larger glyph sizes.
@@ -79,18 +78,42 @@ struct StopPageHeaderView: View {
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.75))
                         .padding(.trailing, 4)
+                    // Its own item, not appended to the subtitle: `FlowLayout` never wraps
+                    // a `Text`, so at large sizes the subtitle runs off the card and would
+                    // take the symbol with it.
+                    if StopWheelchairBoardingMark(stop.wheelchairBoarding) == .symbol {
+                        Image(systemName: StopWheelchairBoardingMark.symbolName)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.75))
+                            .padding(.trailing, 4)
+                    }
                     ForEach(routeChipNames, id: \.self) { name in
                         routeChip(name)
                     }
+                }
+                // Under the chips rather than in the flow, for the same reason: these
+                // words must not be cut off at large text sizes.
+                if let wheelchairLine = StopWheelchairBoardingMark.line(for: stop.wheelchairBoarding) {
+                    wheelchairLine
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             // One combined VoiceOver element for the identity text; the walk
             // button below stays separate so it remains individually
             // focusable and activatable.
             .accessibilityElement(children: .combine)
+            // What the map pin says (name, direction, "Routes: …", stop ID), so the
+            // Headings rotor lists the stop by name. The "Updated: …" line is the
+            // value: it changes every few seconds, and as the start of the label
+            // it read before the stop's name.
+            .accessibilityLabel(Formatters.formattedAccessibilityLabel(stop: stop))
+            .accessibilityValue(statusText)
             // The screen's title: mark it a heading so it anchors VoiceOver's
             // Headings rotor for quick top-of-page navigation.
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("stop_page_header")
             // Two independent estimates: the walk chip (tappable, opens walking
             // directions) and the bike chip. Both are always shown when
             // available — Bike Mode only affects the arrival split, not these.
@@ -102,21 +125,16 @@ struct StopPageHeaderView: View {
             // `Button` answers with a greedy height — that is what once stretched
             // the sheet header's walk pill down the whole sheet (5a95d4fe), and
             // neither `.buttonStyle(.plain)` nor `.fixedSize()` on the `Button`
-            // held. So nothing in this row is a `Button`: the walk chip is a
-            // `Text`-shaped tappable view, like `StopPageSheetHeaderView.walkPill`.
+            // held. So nothing in this row is a `Button`; see `StopTravelPill`.
             if walkTime != nil || bikeTime != nil {
                 FlowLayout(hSpacing: 8, vSpacing: 8) {
+                    // Each mode gets its own solid fill (walk: on-time green, bike:
+                    // blue) so the two estimates read as distinct at a glance.
                     if let walkTime {
-                        travelChip(walkChipText(walkTime), systemImage: "figure.walk", background: ThemeColors.shared.departureOnTimeFill)
-                            .onTapGesture(perform: onWalkingDirections)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityHint(OBALoc("stop_page.header.walk_a11y_hint", value: "Opens walking directions to this stop.", comment: "VoiceOver hint on the header card's walk-time button."))
-                            // `.onTapGesture` is invisible to assistive tech: the
-                            // default action is what makes "button" activatable.
-                            .accessibilityAction { onWalkingDirections() }
+                        travelChip(.walk, walkTime, fill: ThemeColors.shared.departureOnTimeFill)
                     }
                     if let bikeTime {
-                        travelChip(bikeChipText(bikeTime), systemImage: "bicycle", background: ThemeColors.shared.blue)
+                        travelChip(.bike, bikeTime, fill: ThemeColors.shared.blue)
                     }
                 }
             }
@@ -169,43 +187,13 @@ struct StopPageHeaderView: View {
             .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
-    /// Shared capsule styling for the walk and bike chips. Each mode gets its own
-    /// background color (walk: on-time green, bike: system blue) so the two
-    /// estimates read as distinct at a glance, not just by their icon.
-    private func travelChip(_ text: String, systemImage: String, background: UIColor) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.footnote.weight(.heavy))
-            .foregroundStyle(.white)
-            // One unwrappable line so the chip's size is a function of its content
-            // under `FlowLayout`'s unspecified proposal (see the sheet's `walkPill`).
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(Color(uiColor: background), in: Capsule())
-            .contentShape(Capsule())
-            // The `Button` this replaced used to fold the glyph and text into one
-            // VoiceOver element; do that explicitly now so the SF Symbol doesn't
-            // surface as its own stop with only its stock name.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(text)
-    }
-
-    private func walkChipText(_ info: WalkTimeInfo) -> String {
-        let fmt = OBALoc(
-            "stop_page.walk_chip_minutes_fmt",
-            value: "%d min walk",
-            comment: "Walk chip on the header card. %d is the walk time in minutes."
+    private func travelChip(_ pill: StopDirectionsPill, _ info: WalkTimeInfo, fill: UIColor) -> some View {
+        StopTravelPill(
+            pill: pill, info: info,
+            font: .footnote.weight(.heavy), foreground: .white, fill: Color(uiColor: fill),
+            horizontalPadding: 12, verticalPadding: 6,
+            directions: pillDirections
         )
-        return String(format: fmt, info.walkMinutes)
-    }
-
-    private func bikeChipText(_ info: WalkTimeInfo) -> String {
-        let fmt = OBALoc(
-            "stop_page.bike_chip_minutes_fmt",
-            value: "%d min bike",
-            comment: "Bike chip on the header card. %d is the bike time in minutes."
-        )
-        return String(format: fmt, info.walkMinutes)
     }
 }
 /// Skeleton stand-in for the header card, shown while `Stop` is still unknown
@@ -325,7 +313,7 @@ private struct HeaderStatusLine: View {
             bikeTime: WalkTimeInfo(walkMinutes: 3, distance: 520),
             statusText: "Updated: 2 min ago",
             snapshotLoader: { _ in nil },
-            onWalkingDirections: {}
+            pillDirections: .none
         )
         StopPageHeaderView(
             stop: stop,
@@ -333,7 +321,7 @@ private struct HeaderStatusLine: View {
             bikeTime: nil,
             statusText: "",
             snapshotLoader: { _ in nil },
-            onWalkingDirections: {}
+            pillDirections: .none
         )
         StopPageHeaderPlaceholderView()
     }
@@ -347,7 +335,7 @@ private struct HeaderStatusLine: View {
 ///
 /// Subviews are sized with an unspecified proposal, which a `Button` answers with
 /// a greedy height — so callers put `Text`-shaped tappable views in here, never
-/// a `Button` (see `StopPageSheetHeaderView.walkPill`).
+/// a `Button` (see `StopTravelPill`).
 struct FlowLayout: Layout {
     var hSpacing: CGFloat = 4
     var vSpacing: CGFloat = 4

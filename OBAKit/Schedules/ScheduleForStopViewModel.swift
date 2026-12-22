@@ -2,12 +2,13 @@
 //  ScheduleForStopViewModel.swift
 //  OBAKit
 //
-//  Copyright Â© Open Transit Software Foundation
+//  Copyright © Open Transit Software Foundation
 //  This source code is licensed under the Apache 2.0 license found in the
 //  LICENSE file in the root directory of this source tree.
 //
 
 import Foundation
+import Combine
 import SwiftUI
 import OBAKitCore
 
@@ -23,6 +24,11 @@ class ScheduleForStopViewModel: ObservableObject {
     @Published var isLoading: Bool = false
     @Published var error: Error?
 
+    /// Bumped when `formatters.timeZone` changes so date controls and departure times stay aligned.
+    @Published private(set) var formattersTimeZoneGeneration = 0
+
+    private var formattersTimeZoneCancellable: AnyCancellable?
+
     // MARK: - Public Properties
 
     let stopID: StopID
@@ -31,6 +37,11 @@ class ScheduleForStopViewModel: ObservableObject {
     /// Bumped at the start of each fetch so a cancelled request cannot clear
     /// `isLoading` or set `error` after a newer fetch has begun.
     private var fetchGeneration = 0
+
+    /// What the stop schedule screen shows.
+    var contentState: ScheduleContentState {
+        ScheduleContentState(isLoading: isLoading, hasContent: scheduleData != nil, error: error)
+    }
 
     /// The stop name, if available from schedule data
     var stopName: String {
@@ -105,6 +116,13 @@ class ScheduleForStopViewModel: ObservableObject {
         self.selectedRouteID = routeID
         self.application = application
         self.selectedDate = initialDate
+
+        formattersTimeZoneCancellable = NotificationCenter.default
+            .publisher(for: .formattersTimeZoneDidChange, object: application.formatters)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.formattersTimeZoneGeneration += 1
+            }
     }
 
     // MARK: - Public Methods
@@ -120,9 +138,18 @@ class ScheduleForStopViewModel: ObservableObject {
         let generation = fetchGeneration
         isLoading = true
         error = nil
+        defer {
+            if generation == fetchGeneration {
+                isLoading = false
+            }
+        }
 
         do {
-            let response = try await apiService.getScheduleForStop(stopID: stopID, date: selectedDate)
+            let response = try await apiService.getScheduleForStop(
+                stopID: stopID,
+                date: selectedDate,
+                timeZone: application.formatters.timeZone
+            )
             guard generation == fetchGeneration, !Task.isCancelled else { return }
             scheduleData = response.entry
 
@@ -133,17 +160,23 @@ class ScheduleForStopViewModel: ObservableObject {
             } else if selectedRouteID == nil {
                 selectedRouteID = response.entry.stopRouteSchedules.first?.routeID
             }
-            isLoading = false
         } catch {
             guard generation == fetchGeneration else { return }
-            guard !error.isCancellation else { return }
+            // The task's flag, not the error: a `URLError.cancelled` this task
+            // didn't ask for is an ordinary failure. Returning on it would show
+            // "no schedule" with no Retry, or keep the last date's timetable.
+            guard !Task.isCancelled else { return }
             self.error = error
-            isLoading = false
         }
     }
 
     /// Select a specific route
     func selectRoute(_ routeID: RouteID) {
         selectedRouteID = routeID
+    }
+
+    /// Formats a departure time using the application's configured time zone.
+    func formatTime(_ date: Date) -> String {
+        application.formatters.timeFormatter.string(from: date)
     }
 }

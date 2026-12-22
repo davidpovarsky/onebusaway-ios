@@ -29,27 +29,69 @@ import OBAKitCore
 /// This is not the whole story for widget freshness — `BookmarksViewController`
 /// separately reloads on each completed arrival-data batch, which is what keeps
 /// the *times* current. This type covers changes to the bookmark set itself.
+///
+/// It also reloads both the widget timeline and the Bookmark control when the
+/// persisted region changes, since each only lists bookmarks in the current
+/// region. Those reloads come from
+/// `ResolvedRegionPersister.onRegionIdentifierChanged`, which `Application`
+/// wires to both `reloadTimelines()` and `reloadBookmarkControls()`.
 @MainActor
 final class BookmarkWidgetRefresher {
 
-    /// Matches the `kind` the widget extension registers under.
-    static let widgetKind = "OBAWidget"
+    /// The default action invoked to reload a widget kind. Overridden in tests to spy on
+    /// reloads without invoking `WidgetCenter`.
+    static var defaultReloadKind: (String) -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
+
+    /// The default action invoked to reload all registered controls. Overridden in tests
+    /// to spy on reloads without invoking `ControlCenter`.
+    static var defaultReloadControls: () -> Void = {
+        for kind in WidgetKinds.controlKinds {
+            ControlCenter.shared.reloadControls(ofKind: kind)
+        }
+    }
+
+    private let reloadControls: () -> Void
 
     /// Invoked instead of `WidgetCenter` when set. Tests inject a spy here;
     /// production leaves it nil and reloads for real.
-    private let reload: (() -> Void)?
+    private let reloadKind: ((String) -> Void)?
 
     /// Observes `NotificationCenter.default` because that is where
     /// `UserDefaultsStore` posts — see its `delete(bookmark:)`, `setPinned(_:for:)`,
     /// and `add(_:to:index:)`. Selector-based observation is auto-removed on
     /// dealloc, so no token/deinit is needed.
-    init(reload: (() -> Void)? = nil) {
-        self.reload = reload
+    init(reload: (() -> Void)? = nil, reloadControls: @escaping () -> Void = { BookmarkWidgetRefresher.defaultReloadControls() }) {
+        self.reloadKind = reload.map { spy in { _ in spy() } }
+        self.reloadControls = reloadControls
 
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(bookmarksDidChange),
             name: .bookmarksDidChange,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(bookmarkGroupsDidChange),
+            name: .bookmarkGroupsDidChange,
+            object: nil
+        )
+    }
+
+    init(reloadKind: @escaping (String) -> Void, reloadControls: @escaping () -> Void = { BookmarkWidgetRefresher.defaultReloadControls() }) {
+        self.reloadKind = reloadKind
+        self.reloadControls = reloadControls
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(bookmarksDidChange),
+            name: .bookmarksDidChange,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(bookmarkGroupsDidChange),
+            name: .bookmarkGroupsDidChange,
             object: nil
         )
     }
@@ -60,14 +102,36 @@ final class BookmarkWidgetRefresher {
     @objc private nonisolated func bookmarksDidChange() {
         Task { @MainActor in
             self.reloadTimelines()
+            self.reloadControls()
+        }
+    }
+
+    /// Group edits or reordering can change which bookmark appears first in display order.
+    @objc private nonisolated func bookmarkGroupsDidChange() {
+        Task { @MainActor in
+            self.reloadControls()
         }
     }
 
     func reloadTimelines() {
-        if let reload {
-            reload()
+        if let reloadKind {
+            Self.reloadAllTimelines(using: reloadKind)
             return
         }
-        WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
+        Self.reloadAllTimelines()
+    }
+
+    /// Reloads the Control Center / Lock Screen / Action button Bookmark control.
+    /// Called on bookmark edits and when the persisted region changes (#2006).
+    func reloadBookmarkControls() {
+        reloadControls()
+    }
+
+    static func reloadAllTimelines(
+        using reloadKind: (String) -> Void = defaultReloadKind
+    ) {
+        for kind in WidgetKinds.timelineKinds {
+            reloadKind(kind)
+        }
     }
 }

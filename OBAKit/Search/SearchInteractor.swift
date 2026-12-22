@@ -12,6 +12,66 @@ import OBAKitCore
 import MapKit
 import Observation
 
+/// Scoping tags for filtering search suggestions and results.
+enum SearchScope: String, CaseIterable, Identifiable, Hashable {
+    case all
+    case stops
+    case routes
+    case places
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .all:
+            return OBALoc("search_scope.all", value: "All", comment: "Search scope tag showing all search result types.")
+        case .stops:
+            return Strings.stops
+        case .routes:
+            return OBALoc("search_scope.routes", value: "Routes", comment: "Search scope tag filtering results to transit routes.")
+        case .places:
+            return OBALoc("search_scope.places", value: "Places", comment: "Search scope tag filtering results to places and addresses.")
+        }
+    }
+
+    /// Quick-search rows offered under this scope, in display order.
+    func quickSearchTypes(includeVehicle: Bool) -> [SearchType] {
+        switch self {
+        case .all:
+            var types: [SearchType] = [.route, .address, .stopNumber]
+            if includeVehicle {
+                types.append(.vehicleID)
+            }
+            return types
+        case .stops:
+            return [.stopNumber]
+        case .routes:
+            return [.route]
+        case .places:
+            return [.address]
+        }
+    }
+
+    /// Direct search type executed on keyboard submission, or `nil` when
+    /// multiple types apply and the rider picks from quick-search suggestions.
+    var submitSearchType: SearchType? {
+        switch self {
+        case .all: nil
+        case .stops: .stopNumber
+        case .routes: .route
+        case .places: .address
+        }
+    }
+
+    var includesStops: Bool {
+        self == .all || self == .stops
+    }
+
+    var includesPlaces: Bool {
+        self == .all || self == .places
+    }
+}
+
 protocol SearchDelegate: NSObjectProtocol {
     func performSearch(request: SearchRequest)
     func showMapItem(_ mapItem: MKMapItem)
@@ -47,18 +107,60 @@ class SearchInteractor: NSObject {
     private var placemarkSearchState: PlacemarkSearchState = .idle {
         didSet {
             guard !isUpdatingSections else { return }
-            searchModeObjects(text: lastQuery)
+            searchModeObjects(text: lastQuery, scope: lastScope)
         }
     }
 
     private var lastQuery: String = ""
+    private var lastScope: SearchScope = .all
 
     private var lastSearchText: String = ""
     private var localSearch: MKLocalSearch?
     private var debounceTimer: Timer?
     private let debounceInterval: TimeInterval = 0.35
+    /// The shortest query that starts a place search.
+    private static let minimumPlaceQueryLength = 2
 
     private var cachedPlacemarks: [MKMapItem] = []
+    private var cachedStopSuggestions: [Stop] = []
+    private var cachedStopSuggestionsQuery: String = ""
+    private var cachedStopSuggestionsRegionID: Int?
+    private var cachedStopLookupTask: Task<Void, Never>?
+
+    private static let cachedStopDebounceInterval: Duration = .milliseconds(150)
+
+    /// Debounce delay before running off-main cached stop lookups while typing.
+    var cachedStopLookupDebounce: Duration = SearchInteractor.cachedStopDebounceInterval
+
+    /// Runs the cached stop lookup off the main actor. This exists for tests, which replace it to hold a lookup.
+    var cachedStopLookup: @Sendable (StopCacheRepository, String, Int, CLLocation?, Int) -> [Stop] = { repository, query, regionID, referenceLocation, limit in
+        SearchInteractor.searchCachedStops(in: repository, query: query, regionID: regionID, near: referenceLocation, limit: limit)
+    }
+
+    nonisolated static func searchCachedStops(
+        in repository: StopCacheRepository,
+        query: String,
+        regionID: Int,
+        near referenceLocation: CLLocation?,
+        limit: Int
+    ) -> [Stop] {
+        let codeMatches = repository.stops(codePrefix: query, regionId: regionID, limit: limit)
+        guard codeMatches.count < limit else { return codeMatches }
+
+        let nameMatches = repository.stops(
+            matchingName: query,
+            regionId: regionID,
+            near: referenceLocation,
+            limit: limit
+        )
+        var seen = Set(codeMatches.map(\.id))
+        var combined = codeMatches
+        for stop in nameMatches where seen.insert(stop.id).inserted {
+            combined.append(stop)
+            if combined.count == limit { break }
+        }
+        return combined
+    }
 
     private(set) var sections: [SearchListSection] = []
 
@@ -76,28 +178,41 @@ class SearchInteractor: NSObject {
     isolated deinit {
         debounceTimer?.invalidate()
         localSearch?.cancel()
+        cachedStopLookupTask?.cancel()
     }
 
-    func searchModeObjects(text: String?) {
+    func searchModeObjects(text: String?, scope: SearchScope = .all) {
         isUpdatingSections = true
         defer { isUpdatingSections = false }
 
         lastQuery = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        lastScope = scope
 
-        // Show recent map items when search is empty
+        if !scope.includesPlaces || lastQuery.count < Self.minimumPlaceQueryLength {
+            cancelPendingPlacemarkSearch()
+        }
+
         if lastQuery.isEmpty {
-            lastSearchText = ""
-            self.sections = [buildRecentMapItemsSection()].compactMap { $0 }
+            cancelPendingCachedStopLookup()
+            self.sections = emptyQuerySections(for: scope)
             return
         }
 
         var newSections: [SearchListSection?] = [
-            quickSearchSection(searchText: lastQuery),
-            buildRecentStopsSection(searchText: lastQuery),
-            buildBookmarksSection(searchText: lastQuery)
+            quickSearchSection(searchText: lastQuery, scope: scope)
         ]
 
-        if let mapRect = application.mapRegionManager.lastVisibleMapRect {
+        if scope.includesStops {
+            newSections.append(buildRecentStopsSection(searchText: lastQuery))
+            newSections.append(buildBookmarksSection(searchText: lastQuery))
+            scheduleCachedStopsLookupIfNeeded(searchText: lastQuery)
+            newSections.append(buildCachedStopsSection())
+        } else {
+            cancelPendingCachedStopLookup()
+        }
+
+        if scope.includesPlaces {
+            let mapRect = LaunchMapCamera.validMapRect(application.mapRegionManager.lastVisibleMapRect) ?? .null
             placemarkSearch(searchText: lastQuery, mapRect: mapRect)
             newSections.append(buildPlacemarksSection())
         }
@@ -105,10 +220,45 @@ class SearchInteractor: NSObject {
         self.sections = newSections.compactMap { $0 }
     }
 
+    private func emptyQuerySections(for scope: SearchScope) -> [SearchListSection] {
+        switch scope {
+        case .all, .places:
+            return [buildRecentMapItemsSection()].compactMap { $0 }
+        case .stops:
+            return [
+                buildRecentStopsSection(searchText: ""),
+                buildBookmarksSection(searchText: "")
+            ].compactMap { $0 }
+        case .routes:
+            return []
+        }
+    }
+
+    private func cancelPendingPlacemarkSearch() {
+        debounceTimer?.invalidate()
+        debounceTimer = nil
+        localSearch?.cancel()
+        localSearch = nil
+        lastSearchText = ""
+        placemarkSearchState = .idle
+    }
+
     // MARK: - Recent Stops
+
+    /// Recents and bookmarks are kept for every region the rider has used; the
+    /// list shows only the current region's.
     private func buildRecentStopsSection(searchText: String) -> SearchListSection? {
-        let recentStops = userDataStore.findRecentStops(matching: searchText).map { stop in
-            SearchListRow(kind: .recentStop(id: stop.id), title: stop.name, accessory: .disclosureIndicator) { [weak self] in
+        let regionStops = userDataStore.recentStops(in: application.currentRegion)
+        let matchingStops = searchText.isEmpty
+            ? regionStops
+            : regionStops.filter { $0.matchesQuery(searchText) }
+        let recentStops = matchingStops.map { stop in
+            SearchListRow(
+                kind: .recentStop(id: stop.id),
+                title: stop.name,
+                icon: .system(Icons.recentTabSymbolName),
+                accessory: .disclosureIndicator
+            ) { [weak self] in
                 guard let self else { return }
                 self.delegate?.searchInteractor(self, showStop: stop)
             }
@@ -123,8 +273,17 @@ class SearchInteractor: NSObject {
 
     // MARK: - Bookmarks
     private func buildBookmarksSection(searchText: String) -> SearchListSection? {
-        let bookmarks = userDataStore.findBookmarks(matching: searchText).map { bookmark in
-            SearchListRow(kind: .bookmark(id: bookmark.id.uuidString), title: bookmark.name, accessory: .disclosureIndicator) { [weak self] in
+        let regionBookmarks = userDataStore.findBookmarks(in: application.currentRegion)
+        let matchingBookmarks = searchText.isEmpty
+            ? regionBookmarks
+            : regionBookmarks.filter { $0.matchesQuery(searchText) }
+        let bookmarks = matchingBookmarks.map { bookmark in
+            SearchListRow(
+                kind: .bookmark(id: bookmark.id.uuidString),
+                title: bookmark.name,
+                icon: .system(Icons.bookmarksTabSymbolName),
+                accessory: .disclosureIndicator
+            ) { [weak self] in
                 guard let self else { return }
                 self.delegate?.searchInteractor(self, showStop: bookmark.stop)
             }
@@ -139,6 +298,88 @@ class SearchInteractor: NSObject {
             title: Strings.bookmarks,
             content: bookmarks
         )
+    }
+
+    // MARK: - Cached Stops
+
+    private static let maxCachedStopSuggestions = 20
+    private static let minCachedStopSuggestionLength = 2
+
+    private func cancelPendingCachedStopLookup() {
+        cachedStopLookupTask?.cancel()
+        cachedStopLookupTask = nil
+        cachedStopSuggestions = []
+        cachedStopSuggestionsQuery = ""
+        cachedStopSuggestionsRegionID = nil
+    }
+
+    private func scheduleCachedStopsLookupIfNeeded(searchText: String) {
+        guard
+            searchText.count >= Self.minCachedStopSuggestionLength,
+            let regionID = application.currentRegion?.regionIdentifier,
+            let stopCache = application.stopCacheRepository
+        else {
+            cancelPendingCachedStopLookup()
+            return
+        }
+
+        if cachedStopSuggestionsQuery == searchText, cachedStopSuggestionsRegionID == regionID {
+            return
+        }
+
+        cachedStopLookupTask?.cancel()
+        // The rows stay up until this lookup replaces them, so the section doesn't
+        // blink on every keystroke. Another region's rows go at once.
+        if cachedStopSuggestionsRegionID != regionID {
+            cachedStopSuggestions = []
+            cachedStopSuggestionsQuery = ""
+            cachedStopSuggestionsRegionID = nil
+        }
+
+        let limit = Self.maxCachedStopSuggestions
+        let lookup = cachedStopLookup
+        let debounce = cachedStopLookupDebounce
+        let referenceLocation = application.locationService.currentLocation
+        cachedStopLookupTask = Task { [weak self] in
+            if debounce > .zero {
+                try? await Task.sleep(for: debounce)
+                guard !Task.isCancelled else { return }
+            }
+
+            let matchingStops = await Task.detached(priority: .userInitiated) {
+                lookup(stopCache, searchText, regionID, referenceLocation, limit)
+            }.value
+
+            guard !Task.isCancelled, let self else { return }
+            guard
+                self.lastQuery == searchText,
+                self.lastScope.includesStops,
+                self.application.currentRegion?.regionIdentifier == regionID
+            else {
+                return
+            }
+
+            self.cachedStopSuggestions = matchingStops
+            self.cachedStopSuggestionsQuery = searchText
+            self.cachedStopSuggestionsRegionID = regionID
+            self.cachedStopLookupTask = nil
+            self.searchModeObjects(text: self.lastQuery, scope: self.lastScope)
+        }
+    }
+
+    private func buildCachedStopsSection() -> SearchListSection? {
+        let rows = cachedStopSuggestions.map { stop in
+            SearchListRow.stop(stop, application: application, kind: .searchResult(id: stop.id)) { [weak self] in
+                guard let self else { return }
+                self.delegate?.searchInteractor(self, showStop: stop)
+            }
+        }
+
+        guard !rows.isEmpty else {
+            return nil
+        }
+
+        return .init(id: .cachedStops, title: Strings.stops, content: rows)
     }
 
     private func buildRecentMapItemsSection() -> SearchListSection? {
@@ -163,11 +404,11 @@ class SearchInteractor: NSObject {
 
     // MARK: - Placemarks Section
 
-    // swiftlint:disable:next cyclomatic_complexity function_body_length
+    // swiftlint:disable:next function_body_length
     private func placemarkSearch(searchText: String, mapRect: MKMapRect) {
         guard
             searchText != lastSearchText,
-            searchText.count >= 2
+            searchText.count >= Self.minimumPlaceQueryLength
         else {
             return
         }
@@ -193,20 +434,16 @@ class SearchInteractor: NSObject {
             let searchRequest = MKLocalSearch.Request()
             searchRequest.naturalLanguageQuery = searchText
             // Use the current OBA region's service bounds instead of the visible map area
-            // to constrain search results to the transit agency's coverage area
-            let searchRegion: MKCoordinateRegion
-            if let currentRegion = self.application.currentRegion {
-                searchRegion = MKCoordinateRegion(currentRegion.serviceRect)
-            } else {
-                // Fallback to visible map area if no region is set
-                searchRegion = MKCoordinateRegion(mapRect)
-            }
-            searchRequest.region = searchRegion
+            // to constrain search results to the transit agency's coverage area, falling
+            // back to the visible map area if no valid region bounds are set. Read once,
+            // so the results are filtered below by the same region they were searched in.
+            let currentRegion = self.application.currentRegion
+            searchRequest.region = Self.placemarkSearchRegion(currentRegion: currentRegion, mapRect: mapRect)
             let search = MKLocalSearch(request: searchRequest)
             self.localSearch = search
-            search.start { [weak self] response, error in
+            search.start { [weak self, weak search] response, error in
                 DispatchQueue.main.async {
-                    guard let self else { return }
+                    guard let self, let search, self.localSearch === search else { return }
                     if let error {
                         if (error as? URLError)?.code == .cancelled {
                             return
@@ -221,14 +458,7 @@ class SearchInteractor: NSObject {
                         return
                     }
 
-                    // Filter results to only include items within the current region's bounds
-                    var filteredItems = response.mapItems
-                    if let currentRegion = self.application.currentRegion {
-                        filteredItems = response.mapItems.filter { mapItem in
-                            guard let location = mapItem.placemark.location else { return false }
-                            return currentRegion.contains(location: location)
-                        }
-                    }
+                    let filteredItems = Self.filterPlacemarks(response.mapItems, in: currentRegion)
 
                     if filteredItems.isEmpty {
                         self.placemarkSearchState = .noResults
@@ -239,6 +469,23 @@ class SearchInteractor: NSObject {
 
                 }
             }
+        }
+    }
+
+    /// Resolves the `MKCoordinateRegion` for a placemark search, preferring valid `currentRegion` bounds
+    /// and falling back to `mapRect` (or world) when the region has empty or invalid bounds.
+    static func placemarkSearchRegion(currentRegion: Region?, mapRect: MKMapRect) -> MKCoordinateRegion {
+        MKCoordinateRegion(LaunchMapCamera.safeSearchRect(for: currentRegion, fallback: mapRect))
+    }
+
+    /// Filters placemark search results to `currentRegion` only when its bounds are valid.
+    static func filterPlacemarks(_ mapItems: [MKMapItem], in currentRegion: Region?) -> [MKMapItem] {
+        guard let currentRegion, LaunchMapCamera.isValidRegion(currentRegion) else {
+            return mapItems
+        }
+        return mapItems.filter { mapItem in
+            guard let location = mapItem.placemark.location else { return false }
+            return currentRegion.contains(location: location)
         }
     }
 
@@ -289,7 +536,7 @@ class SearchInteractor: NSObject {
 
     private func retryPlacemarkSearch() {
         lastSearchText = ""
-        searchModeObjects(text: lastQuery)
+        searchModeObjects(text: lastQuery, scope: lastScope)
     }
 
     private func systemImageForError(_ error: Error) -> String {
@@ -319,24 +566,24 @@ class SearchInteractor: NSObject {
         return string
     }
 
-    private func quickSearchSection(searchText: String) -> SearchListSection {
-
-        // swiftlint:disable large_tuple
-
-        var quickSearchTypes: [(SearchType, String, UIImage)] = [
-            (.route, OBALoc("search_interactor.quick_search.route_prefix", value: "Route:", comment: "Quick search prefix for Route."), Icons.route),
-            (.address, OBALoc("search_interactor.quick_search.address_prefix", value: "Address:", comment: "Quick search prefix for Address."), Icons.place),
-            (.stopNumber, OBALoc("search_interactor.quick_search.stop_prefix", value: "Stop:", comment: "Quick search prefix for Stop."), Icons.stop)
-        ]
-
-        // swiftlint:enable large_tuple
-
-        if let delegate = delegate, delegate.isVehicleSearchAvailable {
-            quickSearchTypes.append((.vehicleID, OBALoc("search_interactor.quick_search.vehicle_prefix", value: "Vehicle:", comment: "Quick search prefix for Vehicle."), Icons.busTransport))
+    private func quickSearchPresentation(for searchType: SearchType) -> (prefix: String, icon: UIImage) {
+        switch searchType {
+        case .route:
+            return (OBALoc("search_interactor.quick_search.route_prefix", value: "Route:", comment: "Quick search prefix for Route."), Icons.route)
+        case .address:
+            return (OBALoc("search_interactor.quick_search.address_prefix", value: "Address:", comment: "Quick search prefix for Address."), Icons.place)
+        case .stopNumber:
+            return (OBALoc("search_interactor.quick_search.stop_prefix", value: "Stop:", comment: "Quick search prefix for Stop."), Icons.stop)
+        case .vehicleID:
+            return (OBALoc("search_interactor.quick_search.vehicle_prefix", value: "Vehicle:", comment: "Quick search prefix for Vehicle."), Icons.busTransport)
         }
+    }
 
-        let items = quickSearchTypes.map { (searchType, prefix, icon) in
-            SearchListRow(
+    private func quickSearchSection(searchText: String, scope: SearchScope) -> SearchListSection? {
+        let includeVehicle = delegate?.isVehicleSearchAvailable ?? false
+        let items = scope.quickSearchTypes(includeVehicle: includeVehicle).map { searchType in
+            let (prefix, icon) = quickSearchPresentation(for: searchType)
+            return SearchListRow(
                 kind: .quickSearch(searchType),
                 attributedTitle: quickSearchLabel(prefix: prefix, searchText: searchText),
                 icon: .uiImage(icon),
@@ -346,6 +593,10 @@ class SearchInteractor: NSObject {
                     self?.delegate?.performSearch(request: request)
                 }
             )
+        }
+
+        guard !items.isEmpty else {
+            return nil
         }
 
         return .init(

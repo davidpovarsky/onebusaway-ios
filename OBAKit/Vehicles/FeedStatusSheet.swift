@@ -33,10 +33,11 @@ struct FeedStatusSheet: View {
                     Button(viewModel.allAgenciesEnabled ? "Disable All" : "Enable All") {
                         viewModel.toggleAllAgencies()
                     }
+                    .disabled(!viewModel.hasLoadedAgencies)
                     .font(.subheadline)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    SheetDismissButton(.done) { dismiss() }
                 }
             }
         }

@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+"""
+validate_app_localizations
+
+Validates iOS app localization completeness, format specifiers, and translation integrity
+against intentional fallback allowlist before review / in CI.
+"""
+
+import argparse
+import json
+import plistlib
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lib.strings_parser import configure_utf8_stdio, parse_strings_file  # noqa: E402
+
+
+SPECIFIER_REGEX = re.compile(r"%(?:\d+\$)?[@dfs]|%%")
+APP_SHORTCUT_TOKEN_REGEX = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*\}")
+REQUIRED_APP_SHORTCUT_TOKEN = "${applicationName}"
+STRINGSDICT_VAR_REGEX = re.compile(r"%(?:\d+\$)?#@([^@]+)@")
+PLURAL_META_KEYS = {"NSStringFormatSpecTypeKey", "NSStringFormatValueTypeKey"}
+VALID_PLURAL_CATEGORIES = {"zero", "one", "two", "few", "many", "other"}
+REQUIRED_PLURAL_CATEGORIES = {
+    "ar": {"zero", "one", "two", "few", "many", "other"},
+    "pl": {"one", "few", "many", "other"},
+    "ru": {"one", "few", "many", "other"},
+    "en": {"one", "other"},
+    "es": {"one", "other"},
+    "fil": {"one", "other"},
+    "fr": {"one", "other"},
+    "it": {"one", "other"},
+    "pt-BR": {"one", "other"},
+    "ko": {"other"},
+    "vi": {"other"},
+    "zh-Hans": {"other"},
+    "zh-Hant": {"other"},
+}
+
+# Locales whose `one` category also covers numbers other than 1 (ru: 21, 31, 41...),
+# so the `one` template must keep the count specifier. Polish `one` is only 1, so a
+# literal "1" is correct there and `pl` is intentionally not listed.
+ONE_COVERS_MORE_THAN_ONE = {"ru"}
+
+LOCALES = ["ar", "en", "es", "fil", "fr", "it", "ko", "pl", "pt-BR", "ru", "vi", "zh-Hans", "zh-Hant"]
+TABLES = [
+    ("OBAKit/Strings", "Localizable"),
+    ("OBAKitCore/Strings", "Localizable"),
+    ("OBAWidget/Strings", "AppIntents"),
+    ("Apps/Shared/CommonClient", "AppIntents"),
+    ("Apps/Shared/CommonClient", "AppShortcuts"),
+]
+STRINGSDICT_TABLES = [
+    ("OBAKit/Strings", "Localizable"),
+    ("OBAKitCore/Strings", "Localizable"),
+]
+
+
+# Parser lives in scripts/lib/strings_parser.py so app and watch validators share
+# the same plutil + pure-Python fallback implementation.
+
+
+def extract_specifiers(value: str) -> list:
+    specifiers = []
+    implicit_index = 1
+    for match in SPECIFIER_REGEX.finditer(value):
+        token = match.group(0)
+        if token == "%%":
+            specifiers.append("%%")
+        elif "$" in token:
+            specifiers.append(token)
+        else:
+            arg_type = token[1:]
+            specifiers.append(f"%{implicit_index}${arg_type}")
+            implicit_index += 1
+    return sorted(specifiers)
+
+
+def extract_shortcut_tokens(value: str) -> list:
+    return sorted(APP_SHORTCUT_TOKEN_REGEX.findall(value))
+
+
+def validate_app_shortcut_tokens(rel_file: str, locale: str, key: str, value: str, en_value: str, failures: list):
+    if REQUIRED_APP_SHORTCUT_TOKEN not in value:
+        failures.append(
+            f"File: {rel_file}, Locale: {locale}, Key: '{key}': "
+            f"Missing mandatory '{REQUIRED_APP_SHORTCUT_TOKEN}' token in AppShortcuts phrase"
+        )
+    if locale != "en":
+        en_tokens = extract_shortcut_tokens(en_value)
+        loc_tokens = extract_shortcut_tokens(value)
+        if en_tokens != loc_tokens:
+            failures.append(
+                f"File: {rel_file}, Locale: {locale}, Key: '{key}': "
+                f"AppShortcuts tokens differ (expected {en_tokens}, got {loc_tokens})"
+            )
+
+
+def parse_stringsdict_file(file_path: Path):
+    if not file_path.exists():
+        return None
+    try:
+        with open(file_path, "rb") as f:
+            data = plistlib.load(f)
+        if not isinstance(data, dict):
+            print(f"[WARN] Stringsdict root must be a dictionary: {file_path}", file=sys.stderr)
+            return None
+        return data
+    except Exception as e:
+        print(f"[WARN] Failed to parse {file_path} as plist: {e}", file=sys.stderr)
+        return None
+
+
+def validate_stringsdict_tables(repo_root: Path, failures: list) -> int:
+    """Validates .stringsdict key parity, format specifiers, and CLDR plural categories."""
+    plural_checks = 0
+
+    for directory, table_name in STRINGSDICT_TABLES:
+        en_rel = f"{directory}/en.lproj/{table_name}.stringsdict"
+        en_path = repo_root / directory / "en.lproj" / f"{table_name}.stringsdict"
+        en_dict = parse_stringsdict_file(en_path)
+        if not en_dict:
+            failures.append(f"File: {en_rel}: Base English stringsdict missing or empty")
+            continue
+
+        for key in sorted(en_dict.keys()):
+            en_entry = en_dict[key]
+            if isinstance(en_entry, dict) and not isinstance(en_entry.get("NSStringLocalizedFormatKey"), str):
+                failures.append(f"File: {en_rel}, Key: '{key}': Missing NSStringLocalizedFormatKey in English base stringsdict")
+
+        for locale in LOCALES:
+            rel_file = f"{directory}/{locale}.lproj/{table_name}.stringsdict"
+            loc_path = repo_root / directory / f"{locale}.lproj" / f"{table_name}.stringsdict"
+            loc_dict = parse_stringsdict_file(loc_path)
+            if loc_dict is None:
+                failures.append(f"File: {rel_file}, Locale: {locale}: Stringsdict file not found or invalid")
+                continue
+
+            required_cats = REQUIRED_PLURAL_CATEGORIES.get(locale, {"other"})
+
+            for key in sorted(en_dict.keys()):
+                plural_checks += 1
+                en_entry = en_dict[key]
+                if key not in loc_dict:
+                    failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Missing plural key from English base stringsdict")
+                    continue
+
+                loc_entry = loc_dict[key]
+                if not isinstance(en_entry, dict) or not isinstance(loc_entry, dict):
+                    failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Plural entry must be a dictionary")
+                    continue
+
+                en_fmt = en_entry.get("NSStringLocalizedFormatKey")
+                if not isinstance(en_fmt, str):
+                    continue
+                loc_fmt = loc_entry.get("NSStringLocalizedFormatKey")
+                if not isinstance(loc_fmt, str) or not loc_fmt.strip():
+                    failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Missing or empty NSStringLocalizedFormatKey")
+                    continue
+
+                en_vars = sorted(STRINGSDICT_VAR_REGEX.findall(en_fmt))
+                loc_vars = sorted(STRINGSDICT_VAR_REGEX.findall(loc_fmt))
+                if en_vars != loc_vars:
+                    failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Plural variable placeholders differ (expected {en_vars}, got {loc_vars})")
+                    continue
+
+                en_top_specs = extract_specifiers(STRINGSDICT_VAR_REGEX.sub("", en_fmt))
+                loc_top_specs = extract_specifiers(STRINGSDICT_VAR_REGEX.sub("", loc_fmt))
+                if en_top_specs != loc_top_specs:
+                    failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Top-level format arguments differ (expected {en_top_specs}, got {loc_top_specs})")
+
+                for var_name in en_vars:
+                    en_var = en_entry.get(var_name)
+                    loc_var = loc_entry.get(var_name)
+                    if not isinstance(en_var, dict) or not isinstance(loc_var, dict):
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Missing plural rule dictionary for variable '{var_name}'")
+                        continue
+
+                    if loc_var.get("NSStringFormatSpecTypeKey") != "NSStringPluralRuleType":
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Variable '{var_name}' must specify NSStringFormatSpecTypeKey = NSStringPluralRuleType")
+
+                    if loc_var.get("NSStringFormatValueTypeKey") != en_var.get("NSStringFormatValueTypeKey"):
+                        failures.append(
+                            f"File: {rel_file}, Locale: {locale}, Key: '{key}': Variable '{var_name}' NSStringFormatValueTypeKey mismatch "
+                            f"(expected {en_var.get('NSStringFormatValueTypeKey')!r}, got {loc_var.get('NSStringFormatValueTypeKey')!r})"
+                        )
+
+                    present_cats = {k for k in loc_var.keys() if k not in PLURAL_META_KEYS}
+                    unknown_cats = present_cats - VALID_PLURAL_CATEGORIES
+                    if unknown_cats:
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Unknown plural category {sorted(unknown_cats)} in variable '{var_name}'")
+
+                    missing_cats = required_cats - present_cats
+                    if missing_cats:
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Missing required plural categories {sorted(missing_cats)} for locale '{locale}' in variable '{var_name}'")
+
+                    en_other = en_var.get("other", "")
+                    en_other_specs = extract_specifiers(en_other) if isinstance(en_other, str) else []
+                    for cat in sorted(present_cats & VALID_PLURAL_CATEGORIES):
+                        tmpl = loc_var.get(cat)
+                        if not isinstance(tmpl, str) or not tmpl.strip():
+                            failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Empty plural template for '{var_name}.{cat}'")
+                            continue
+                        loc_specs = extract_specifiers(tmpl)
+                        if cat in ("other", "few", "many"):
+                            if loc_specs != en_other_specs:
+                                failures.append(
+                                    f"File: {rel_file}, Locale: {locale}, Key: '{key}': Format arguments differ in '{var_name}.{cat}' "
+                                    f"(expected {en_other_specs}, got {loc_specs})"
+                                )
+                        elif cat == "one" and locale in ONE_COVERS_MORE_THAN_ONE:
+                            if loc_specs != en_other_specs:
+                                failures.append(
+                                    f"File: {rel_file}, Locale: {locale}, Key: '{key}': Format arguments differ in '{var_name}.{cat}' "
+                                    f"(expected {en_other_specs}, got {loc_specs}); '{cat}' also covers numbers other than 1 in '{locale}'"
+                                )
+                        else:
+                            if loc_specs and loc_specs != en_other_specs:
+                                failures.append(
+                                    f"File: {rel_file}, Locale: {locale}, Key: '{key}': Format arguments differ in '{var_name}.{cat}' "
+                                    f"(expected {en_other_specs} or omitted count, got {loc_specs})"
+                                )
+
+            for key in sorted(loc_dict.keys()):
+                if key not in en_dict:
+                    failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Extra plural key not in English base stringsdict")
+
+    return plural_checks
+
+
+def load_allowlist(repo_root: Path, custom_allowlist_path: Path = None) -> dict:
+    allowlist_path = custom_allowlist_path if custom_allowlist_path else repo_root / "OBAKit" / "Strings" / "fallback_allowlist.json"
+    if not allowlist_path.exists():
+        print(f"[ERROR] Fallback allowlist not found at {allowlist_path}", file=sys.stderr)
+        sys.exit(1)
+    try:
+        with open(allowlist_path, "r", encoding="utf-8") as f:
+            allowlist = json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"[ERROR] Malformed JSON in fallback allowlist at {allowlist_path}: {e}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"[ERROR] Failed to read fallback allowlist at {allowlist_path}: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    if not isinstance(allowlist, dict):
+        print(f"[ERROR] Fallback allowlist root must be a JSON object: {allowlist_path}", file=sys.stderr)
+        sys.exit(1)
+
+    for section in ["intentional_fallbacks", "allowed_missing"]:
+        if section not in allowlist or not isinstance(allowlist[section], dict):
+            print(f"[ERROR] Fallback allowlist missing or invalid '{section}' object in {allowlist_path}", file=sys.stderr)
+            sys.exit(1)
+
+    fallbacks = allowlist["intentional_fallbacks"]
+    if "all" not in fallbacks or not isinstance(fallbacks["all"], list) or not all(isinstance(k, str) for k in fallbacks["all"]):
+        print(f"[ERROR] 'intentional_fallbacks.all' must be an array of strings in {allowlist_path}", file=sys.stderr)
+        sys.exit(1)
+
+    if "by_locale" not in fallbacks or not isinstance(fallbacks["by_locale"], dict) or not all(
+        isinstance(loc, str) and isinstance(keys, list) and all(isinstance(k, str) for k in keys)
+        for loc, keys in fallbacks["by_locale"].items()
+    ):
+        print(f"[ERROR] 'intentional_fallbacks.by_locale' must be a map of locale strings to string arrays in {allowlist_path}", file=sys.stderr)
+        sys.exit(1)
+
+    missing = allowlist["allowed_missing"]
+    if "by_locale" not in missing or not isinstance(missing["by_locale"], dict) or not all(
+        isinstance(loc, str) and isinstance(keys, list) and all(isinstance(k, str) for k in keys)
+        for loc, keys in missing["by_locale"].items()
+    ):
+        print(f"[ERROR] 'allowed_missing.by_locale' must be a map of locale strings to string arrays in {allowlist_path}", file=sys.stderr)
+        sys.exit(1)
+
+    return allowlist
+
+
+def is_intentional_fallback(allowlist: dict, key: str, locale: str) -> bool:
+    fallbacks = allowlist.get("intentional_fallbacks", {})
+    if key in fallbacks.get("all", []):
+        return True
+    by_locale = fallbacks.get("by_locale", {})
+    if key in by_locale.get(locale, []):
+        return True
+    return False
+
+
+def is_allowed_missing(allowlist: dict, key: str, locale: str) -> bool:
+    allowed_missing = allowlist.get("allowed_missing", {}).get("by_locale", {})
+    return key in allowed_missing.get(locale, [])
+
+
+SOURCE_SEARCH_DIRS = ("OBAKit", "OBAKitCore", "OBAKitWatch", "OBAWidget", "WatchApp", "Apps")
+SOURCE_EXTENSIONS = {".swift", ".m", ".mm", ".h", ".xib", ".storyboard", ".plist"}
+COMMENT_OR_STRING_REGEX = re.compile(
+    r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|//[^\n]*|/\*[\s\S]*?\*/'
+)
+
+
+def strip_source_comments(text: str) -> str:
+    return COMMENT_OR_STRING_REGEX.sub(
+        lambda m: m.group(0) if m.group(0).startswith('"') else " ",
+        text,
+    )
+
+
+def collect_production_source_corpus(repo_root: Path) -> str:
+    chunks = []
+    for rel_dir in SOURCE_SEARCH_DIRS:
+        base = repo_root / rel_dir
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*")):
+            if path.suffix not in SOURCE_EXTENSIONS:
+                continue
+            try:
+                content = path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            if path.suffix in {".swift", ".m", ".mm", ".h"}:
+                content = strip_source_comments(content)
+            # Normalize AppIntents shortcut interpolations `\(.param)` and `\(\.$param)`
+            # to `${param}` so AppShortcuts.strings keys match when AppShortcuts is in TABLES.
+            content = re.sub(r"\\\(\\?\.\$?([A-Za-z_][A-Za-z0-9_]*)\)", r"${\1}", content)
+            chunks.append(content)
+    return "\n".join(chunks)
+
+
+def validate_unused_keys(repo_root: Path, parsed_tables: dict, failures: list) -> int:
+    """Detects orphaned translation keys in base English Localizable tables."""
+    corpus = collect_production_source_corpus(repo_root)
+    checked = 0
+
+    for (directory, table_name), en_strings in parsed_tables.items():
+        rel_en = f"{directory}/en.lproj/{table_name}.strings"
+        for key in sorted(en_strings.keys()):
+            checked += 1
+            if f'"{key}"' not in corpus:
+                failures.append(
+                    f"File: {rel_en}, Key: '{key}': Orphaned localization key has no reference in source code"
+                )
+
+    for directory, table_name in STRINGSDICT_TABLES:
+        rel_en = f"{directory}/en.lproj/{table_name}.stringsdict"
+        en_dict = parse_stringsdict_file(repo_root / directory / "en.lproj" / f"{table_name}.stringsdict")
+        if not en_dict:
+            continue
+        for key in sorted(en_dict.keys()):
+            checked += 1
+            if f'"{key}"' not in corpus:
+                failures.append(
+                    f"File: {rel_en}, Key: '{key}': Orphaned plural localization key has no reference in source code"
+                )
+
+    return checked
+
+
+def validate_allowlist(allowlist: dict, all_en_keys: set, failures: list):
+    fallbacks = allowlist.get("intentional_fallbacks", {})
+    for key in fallbacks.get("all", []):
+        if key not in all_en_keys:
+            failures.append(f"File: OBAKit/Strings/fallback_allowlist.json: Key '{key}' does not exist in English base tables")
+
+    for locale, keys in fallbacks.get("by_locale", {}).items():
+        if locale not in LOCALES:
+            failures.append(f"File: OBAKit/Strings/fallback_allowlist.json: Unknown locale '{locale}' in intentional_fallbacks")
+        for key in keys:
+            if key not in all_en_keys:
+                failures.append(f"File: OBAKit/Strings/fallback_allowlist.json, Locale: {locale}: Key '{key}' does not exist in English base tables")
+
+    allowed_missing = allowlist.get("allowed_missing", {})
+    for locale, keys in allowed_missing.get("by_locale", {}).items():
+        if locale not in LOCALES:
+            failures.append(f"File: OBAKit/Strings/fallback_allowlist.json: Unknown locale '{locale}' in allowed_missing")
+        for key in keys:
+            if key not in all_en_keys:
+                failures.append(f"File: OBAKit/Strings/fallback_allowlist.json, Locale: {locale}: Key '{key}' does not exist in English base tables")
+
+
+def main():
+    configure_utf8_stdio()
+    parser = argparse.ArgumentParser(description="Validate iOS app localization completeness and parity.")
+    parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parent.parent, help="Root directory of the repository")
+    parser.add_argument("--allowlist", type=Path, default=None, help="Path to custom fallback allowlist JSON")
+    parser.add_argument("--unused-keys", action="store_true", help="Fail on orphaned English localization keys unreferenced in source code")
+    args = parser.parse_args()
+
+    repo_root = args.repo_root
+    allowlist = load_allowlist(repo_root, args.allowlist)
+
+    failures = []
+    total_checks = 0
+    all_en_keys = set()
+
+    print("=== Validating App Localization Completeness ===")
+
+    # First pass: collect English keys from all tables
+    parsed_tables = {}
+    for directory, table_name in TABLES:
+        en_path = repo_root / directory / "en.lproj" / f"{table_name}.strings"
+        en_strings = parse_strings_file(en_path)
+        if not en_strings:
+            failures.append(f"File: {directory}/en.lproj/{table_name}.strings: Base English table missing or empty")
+            continue
+        parsed_tables[(directory, table_name)] = en_strings
+        all_en_keys.update(en_strings.keys())
+
+    # Validate allowlist keys against collected English keys
+    validate_allowlist(allowlist, all_en_keys, failures)
+
+    for (directory, table_name), en_strings in parsed_tables.items():
+        if table_name == "AppShortcuts":
+            en_rel = f"{directory}/en.lproj/{table_name}.strings"
+            for key in sorted(en_strings.keys()):
+                total_checks += 1
+                validate_app_shortcut_tokens(en_rel, "en", key, en_strings[key], en_strings[key], failures)
+
+        for locale in LOCALES:
+            if locale == "en":
+                continue
+
+            rel_file = f"{directory}/{locale}.lproj/{table_name}.strings"
+            locale_path = repo_root / directory / f"{locale}.lproj" / f"{table_name}.strings"
+            locale_strings = parse_strings_file(locale_path)
+
+            if locale_strings is None:
+                failures.append(f"File: {rel_file}, Locale: {locale}: Strings table file not found")
+                continue
+
+            # 1. Key Parity: Check missing keys
+            for key in sorted(en_strings.keys()):
+                total_checks += 1
+                if key not in locale_strings:
+                    if not is_allowed_missing(allowlist, key, locale):
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Missing key from English base table")
+                else:
+                    # 2. Format Specifiers & AppShortcuts tokens: Check argument consistency
+                    en_spec = extract_specifiers(en_strings[key])
+                    loc_spec = extract_specifiers(locale_strings[key])
+                    if en_spec != loc_spec:
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Format arguments differ (expected {en_spec}, got {loc_spec})")
+
+                    if table_name == "AppShortcuts":
+                        validate_app_shortcut_tokens(rel_file, locale, key, locale_strings[key], en_strings[key], failures)
+
+                    # 3. Fallback Check: Check untranslated English values or empty/whitespace values
+                    val = locale_strings[key]
+                    if not val.strip() and not is_intentional_fallback(allowlist, key, locale):
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Empty or whitespace-only translation value without intentional fallback allowlist entry")
+                    elif (
+                        len(val) > 3
+                        and unicodedata.normalize("NFC", val) == unicodedata.normalize("NFC", en_strings[key])
+                        and not is_intentional_fallback(allowlist, key, locale)
+                    ):
+                        failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Untranslated English value without intentional fallback allowlist entry")
+
+            # Check extra keys
+            for key in sorted(locale_strings.keys()):
+                if key not in en_strings:
+                    failures.append(f"File: {rel_file}, Locale: {locale}, Key: '{key}': Extra key not in English base table")
+
+    # 4. InfoPlist checks for iOS app
+    for locale in LOCALES:
+        if locale == "en":
+            continue
+        info_rel = f"Apps/OneBusAway/{locale}.lproj/InfoPlist.strings"
+        info_path = repo_root / "Apps" / "OneBusAway" / f"{locale}.lproj" / "InfoPlist.strings"
+        info_strings = parse_strings_file(info_path)
+        total_checks += 1
+        desc = info_strings.get("NSLocationWhenInUseUsageDescription") if info_strings else None
+        if not isinstance(desc, str) or not desc.strip():
+            failures.append(f"File: {info_rel}, Locale: {locale}, Key: 'NSLocationWhenInUseUsageDescription': Missing or empty location purpose string")
+
+    # 5. Stringsdict pluralization checks
+    plural_checks = validate_stringsdict_tables(repo_root, failures)
+    total_checks += plural_checks
+
+    # 6. Optional unused/orphaned keys audit
+    if args.unused_keys:
+        total_checks += validate_unused_keys(repo_root, parsed_tables, failures)
+
+    if failures:
+        print(f"\n[FAIL] Localization validation failed with {len(failures)} error(s):")
+        for failure in failures:
+            print(f"  • {failure}")
+        sys.exit(1)
+    else:
+        print(f"\n[PASS] All app localization tables and stringsdict plural rules validated successfully ({total_checks} checks across {len(LOCALES)} locales).")
+        sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

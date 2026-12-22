@@ -239,22 +239,20 @@ Everything in §4 is already wired. You need to:
 1. **Provide APNs capability** — add the Push Notifications entitlement and an APNs key/cert for your bundle ID in your Apple Developer account; the OBACloud operator configures the matching credentials in gorush.
 2. **Create the provider and forward the delegate callbacks** in your `AppDelegate`:
 
-```objc
-// AppDelegate.m (see Apps/OneBusAway/AppDelegate.m for the full version)
-- (instancetype)init {
+```swift
+// AppDelegate.swift (see Apps/OneBusAway/AppDelegate.swift for the full version)
+override init() {
     // …
-    _pushService = [[OBACloudPushService alloc] init];
-    appConfig.pushServiceProvider = _pushService;
+    pushService = OBACloudPushService()
+    appConfig.pushServiceProvider = pushService
 }
 
-- (void)application:(UIApplication *)application
-        didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
-    [self.pushService didRegisterForRemoteNotificationsWithDeviceToken:deviceToken];
+func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    pushService.didRegisterForRemoteNotifications(withDeviceToken: deviceToken)
 }
 
-- (void)application:(UIApplication *)application
-        didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
-    [self.pushService didFailToRegisterForRemoteNotificationsWithError:error];
+func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    pushService.didFailToRegisterForRemoteNotifications(withError: error)
 }
 ```
 
@@ -263,6 +261,8 @@ If `AppConfig.pushServiceProvider` is nil (as in KiedyBus today), the entire pus
 3. **Ensure your region has a sidecar** — push features require `Region.sidecarBaseURL`.
 
 A custom `PushServiceProvider` (e.g. wrapping a third-party push SDK) must satisfy the protocol in `PushService.swift`; the non-obvious requirement is invoking `deviceTokenUpdatedHandler` on **every** token delivery, including rotations — that callback is what keeps rotated tokens registered.
+
+A custom provider that can fail to produce a push ID should also adopt `PushServicePushIDErrorReporting`. It's optional: for a provider that doesn't adopt it, `PushService.pushID()` falls back to the success-only `requestPushID(_:)`, and awaiters have no way to learn that authorization was denied or APNs registration failed, so they wait forever. Invoking `onError` on those paths is what lets the alarm flow report the failure instead of hanging.
 
 ### 5.2 Non-OBAKit client (Android, forks, etc.)
 
@@ -307,5 +307,5 @@ Implement the server contract directly:
 | Alarm creation UX | `OBAKit/PushNotifications/AlarmBuilder.swift` |
 | Alarm push payload model | `OBAKit/PushNotifications/AlarmPushBody.swift` |
 | App wiring, lifecycle triggers, delegate impls | `OBAKit/Orchestration/Application.swift` |
-| Reference AppDelegate forwarding | `Apps/OneBusAway/AppDelegate.m` |
+| Reference AppDelegate forwarding | `Apps/OneBusAway/AppDelegate.swift` |
 | Tests worth reading first | `OBAKitTests/PushNotifications/PushRegistrationManagerTests.swift`, `OBAKitTests/Modeling/Obaco Model Service Tests/PushRegistrationModelOperationTests.swift` |

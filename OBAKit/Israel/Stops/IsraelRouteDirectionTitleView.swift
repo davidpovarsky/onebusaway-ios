@@ -11,13 +11,13 @@ import OBAKitCore
 public struct IsraelRouteDirectionTitleView: View {
     public let headsign: String
     public let routeLongName: String?
-    public let lineLimit: Int
+    public let lineLimit: Int?
 
     private var parsed: IsraelRouteDirectionResult {
         IsraelRouteDirectionFormatter.format(headsign: headsign, routeLongName: routeLongName)
     }
 
-    public init(headsign: String, routeLongName: String? = nil, lineLimit: Int = 2) {
+    public init(headsign: String, routeLongName: String? = nil, lineLimit: Int? = 2) {
         self.headsign = headsign
         self.routeLongName = routeLongName
         self.lineLimit = lineLimit

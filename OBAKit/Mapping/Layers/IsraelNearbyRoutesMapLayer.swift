@@ -422,7 +422,9 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
         return mapView.window?.rootViewController
     }
 
-    private func openTripDetails(for vehicleAnnotation: IsraelNearbyVehicleAnnotation) {
+    /// Opens the vehicle's trip page: from its detail card, or from its callout's
+    /// accessory, which `MapRegionManager` forwards.
+    func openTripDetails(for vehicleAnnotation: IsraelNearbyVehicleAnnotation) {
         guard let host = presentingViewController else { return }
         if let convertible = vehicleAnnotation.tripConvertible {
             let tripPage = TripPageViewController(application: application, tripConvertible: convertible)
@@ -568,7 +570,7 @@ final class IsraelNearbyRoutesMapLayer: NSObject, MapLayer {
             newOverlays.append(contentsOf: [casing, core])
             overlays.append(contentsOf: [casing, core])
 
-            let placements = Array(PolylineDirectionArrows.placements(along: coords).prefix(4))
+            let placements = Array(PolylineDirectionArrows.placements(along: coords, spacing: 1200, maximumCount: 6).prefix(4))
             let arrows = placements.map {
                 PolylineArrowAnnotation(placement: $0, tintColor: ThemeColors.shared.brand, routeID: routeID)
             }

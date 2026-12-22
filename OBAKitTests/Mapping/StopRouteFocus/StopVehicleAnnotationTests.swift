@@ -28,9 +28,8 @@ final class StopVehicleAnnotationTests {
     /// `RESTAPIResponse<VehicleStatus>`, which — because `VehicleStatus:
     /// HasReferences` — calls `loadReferences` for us, which in turn calls
     /// `tripStatus.loadReferences` (`VehicleStatus.swift:83`). That's the step
-    /// that resolves `TripStatus.activeTrip` from `Trip!`; skipping it would
-    /// crash the force-unwrap the moment `applyTripStatus` reads
-    /// `activeTrip.route.routeType`.
+    /// that resolves `TripStatus.activeTrip` (now `Trip?`); skipping it would
+    /// leave `activeTrip` nil instead of resolving it.
     private func makeTripStatus() throws -> TripStatus {
         let payload = try Fixtures.loadRESTAPIPayload(
             type: VehicleStatus.self,
@@ -184,5 +183,15 @@ final class StopVehicleAnnotationTests {
         let view = PulsingVehicleAnnotationView(annotation: nil, reuseIdentifier: "test")
         view.isSelectable = true
         #expect(view.isUserInteractionEnabled == true)
+    }
+
+    @Test func `Vehicle marker respects Reduce Motion while preserving selection`() {
+        let view = PulsingVehicleAnnotationView(annotation: nil, reuseIdentifier: "test")
+        view.isRealTime = true
+        view.isReduceMotionEnabled = true
+
+        #expect(!view.hasPulseAnimation)
+        view.isSelectable = true
+        #expect(view.isUserInteractionEnabled)
     }
 }

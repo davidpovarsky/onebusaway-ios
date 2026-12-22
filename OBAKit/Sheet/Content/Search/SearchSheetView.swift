@@ -14,7 +14,8 @@ import OBAKitCore
 /// button back to the home sections.
 struct SearchSheetView: View {
     @StateObject private var viewModel: SearchSheetViewModel
-    @FocusState private var isFieldFocused: Bool
+    @State private var isSearchPresented = false
+    @State private var loadingToken: LoadingOverlayPresenter.Token?
 
     let placeholder: String
 
@@ -23,9 +24,9 @@ struct SearchSheetView: View {
         self.placeholder = placeholder
     }
 
-    /// Mirrors `AlertPresenter.show(errorMessage:)`, which the UIKit map uses for
-    /// both search failures and the no-results case: `Strings.error` as the title,
-    /// the message as the body, one dismiss button.
+    /// One alert for both outcomes: the message as the body, one dismiss button,
+    /// titled by kind (`SearchSheetMessage.title`) so an empty result isn't
+    /// announced as an error.
     private var messageAlert: Binding<Bool> {
         Binding(
             get: { viewModel.message != nil },
@@ -33,41 +34,105 @@ struct SearchSheetView: View {
         )
     }
 
+    private var queryBinding: Binding<String> {
+        Binding(
+            get: { viewModel.query },
+            set: { newValue in
+                guard newValue != viewModel.query else { return }
+                viewModel.updateQuery(newValue)
+            }
+        )
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            searchField
-            SearchListView(searchInteractor: viewModel.searchInteractor)
+        NavigationStack {
+            searchBody
+                .navigationTitle(Text(OBALoc(
+                    "search_controller.empty_set.title",
+                    value: "Search",
+                    comment: "Title for the empty set indicator on the Search controller."
+                )))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        SheetDismissButton(.close) {
+                            isSearchPresented = false
+                            viewModel.close()
+                        }
+                    }
+
+                    if viewModel.isVoiceSearchAvailable {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            voiceSearchButton
+                        }
+                    }
+                }
+                .searchable(
+                    text: queryBinding,
+                    isPresented: $isSearchPresented,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text(placeholder)
+                )
+                .searchPresentationToolbarBehavior(.avoidHidingContent)
+                .searchScopes($viewModel.scope, activation: .onSearchPresentation) {
+                    ForEach(SearchScope.allCases) { scope in
+                        Text(scope.title).tag(scope)
+                    }
+                }
+                .searchSuggestions {
+                    if !viewModel.searchInteractor.sections.isEmpty {
+                        SearchListSectionsView(
+                            sections: viewModel.searchInteractor.sections,
+                            onRowActivated: { isSearchPresented = false }
+                        )
+                    }
+                }
+                .searchListChrome()
+                .autocorrectionDisabled()
+                .onSubmit(of: .search) {
+                    viewModel.submitSearch()
+                }
+                .onChange(of: isSearchPresented) { wasPresented, isPresented in
+                    if wasPresented && !isPresented {
+                        viewModel.scope = .all
+                    }
+                }
         }
-        .searchSheetBackground()
         .onAppear {
             viewModel.reportSearchOpened()
-            isFieldFocused = true
+            isSearchPresented = true
             // `onDisappear` dismisses the HUD, and the sheet system rebuilds a sheet's
             // content view without the user going anywhere — see
             // `MapSearchDisplayModel.owner`. `isSearching` doesn't change across that
             // rebuild, so `onChange` won't fire and the HUD has to be restored here or
             // an in-flight search runs with nothing on screen.
             if viewModel.isSearching {
-                ProgressHUD.show()
+                loadingToken = LoadingOverlayPresenter.show()
             }
         }
-        // The app-wide HUD rather than a spinner of our own: it centres itself over
+        // The app-wide overlay rather than a spinner of our own: it centres itself over
         // everything, which is what the rest of the app does for an in-flight
         // request, and it's already what `SearchManager` shows on the UIKit path.
         .onChange(of: viewModel.isSearching) { _, isSearching in
             if isSearching {
-                ProgressHUD.show()
+                loadingToken = LoadingOverlayPresenter.show()
             } else {
-                ProgressHUD.dismiss()
+                LoadingOverlayPresenter.dismiss(token: loadingToken)
+                loadingToken = nil
             }
         }
-        // The HUD lives in its own window, so leaving search mid-request would
+        // The overlay lives in its own window, so leaving search mid-request would
         // otherwise strand it on screen with nothing left to dismiss it.
-        .onDisappear { ProgressHUD.dismiss() }
+        .onDisappear {
+            if let loadingToken {
+                LoadingOverlayPresenter.dismiss(token: loadingToken)
+                self.loadingToken = nil
+            }
+        }
         // Outcomes go to an alert rather than a banner above the list: the banner
         // pushed the list down on every failed search, and it sat in the one place
         // the user is looking while typing.
-        .alert(Strings.error, isPresented: messageAlert, presenting: viewModel.message) { _ in
+        .alert(viewModel.messageTitle, isPresented: messageAlert, presenting: viewModel.message) { _ in
             Button(Strings.dismiss, role: .cancel) { }
         } message: { message in
             Text(message.text)
@@ -83,81 +148,40 @@ struct SearchSheetView: View {
         }
     }
 
-    private var searchField: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField(placeholder, text: Binding(
-                    get: { viewModel.query },
-                    set: { viewModel.updateQuery($0) }
-                ))
-                .accessibilityIdentifier("oba.search_field")
-                .focused($isFieldFocused)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                // Both map surfaces dismiss the keyboard and submit through
-                // the shared transit query classifier.
-                .onSubmit {
-                    isFieldFocused = false
-                    viewModel.submitCurrentQuery()
-                }
-
-                if !viewModel.query.isEmpty {
-                    Button {
-                        viewModel.updateQuery("")
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            // `Color.secondary`, not the `.secondary` shape style:
-                            // inside a `Button` the latter resolves against the
-                            // button's tint, which rendered a washed-out accent
-                            // colour rather than grey. `.plain` keeps the tint off
-                            // the label for good measure.
-                            .foregroundStyle(Color.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(OBALoc(
-                        "search_sheet.clear_query",
-                        value: "Clear",
-                        comment: "Accessibility label for the button that clears the search query."
-                    ))
-                }
-
-                if viewModel.isVoiceSearchAvailable {
-                    Button {
-                        isFieldFocused = false
-                        viewModel.toggleVoiceSearch()
-                    } label: {
-                        Image(systemName: viewModel.isListening ? "mic.fill" : "mic")
-                            .foregroundStyle(viewModel.isListening ? Color.accentColor : Color.secondary)
-                            .symbolEffect(.pulse, isActive: viewModel.isListening)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(viewModel.isListening
-                        ? OBALoc(
-                            "search_sheet.voice_search.stop",
-                            value: "Stop listening",
-                            comment: "Accessibility label for the mic button while voice search is listening."
-                        )
-                        : OBALoc(
-                            "search_sheet.voice_search.start",
-                            value: "Voice search",
-                            comment: "Accessibility label for the mic button that starts voice search."
-                        )
-                    )
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background { Capsule().fill(Color(.tertiarySystemFill)) }
-
-            Button(Strings.close) {
-                isFieldFocused = false
-                viewModel.close()
-            }
+    @ViewBuilder
+    private var searchBody: some View {
+        // `.searchSuggestions` draws on the sheet's own background (its glass,
+        // or grouped gray; see `AppSheetRoute.sheetBackground`) via
+        // `.searchListChrome()`. Suppress
+        // `SearchListView` while suggestions are presented so its list doesn't
+        // show through behind them.
+        if isSearchPresented && !viewModel.searchInteractor.sections.isEmpty {
+            Color.clear
+        } else {
+            SearchListView(searchInteractor: viewModel.searchInteractor)
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 16)
+    }
+
+    private var voiceSearchButton: some View {
+        Button {
+            viewModel.toggleVoiceSearch()
+        } label: {
+            Image(systemName: viewModel.isListening ? "mic.fill" : "mic")
+                .foregroundStyle(viewModel.isListening ? Color.accentColor : Color.secondary)
+                .symbolEffect(.pulse, isActive: viewModel.isListening)
+        }
+        .accessibilityLabel(viewModel.isListening
+            ? OBALoc(
+                "search_sheet.voice_search.stop",
+                value: "Stop listening",
+                comment: "Accessibility label for the mic button while voice search is listening."
+            )
+            : OBALoc(
+                "search_sheet.voice_search.start",
+                value: "Voice search",
+                comment: "Accessibility label for the mic button that starts voice search."
+            )
+        )
     }
 
 }

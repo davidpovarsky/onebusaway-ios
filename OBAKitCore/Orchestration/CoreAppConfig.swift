@@ -44,14 +44,32 @@ open class CoreAppConfig: NSObject {
     /// Injectable so tests never share the process-wide cache.
     public let onDemandSupport: OnDemandSupport
 
+    /// The stop cache database, or `nil` to open the shared file in
+    /// Application Support. Injectable so tests never share that file.
+    public let stopCacheDatabase: StopCacheDatabase?
+
+    /// Where bookmarked stops' departures and timetables are saved for offline
+    /// use, or `nil` to neither save them nor fall back to them. Injectable so
+    /// tests never share the app's Caches folder.
+    public let savedArrivals: SavedArrivalsStore?
+
+    /// The network retry policy for transient errors on idempotent REST requests.
+    public let retryPolicy: RetryPolicy
+
+    /// Persistence backend for default and custom regions. Injectable so tests never
+    /// share the on-disk regions directory.
+    public let regionsFileStorage: RegionsFileStorageProtocol
+
     /// Convenience initializer that pulls from the host application's main `Bundle`.
     /// - Parameter appBundle: The application `Bundle` from which initialization properties will be extracted.
     /// - Parameter userDefaults: The user defaults object.
     /// - Parameter bundledRegionsFilePath: The path to the `regions.json` file in the app bundle.
-    @objc public convenience init(
+    /// - Parameter retryPolicy: The retry policy for network requests.
+    public convenience init(
         appBundle: Bundle,
         userDefaults: UserDefaults,
-        bundledRegionsFilePath: String
+        bundledRegionsFilePath: String,
+        retryPolicy: RetryPolicy = .standard
     ) {
         self.init(
             regionsBaseURL: appBundle.regionsServerBaseAddress!,
@@ -65,7 +83,9 @@ open class CoreAppConfig: NSObject {
             dataLoader: URLSession.shared,
             fixedRegionName: appBundle.fixedRegionName,
             fixedRegionOBABaseURL: appBundle.fixedRegionOBABaseURL,
-            defaultArrivalDepartureFilter: appBundle.defaultArrivalDepartureFilter
+            defaultArrivalDepartureFilter: appBundle.defaultArrivalDepartureFilter,
+            savedArrivals: .appDefault,
+            retryPolicy: retryPolicy
         )
     }
 
@@ -79,6 +99,10 @@ open class CoreAppConfig: NSObject {
     /// - Parameter bundledRegionsFilePath: The path to the `regions.json` file in the app bundle.
     /// - Parameter regionsAPIPath: The API Path on the Regions server to the regions file.
     /// - Parameter onDemandSupport: Where the REST service records servers that lack `/api/ondemand`.
+    /// - Parameter stopCacheDatabase: The stop cache database, or `nil` for the shared file.
+    /// - Parameter savedArrivals: Where bookmarks' departures are saved for offline use, or `nil` for none.
+    /// - Parameter retryPolicy: The retry policy for network requests.
+    /// - Parameter regionsFileStorage: Persistence backend for region lists.
     public init(
         regionsBaseURL: URL?,
         apiKey: String,
@@ -92,7 +116,11 @@ open class CoreAppConfig: NSObject {
         fixedRegionName: String? = nil,
         fixedRegionOBABaseURL: URL? = nil,
         defaultArrivalDepartureFilter: ArrivalDepartureFilter = .all,
-        onDemandSupport: OnDemandSupport = .shared
+        onDemandSupport: OnDemandSupport = .shared,
+        stopCacheDatabase: StopCacheDatabase? = nil,
+        savedArrivals: SavedArrivalsStore? = nil,
+        retryPolicy: RetryPolicy = .standard,
+        regionsFileStorage: RegionsFileStorageProtocol = RegionsFileStorage()
     ) {
         self.regionsBaseURL = regionsBaseURL
         self.apiKey = apiKey
@@ -107,5 +135,9 @@ open class CoreAppConfig: NSObject {
         self.fixedRegionOBABaseURL = fixedRegionOBABaseURL
         self.defaultArrivalDepartureFilter = defaultArrivalDepartureFilter
         self.onDemandSupport = onDemandSupport
+        self.stopCacheDatabase = stopCacheDatabase
+        self.savedArrivals = savedArrivals
+        self.retryPolicy = retryPolicy
+        self.regionsFileStorage = regionsFileStorage
     }
 }

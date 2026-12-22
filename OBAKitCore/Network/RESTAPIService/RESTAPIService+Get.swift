@@ -81,21 +81,26 @@ extension RESTAPIService {
         )
     }
 
-    /// Retrieves stops within `region`.
+    /// Retrieves stops within `region`, or only those matching `query` if one is given.
     ///
     /// - API Endpoint: `/api/where/stops-for-location.json`
     /// - [View REST API documentation](http://developer.onebusaway.org/modules/onebusaway-application-modules/current/api/where/methods/stops-for-location.html)
+    ///
+    /// For stop-number search, pass `query` here rather than use
+    /// ``getStops(circularRegion:query:)``: the circular overload caps radius at
+    /// 15 km and can miss same-code stops elsewhere in a multi-agency region (#1432).
     ///
     /// - important: Depending on the number of stops located within `region`, you may only receive back
     /// a subset of the total list of stops within `region`. Zoom in (i.e. provide a smaller region) to
     /// better guarantee that you will receive a full list.
     ///
     /// - parameter region: A coordinate region from which to search for stops.
+    /// - parameter query: A search query for a specific stop code, or `nil` for every stop in `region`.
     /// - throws: ``APIError`` or other errors.
     /// - returns: The ``RESTAPIResponse`` for [``Stop``].
-    public nonisolated func getStops(region: MKCoordinateRegion) async throws -> RESTAPIResponse<[Stop]> {
+    public nonisolated func getStops(region: MKCoordinateRegion, query: String? = nil) async throws -> RESTAPIResponse<[Stop]> {
         return try await getData(
-            for: urlBuilder.getStops(region: region),
+            for: urlBuilder.getStops(region: region, query: query),
             decodeRESTAPIResponseAs: [Stop].self
         )
     }
@@ -116,26 +121,6 @@ extension RESTAPIService {
     public nonisolated func getStops(circularRegion: CLCircularRegion, query: String) async throws -> RESTAPIResponse<[Stop]> {
         return try await getData(
             for: urlBuilder.getStops(circularRegion: circularRegion, query: query),
-            decodeRESTAPIResponseAs: [Stop].self
-        )
-    }
-
-    /// Retrieves stops matching `query` within `region`.
-    ///
-    /// Prefer this over ``getStops(circularRegion:query:)`` for stop-number search:
-    /// the circular overload caps radius at 15 km and can miss same-code stops
-    /// elsewhere in a multi-agency region (#1432).
-    ///
-    /// - API Endpoint: `/api/where/stops-for-location.json`
-    /// - [View REST API documentation](http://developer.onebusaway.org/modules/onebusaway-application-modules/current/api/where/methods/stops-for-location.html)
-    ///
-    /// - parameter region: A coordinate region from which to search for stops.
-    /// - parameter query: A search query for a specific stop code.
-    /// - throws: ``APIError`` or other errors.
-    /// - returns: The ``RESTAPIResponse`` for [``Stop``].
-    public nonisolated func getStops(region: MKCoordinateRegion, query: String) async throws -> RESTAPIResponse<[Stop]> {
-        return try await getData(
-            for: urlBuilder.getStops(region: region, query: query),
             decodeRESTAPIResponseAs: [Stop].self
         )
     }
@@ -167,11 +152,146 @@ extension RESTAPIService {
     /// - parameter minutesAfter: How many minutes after now should Arrivals and Departures be returned for
     /// - throws: ``APIError`` or other errors.
     /// - returns: The ``RESTAPIResponse`` for ``StopArrivals``.
-    public nonisolated func getArrivalsAndDeparturesForStop(id: StopID, minutesBefore: UInt, minutesAfter: UInt) async throws -> RESTAPIResponse<StopArrivals> {
+    public nonisolated func getArrivalsAndDeparturesForStop(
+        id: StopID,
+        minutesBefore: UInt,
+        minutesAfter: UInt,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
+    ) async throws -> RESTAPIResponse<StopArrivals> {
         let url = urlBuilder.getArrivalsAndDeparturesForStop(id: id, minutesBefore: minutesBefore, minutesAfter: minutesAfter)
-        return try await getData(
-            for: url,
-            decodeRESTAPIResponseAs: StopArrivals.self
+        do {
+            return try await getData(
+                for: url,
+                decodeRESTAPIResponseAs: StopArrivals.self,
+                cachePolicy: cachePolicy
+            )
+        } catch let error as APIError where error.isNullResponseBody {
+            return try await noServiceArrivals(stopID: id, nullBodyError: error, cachePolicy: cachePolicy)
+        }
+    }
+
+    /// `getArrivalsAndDeparturesForStop`, also returning the response body, so a
+    /// caller can save it and show it again with `decodeKeptBody(_:from:)`
+    /// while offline. The body is `nil`
+    /// when the server answered `null` and the reply was rebuilt as a
+    /// no-service day: there is nothing worth saving.
+    public nonisolated func getArrivalsAndDeparturesForStopKeepingBody(
+        id: StopID,
+        minutesBefore: UInt,
+        minutesAfter: UInt,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
+    ) async throws -> (RESTAPIResponse<StopArrivals>, Data?) {
+        let url = urlBuilder.getArrivalsAndDeparturesForStop(id: id, minutesBefore: minutesBefore, minutesAfter: minutesAfter)
+        do {
+            return try await getDataKeepingBody(for: url, decodeRESTAPIResponseAs: StopArrivals.self, using: decoder, cachePolicy: cachePolicy)
+        } catch let error as APIError where error.isNullResponseBody {
+            return (try await noServiceArrivals(stopID: id, nullBodyError: error, cachePolicy: cachePolicy), nil)
+        }
+    }
+
+    /// Decodes a body kept by one of the `KeepingBody` calls. The body must
+    /// come from this service's region: references resolve against it.
+    public nonisolated func decodeKeptBody<T: Decodable & Sendable>(_ type: T.Type, from body: Data) throws -> RESTAPIResponse<T> {
+        try decoder.decode(RESTAPIResponse<T>.self, from: body)
+    }
+
+    /// Recovers from an arrivals response whose body is the literal `null`.
+    ///
+    /// Java OBA servers older than 2.7.2 send that body (HTTP 200) for two
+    /// different cases, and the body alone can't tell them apart:
+    ///
+    /// - The stop doesn't exist (#1331).
+    /// - The stop exists, but none of its routes run on the requested day. For
+    ///   example, a weekday-only stop opened on a Saturday: Puget Sound stop
+    ///   `1_39810` on 2026-11-15, OneBusAway/maglev#2102.
+    ///
+    /// The same body also comes from a server that crashed while building the
+    /// reply (onebusaway-application-modules#461), with service running.
+    ///
+    /// To tell a missing stop from the rest, fetch the stop. If the server has
+    /// it, build what maglev returns on a no-service day: the stop with no
+    /// arrivals and departures. Callers then show their neutral empty state
+    /// ("No departures in the next N minutes"), which claims nothing about the
+    /// day's service. In the crash case this hides real departures; the `null`
+    /// itself is still logged at error level by `APIService+GetData`.
+    ///
+    /// If the server has no such stop, rethrow `nullBodyError`, so callers keep
+    /// their missing-stop handling (`APIError.indicatesMissingStop`). If the
+    /// stop fetch fails for another reason, throw that error, which reads as a
+    /// transient failure, rather than tell the rider the stop is gone.
+    private nonisolated func noServiceArrivals(
+        stopID: StopID,
+        nullBodyError: APIError,
+        cachePolicy: URLRequest.CachePolicy
+    ) async throws -> RESTAPIResponse<StopArrivals> {
+        let stopResult: APIDataResponse
+        do {
+            stopResult = try await getDataWithRequestStart(for: urlBuilder.getStop(stopID: stopID), cachePolicy: cachePolicy)
+        } catch let stopError as APIError where stopError.indicatesMissingStop {
+            throw nullBodyError
+        }
+        let stopData = stopResult.data
+        let httpResponse = stopResult.response
+
+        // Only a body that says "no such stop" may read as a missing stop. Anything
+        // else that isn't a usable stop (a captive portal's HTML, a malformed body,
+        // an envelope carrying some other error code) is a transient failure, and
+        // must not tell the rider their bookmark is broken.
+        let unusableStopResponse = APIError.invalidContentType(
+            originalError: nil,
+            expectedContentType: "json",
+            actualContentType: httpResponse.contentType
+        )
+        guard httpResponse.hasJSONContentType else { throw unusableStopResponse }
+
+        let json: Any
+        do {
+            json = try JSONSerialization.jsonObject(with: stopData, options: .fragmentsAllowed)
+        } catch {
+            throw unusableStopResponse
+        }
+        if json is NSNull { throw nullBodyError }
+        guard var root = json as? [String: Any] else { throw unusableStopResponse }
+
+        guard
+            var payload = root["data"] as? [String: Any],
+            let stopEntry = payload["entry"] as? [String: Any]
+        else {
+            let code = root["code"] as? Int
+            if code == nil || code == 200 || code == 404 { throw nullBodyError }
+            throw unusableStopResponse
+        }
+        guard let resolvedStopID = stopEntry["id"] as? String else { throw unusableStopResponse }
+
+        var references = payload["references"] as? [String: Any] ?? [:]
+        references["stops"] = (references["stops"] as? [[String: Any]] ?? []) + [stopEntry]
+        payload["references"] = references
+        payload["entry"] = [
+            "arrivalsAndDepartures": [Any](),
+            "nearbyStopIds": [Any](),
+            "situationIds": [Any](),
+            "stopId": resolvedStopID
+        ]
+        root["data"] = payload
+
+        // Info, not error: `APIService+GetData` has already logged the `null` itself at
+        // error level, so the server problem shows up without doubling the line on
+        // every poll of a stop that simply has no service today.
+        logger.info("Arrivals for \(stopID, privacy: .public) returned 'null' but the stop exists; showing no departures. This is a server bug: either the stop has no service today or the server failed to build the reply.")
+
+        let synthesized = try JSONSerialization.data(withJSONObject: root)
+        let decoded = try decoder.decode(RESTAPIResponse<StopArrivals>.self, from: synthesized)
+        return stampServerClock(on: decoded, from: httpResponse, requestStartedAt: stopResult.requestStartedAt)
+    }
+
+    /// The arrival a deep link (an alarm, a shared trip) names.
+    public nonisolated func getTripArrivalDepartureAtStop(deepLink: ArrivalDepartureDeepLink) async throws -> RESTAPIResponse<ArrivalDeparture> {
+        try await getTripArrivalDepartureAtStop(
+            stopID: deepLink.stopID,
+            tripID: deepLink.tripID,
+            serviceDate: deepLink.serviceDate,
+            vehicleID: deepLink.vehicleID,
+            stopSequence: deepLink.stopSequence
         )
     }
 
@@ -187,11 +307,19 @@ extension RESTAPIService {
     /// - parameter stopSequence: the stop sequence index of the stop in the transit vehicle’s trip.
     /// - throws: ``APIError`` or other errors.
     /// - returns: The ``RESTAPIResponse`` for ``ArrivalDeparture``.
-    public nonisolated func getTripArrivalDepartureAtStop(stopID: String, tripID: String, serviceDate: Date, vehicleID: String?, stopSequence: Int?) async throws -> RESTAPIResponse<ArrivalDeparture> {
+    public nonisolated func getTripArrivalDepartureAtStop(
+        stopID: String,
+        tripID: String,
+        serviceDate: Date,
+        vehicleID: String?,
+        stopSequence: Int?,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
+    ) async throws -> RESTAPIResponse<ArrivalDeparture> {
         let url = urlBuilder.getTripArrivalDepartureAtStop(stopID: stopID, tripID: tripID, serviceDate: serviceDate, vehicleID: vehicleID, stopSequence: stopSequence)
         return try await getData(
             for: url,
-            decodeRESTAPIResponseAs: ArrivalDeparture.self
+            decodeRESTAPIResponseAs: ArrivalDeparture.self,
+            cachePolicy: cachePolicy
         )
     }
 
@@ -206,10 +334,16 @@ extension RESTAPIService {
     /// - parameter serviceDate: The service date for this trip.
     /// - throws: ``APIError`` or other errors.
     /// - returns: The ``RESTAPIResponse`` for ``TripDetails``.
-    public nonisolated func getTrip(tripID: String, vehicleID: String?, serviceDate: Date?) async throws -> RESTAPIResponse<TripDetails> {
+    public nonisolated func getTrip(
+        tripID: String,
+        vehicleID: String?,
+        serviceDate: Date?,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
+    ) async throws -> RESTAPIResponse<TripDetails> {
         return try await getData(
             for: urlBuilder.getTrip(tripID: tripID, vehicleID: vehicleID, serviceDate: serviceDate),
-            decodeRESTAPIResponseAs: TripDetails.self
+            decodeRESTAPIResponseAs: TripDetails.self,
+            cachePolicy: cachePolicy
         )
     }
 
@@ -226,6 +360,24 @@ extension RESTAPIService {
     public nonisolated func getRoute(query: String, region: CLCircularRegion) async throws -> RESTAPIResponse<[Route]> {
         return try await getData(
             for: urlBuilder.getRoute(query: query, region: region),
+            decodeRESTAPIResponseAs: [Route].self
+        )
+    }
+
+    /// Retrieve every route an agency runs.
+    ///
+    /// The server answers in one response, unsorted. Even the largest agencies checked
+    /// (about 400 routes, roughly 130 KB) do not set `limitExceeded`.
+    ///
+    /// - API Endpoint: `/api/where/routes-for-agency/{id}.json`
+    /// - [View REST API documentation](https://developer.onebusaway.org/api/where/methods/routes-for-agency)
+    ///
+    /// - parameter agencyID: The ID of the agency.
+    /// - throws: ``APIError`` or other errors.
+    /// - returns: The ``RESTAPIResponse`` for [``Route``].
+    public nonisolated func getRoutesForAgency(agencyID: String) async throws -> RESTAPIResponse<[Route]> {
+        return try await getData(
+            for: urlBuilder.getRoutesForAgency(id: agencyID),
             decodeRESTAPIResponseAs: [Route].self
         )
     }
@@ -306,11 +458,16 @@ extension RESTAPIService {
     /// - Parameters:
     ///   - routeID: The route ID.
     ///   - date: Optional date for which to retrieve the schedule. Defaults to current date.
+    ///   - timeZone: Time zone used to resolve the civil day for `date`. Defaults to `.current`.
     /// - throws: ``APIError`` or other errors.
     /// - returns: The ``RESTAPIResponse`` for ``ScheduleForRoute``.
-    public nonisolated func getScheduleForRoute(routeID: RouteID, date: Date? = nil) async throws -> RESTAPIResponse<ScheduleForRoute> {
+    public nonisolated func getScheduleForRoute(
+        routeID: RouteID,
+        date: Date? = nil,
+        timeZone: TimeZone = .current
+    ) async throws -> RESTAPIResponse<ScheduleForRoute> {
         return try await getData(
-            for: urlBuilder.getScheduleForRoute(id: routeID, date: date),
+            for: urlBuilder.getScheduleForRoute(id: routeID, date: date, timeZone: timeZone),
             decodeRESTAPIResponseAs: ScheduleForRoute.self
         )
     }
@@ -323,21 +480,47 @@ extension RESTAPIService {
     /// - Parameters:
     ///   - stopID: The stop ID.
     ///   - date: Optional date for which to retrieve the schedule. Defaults to current date.
+    ///   - timeZone: Time zone used to resolve the civil day for `date`. Defaults to `.current`.
     /// - throws: ``APIError`` or other errors.
     /// - returns: The ``RESTAPIResponse`` for ``ScheduleForStop``.
-    public nonisolated func getScheduleForStop(stopID: StopID, date: Date? = nil) async throws -> RESTAPIResponse<ScheduleForStop> {
+    public nonisolated func getScheduleForStop(
+        stopID: StopID,
+        date: Date? = nil,
+        timeZone: TimeZone = .current
+    ) async throws -> RESTAPIResponse<ScheduleForStop> {
         return try await getData(
-            for: urlBuilder.getScheduleForStop(id: stopID, date: date),
+            for: urlBuilder.getScheduleForStop(id: stopID, date: date, timeZone: timeZone),
             decodeRESTAPIResponseAs: ScheduleForStop.self
         )
     }
 
-    // MARK: - Helpers
-    nonisolated func getData<T: Decodable>(for url: URL, decodeAs decodeType: T.Type) async throws -> T {
-        return try await getData(for: url, decodeAs: decodeType, using: self.decoder)
+    /// `getScheduleForStop` for the server's today, also returning the
+    /// response body, so a caller can save it and decode it again with
+    /// `decodeKeptBody(_:from:)` while offline.
+    public nonisolated func getScheduleForStopKeepingBody(stopID: StopID) async throws -> (RESTAPIResponse<ScheduleForStop>, Data) {
+        try await getDataKeepingBody(
+            for: urlBuilder.getScheduleForStop(id: stopID, date: nil),
+            decodeRESTAPIResponseAs: ScheduleForStop.self,
+            using: decoder
+        )
     }
 
-    nonisolated func getData<T: Decodable>(for url: URL, decodeRESTAPIResponseAs decodeType: T.Type) async throws -> RESTAPIResponse<T> {
-        return try await getData(for: url, decodeRESTAPIResponseAs: decodeType, using: self.decoder)
+    // MARK: - Helpers
+    nonisolated func getData<T: Decodable & Sendable>(
+        for url: URL,
+        decodeAs decodeType: T.Type,
+        timeoutPolicy: RequestTimeoutPolicy = .interactive,
+        allowsRetries: Bool = true
+    ) async throws -> T {
+        return try await getData(for: url, decodeAs: decodeType, using: self.decoder, timeoutPolicy: timeoutPolicy, allowsRetries: allowsRetries)
+    }
+
+    nonisolated func getData<T: Decodable & Sendable>(
+        for url: URL,
+        decodeRESTAPIResponseAs decodeType: T.Type,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy,
+        timeoutPolicy: RequestTimeoutPolicy = .interactive
+    ) async throws -> RESTAPIResponse<T> {
+        return try await getData(for: url, decodeRESTAPIResponseAs: decodeType, using: self.decoder, cachePolicy: cachePolicy, timeoutPolicy: timeoutPolicy)
     }
 }

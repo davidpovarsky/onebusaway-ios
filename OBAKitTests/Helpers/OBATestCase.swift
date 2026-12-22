@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import ObjectiveC
 import Testing
 import OBAKit
 @testable import OBAKitCore
@@ -37,9 +38,26 @@ class OBATestCase {
 
     var userDefaults: UserDefaults!
 
+    /// Root temporary directory unique to this test instance, automatically
+    /// removed in `deinit`. Holds all file-backed test stores (`StopCacheDatabase`,
+    /// `RegionsFileStorage`, `SavedArrivalsStore`) so parallel Swift Testing suites
+    /// never contend on shared Application Support, Documents, or Caches files.
+    nonisolated let temporaryDirectory: URL
+
+    nonisolated private let createdSuitesLock = NSLock()
+    nonisolated(unsafe) private var createdUserDefaultsSuites: Set<String> = []
+    nonisolated private let directoryTracker: TemporaryDirectoryTracker
+    private var trackedInstances: [TrackedLeakCandidate] = []
+
     /// Replaces `setUp`. Swift Testing calls this once per test function.
     init() async throws {
         _ = pinnedToGMT
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OBAKitTests.\(UUID().uuidString)", isDirectory: true)
+        temporaryDirectory = tempDir
+        directoryTracker = TemporaryDirectoryTracker(directory: tempDir)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
 
         userDefaults = buildUserDefaults()
         userDefaults.removePersistentDomain(forName: userDefaultsSuiteName)
@@ -54,7 +72,12 @@ class OBATestCase {
     /// Replaces `tearDown`. Deliberately `nonisolated` and reading only
     /// `nonisolated` stored state, so it needs no `isolated deinit`.
     deinit {
+        directoryTracker.markOwnerDeallocated()
         UserDefaults.standard.removePersistentDomain(forName: userDefaultsSuiteName)
+        let extraSuites = createdSuitesLock.withLock { Array(createdUserDefaultsSuites) }
+        for suite in extraSuites {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+        }
     }
 
     // MARK: - Test identity
@@ -69,7 +92,13 @@ class OBATestCase {
     // MARK: - User Defaults
 
     func buildUserDefaults(suiteName: String? = nil) -> UserDefaults {
-        UserDefaults(suiteName: suiteName ?? userDefaultsSuiteName)!
+        let resolvedSuite = suiteName ?? userDefaultsSuiteName
+        if let suiteName {
+            createdSuitesLock.withLock {
+                _ = createdUserDefaultsSuites.insert(suiteName)
+            }
+        }
+        return UserDefaults(suiteName: resolvedSuite)!
     }
 
     /// A defaults domain unique to this instance — and therefore, since Swift
@@ -122,9 +151,13 @@ class OBATestCase {
 
     var restService: RESTAPIService!
 
-    func buildRESTService(dataLoader: MockDataLoader? = nil, onDemandSupport: OnDemandSupport = OnDemandSupport()) -> RESTAPIService {
+    func buildRESTService(
+        dataLoader: MockDataLoader? = nil,
+        onDemandSupport: OnDemandSupport = OnDemandSupport(),
+        retryPolicy: RetryPolicy = .disabled
+    ) -> RESTAPIService {
         let config = APIServiceConfiguration(baseURL: baseURL, apiKey: apiKey, uuid: uuid, appVersion: appVersion, regionIdentifier: pugetSoundRegionIdentifier, surveyBaseURL: surveyBaseURL)
-        return RESTAPIService(config, dataLoader: dataLoader ?? MockDataLoader(testName: name), onDemandSupport: onDemandSupport)
+        return RESTAPIService(config, dataLoader: dataLoader ?? MockDataLoader(testName: name), onDemandSupport: onDemandSupport, retryPolicy: retryPolicy)
     }
 
     // MARK: - Network Request Stubbing
@@ -212,6 +245,7 @@ class OBATestCase {
     ///
     /// `onDemandSupport` defaults to a fresh instance, not `.shared`, so a
     /// probe that 404s in one suite can't mark the server unsupported in another.
+    /// For the same reason each application gets its own in-memory stop cache.
     ///
     /// `transport` replaces `dataLoader` as the app's network — a
     /// `GatedDataLoader` wrapping it, say. Stubs still register on `dataLoader`.
@@ -219,7 +253,11 @@ class OBATestCase {
         queue: OperationQueue,
         dataLoader: MockDataLoader,
         transport: URLDataLoader? = nil,
-        onDemandSupport: OnDemandSupport = OnDemandSupport()
+        bundledRegionsFilePath: String? = nil,
+        onDemandSupport: OnDemandSupport = OnDemandSupport(),
+        retryPolicy: RetryPolicy = .disabled,
+        regionsFileStorage: RegionsFileStorageProtocol? = nil,
+        savedArrivals: SavedArrivalsStore? = nil
     ) -> Application {
         stubRegions(dataLoader: dataLoader)
         stubAgenciesWithCoverage(dataLoader: dataLoader, baseURL: Fixtures.pugetSoundRegion.OBABaseURL)
@@ -230,40 +268,125 @@ class OBATestCase {
         )
         let locationService = LocationService(userDefaults: userDefaults, locationManager: locManager)
 
-        let config = AppConfig(
-            regionsBaseURL: regionsURL,
-            apiKey: apiKey,
-            appVersion: appVersion,
-            userDefaults: userDefaults,
+        let config = makeAppConfig(
             analytics: AnalyticsMock(),
             queue: queue,
             locationService: locationService,
-            bundledRegionsFilePath: bundledRegionsPath,
-            regionsAPIPath: regionsAPIPath,
+            bundledRegionsFilePath: bundledRegionsFilePath ?? Fixtures.path(to: "regions-v3.json"),
             dataLoader: transport ?? dataLoader,
             fixedRegionName: Fixtures.pugetSoundRegion.name,
-            onDemandSupport: onDemandSupport
+            onDemandSupport: onDemandSupport,
+            savedArrivals: savedArrivals,
+            retryPolicy: retryPolicy,
+            regionsFileStorage: regionsFileStorage
         )
 
         return Application(config: config)
     }
 
+    // MARK: - Isolated Storage & AppConfig
+
+    /// Directory inside `temporaryDirectory` for this test's stop-cache SQLite files.
+    nonisolated var stopCacheDirectory: URL {
+        temporaryDirectory.appendingPathComponent("StopCache", isDirectory: true)
+    }
+
+    /// Directory inside `temporaryDirectory` for this test's `RegionsFileStorage`.
+    nonisolated var regionsStorageDirectory: URL {
+        temporaryDirectory.appendingPathComponent("RegionsStorage", isDirectory: true)
+    }
+
+    /// Directory inside `temporaryDirectory` for this test's `SavedArrivalsStore`.
+    nonisolated var savedArrivalsDirectory: URL {
+        temporaryDirectory.appendingPathComponent("SavedArrivals", isDirectory: true)
+    }
+
+    /// Builds an isolated `RegionsFileStorage` rooted inside `temporaryDirectory`.
+    func makeRegionsFileStorage() -> RegionsFileStorage {
+        RegionsFileStorage(baseDirectory: regionsStorageDirectory)
+    }
+
+    /// Builds an isolated `SavedArrivalsStore` rooted inside `temporaryDirectory`.
+    func makeSavedArrivalsStore() -> SavedArrivalsStore {
+        SavedArrivalsStore(directory: savedArrivalsDirectory)
+    }
+
+    /// Builds an isolated `AppConfig` backed by this instance's per-test
+    /// `stopCacheDatabase`, `regionsFileStorage`, `onDemandSupport`, and `userDefaults`.
+    func makeAppConfig(
+        regionsBaseURL: URL? = nil,
+        apiKey: String? = nil,
+        appVersion: String? = nil,
+        userDefaults: UserDefaults? = nil,
+        analytics: Analytics? = nil,
+        queue: OperationQueue,
+        locationService: LocationService,
+        bundledRegionsFilePath: String? = nil,
+        regionsAPIPath: String? = nil,
+        dataLoader: URLDataLoader,
+        fixedRegionName: String? = nil,
+        fixedRegionOBABaseURL: URL? = nil,
+        defaultArrivalDepartureFilter: ArrivalDepartureFilter = .all,
+        launchRouteID: String? = nil,
+        onDemandSupport: OnDemandSupport = OnDemandSupport(),
+        stopCacheDatabase: StopCacheDatabase? = nil,
+        savedArrivals: SavedArrivalsStore? = nil,
+        retryPolicy: RetryPolicy = .standard,
+        regionsFileStorage: RegionsFileStorageProtocol? = nil
+    ) -> AppConfig {
+        AppConfig(
+            regionsBaseURL: regionsBaseURL ?? regionsURL,
+            apiKey: apiKey ?? self.apiKey,
+            appVersion: appVersion ?? self.appVersion,
+            userDefaults: userDefaults ?? self.userDefaults,
+            analytics: analytics,
+            queue: queue,
+            locationService: locationService,
+            bundledRegionsFilePath: bundledRegionsFilePath ?? bundledRegionsPath,
+            regionsAPIPath: regionsAPIPath ?? self.regionsAPIPath,
+            dataLoader: dataLoader,
+            fixedRegionName: fixedRegionName,
+            fixedRegionOBABaseURL: fixedRegionOBABaseURL,
+            defaultArrivalDepartureFilter: defaultArrivalDepartureFilter,
+            launchRouteID: launchRouteID,
+            onDemandSupport: onDemandSupport,
+            stopCacheDatabase: stopCacheDatabase ?? makeStopCacheDatabase(),
+            savedArrivals: savedArrivals,
+            retryPolicy: retryPolicy,
+            regionsFileStorage: regionsFileStorage ?? makeRegionsFileStorage()
+        )
+    }
+
     // MARK: - Stop Cache
 
+    /// An isolated stop cache for `AppConfig(stopCacheDatabase:)`.
+    ///
+    /// Without one, `Application` opens `Application Support/stop_cache.sqlite`,
+    /// a file shared by every `Application` in the process. Suites run in
+    /// parallel, so one test's clear or save lands in the middle of another's,
+    /// and writes fail with "database is locked" (#1819).
+    ///
+    /// Defaults to a unique SQLite file inside `temporaryDirectory` with this
+    /// instance's isolated `userDefaults` so tests exercise real file-backed
+    /// SQLite persistence without shared file contention. Pass `inMemory: true`
+    /// when an in-memory database is specifically desired.
+    func makeStopCacheDatabase(inMemory: Bool = false) -> StopCacheDatabase {
+        let database: StopCacheDatabase
+        if inMemory {
+            // swiftlint:disable:next force_try
+            database = try! StopCacheDatabase(inMemory: true, userDefaults: userDefaults)
+        } else {
+            // swiftlint:disable:next force_try
+            try! FileManager.default.createDirectory(at: stopCacheDirectory, withIntermediateDirectories: true)
+            let dbPath = stopCacheDirectory.appendingPathComponent("stop_cache-\(UUID().uuidString).sqlite").path
+            // swiftlint:disable:next force_try
+            database = try! StopCacheDatabase(databasePath: dbPath, userDefaults: userDefaults)
+        }
+        directoryTracker.attach(to: database)
+        return database
+    }
+
     /// Empties the stop cache for `application`'s current region.
-    ///
-    /// `Application.stopCacheRepository` is backed by a real file on disk
-    /// (`Application Support/stop_cache.sqlite`), so it is shared by every
-    /// `Application` built in the process *and* survives between runs of the
-    /// test bundle. `AppConfig` exposes no seam for injecting an
-    /// in-memory `StopCacheDatabase`, so a suite that exercises the cache has
-    /// to reset it explicitly — otherwise a test asserting "the network
-    /// populated the map" can be satisfied by rows another test left behind,
-    /// and still pass with its own code path broken.
-    ///
-    /// This is the same class of problem as the GMT pin at the top of this
-    /// file: process-global state that `.serialized` does not protect.
-    /// Call it before seeding or asserting on cached stops.
     func clearStopCache(for application: Application) {
         guard let regionId = application.currentRegion?.regionIdentifier else { return }
         application.stopCacheRepository?.clearCache(regionId: regionId)
@@ -281,9 +404,122 @@ class OBATestCase {
             regionIdentifier: pugetSoundRegionIdentifier,
             surveyBaseURL: surveyBaseURL
         )
-        let apiService = RESTAPIService(config, dataLoader: dataLoader ?? MockDataLoader(testName: name))
+        let apiService = RESTAPIService(config, dataLoader: dataLoader ?? MockDataLoader(testName: name), retryPolicy: .disabled)
         let store = UserDefaultsStore(userDefaults: buildUserDefaults())
         return SurveyService(apiService: apiService, userDataStore: store)
     }
 
+    // MARK: - Concurrency helpers
+
+    /// Lets pending `@MainActor` tasks run. Because the main actor runs jobs
+    /// in FIFO order, awaiting a newly scheduled main-actor task guarantees
+    /// that any tasks enqueued before it have finished executing.
+    func drainMainActor() async {
+        await Task { @MainActor in }.value
+    }
+
+    // MARK: - Memory Leak Tracking
+
+    private struct TrackedLeakCandidate {
+        weak var instance: AnyObject?
+        let description: String
+        let sourceLocation: SourceLocation
+    }
+
+    /// Registers `instance` to be verified as deallocated when `assertNoMemoryLeaks()`
+    /// runs (or returns its weak wrapper for inline inspection).
+    func trackForMemoryLeak(
+        _ instance: AnyObject,
+        description: String? = nil,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        let label = description ?? String(describing: type(of: instance))
+        trackedInstances.append(
+            TrackedLeakCandidate(instance: instance, description: label, sourceLocation: sourceLocation)
+        )
+    }
+
+    /// Drains pending main-actor work and asserts that every object passed to
+    /// `trackForMemoryLeak(_:description:sourceLocation:)` has been deallocated.
+    @discardableResult
+    func assertNoMemoryLeaks(recordIssues: Bool = true) async -> [String] {
+        await drainMainActor()
+        // A second main-actor hop lets weak/deinit cleanup tasks complete.
+        await drainMainActor()
+
+        var leaked: [String] = []
+        for candidate in trackedInstances where candidate.instance != nil {
+            leaked.append(candidate.description)
+            if recordIssues {
+                Issue.record(
+                    "Memory leak detected: \(candidate.description) was not deallocated.",
+                    sourceLocation: candidate.sourceLocation
+                )
+            }
+        }
+        trackedInstances.removeAll()
+        return leaked
+    }
+}
+
+/// Defers removing `temporaryDirectory` until both the owning `OBATestCase`
+/// and every `StopCacheDatabase` it created have deallocated, so GRDB/SQLite
+/// closes its connections before the underlying `.sqlite` files are unlinked.
+nonisolated private final class TemporaryDirectoryTracker: @unchecked Sendable {
+    private let directory: URL
+    private let lock = NSLock()
+    private var liveDatabaseCount = 0
+    private var ownerDeallocated = false
+
+    private final class AssociatedKey: Sendable {}
+    private static let associatedObjectKey = AssociatedKey()
+
+    init(directory: URL) {
+        self.directory = directory
+    }
+
+    func attach(to database: StopCacheDatabase) {
+        lock.withLock {
+            liveDatabaseCount += 1
+        }
+        let token = DatabaseReleaseToken(tracker: self)
+        objc_setAssociatedObject(
+            database,
+            Unmanaged.passUnretained(Self.associatedObjectKey).toOpaque(),
+            token,
+            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+        )
+    }
+
+    func markOwnerDeallocated() {
+        let shouldRemove = lock.withLock {
+            ownerDeallocated = true
+            return liveDatabaseCount == 0
+        }
+        if shouldRemove {
+            try? FileManager.default.removeItem(at: directory)
+        }
+    }
+
+    fileprivate func databaseDidDeallocate() {
+        let shouldRemove = lock.withLock {
+            liveDatabaseCount -= 1
+            return ownerDeallocated && liveDatabaseCount == 0
+        }
+        if shouldRemove {
+            try? FileManager.default.removeItem(at: directory)
+        }
+    }
+}
+
+nonisolated private final class DatabaseReleaseToken {
+    private let tracker: TemporaryDirectoryTracker
+
+    init(tracker: TemporaryDirectoryTracker) {
+        self.tracker = tracker
+    }
+
+    deinit {
+        tracker.databaseDidDeallocate()
+    }
 }

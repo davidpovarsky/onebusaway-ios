@@ -48,9 +48,10 @@ class BookmarksViewController: UIHostingController<BookmarksRootView>,
 
         rootView.navigation = makeNavigationHandler()
 
-        title = OBALoc("bookmarks_controller.title", value: "Bookmarks", comment: "Title of the Bookmarks tab")
+        title = Strings.bookmarksTabTitle
         tabBarItem.image = Icons.bookmarksTabIcon
         tabBarItem.selectedImage = Icons.bookmarksSelectedTabIcon
+        tabBarItem.accessibilityIdentifier = "tab_bookmarks"
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: OBALoc("bookmarks_controller.groups_button_title", value: "Edit", comment: "Groups button title in Bookmarks controller"), style: .plain, target: self, action: #selector(manageGroups))
     }
@@ -64,7 +65,7 @@ class BookmarksViewController: UIHostingController<BookmarksRootView>,
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        rebuildSortMenu()
+        rebuildSortMenu(sortByGroup: viewModel.sortByGroup)
         bindViewModel()
     }
 
@@ -134,11 +135,13 @@ class BookmarksViewController: UIHostingController<BookmarksRootView>,
             },
             togglePin: { [weak self] bookmark in
                 guard let self else { return }
-                self.application.userDataStore.setPinned(!bookmark.isPinned, for: bookmark)
+                self.bookmarkActions.togglePin(for: bookmark)
             },
             liveActivitiesEnabled: { ActivityAuthorizationInfo().areActivitiesEnabled },
             refresh: { [weak self] in
                 guard let self else { return }
+                self.dataLoadFeedbackGenerator.prepare(.success)
+                self.dataLoadFeedbackGenerator.prepare(.failed)
                 await self.viewModel.refreshAndWait()
                 // Haptic confirms the user-pull completed; the 30 s auto-refresh
                 // never routes through here, so the device doesn't buzz unprompted.
@@ -150,7 +153,7 @@ class BookmarksViewController: UIHostingController<BookmarksRootView>,
             makeStopPreview: { [weak self] stopID in
                 guard let self else { return AnyView(EmptyView()) }
                 return AnyView(
-                    StopViewControllerPreview(stopID: stopID, application: self.application)
+                    StopPagePreview(stopID: stopID, application: self.application)
                         .frame(width: 320, height: 400)
                 )
             }
@@ -159,7 +162,7 @@ class BookmarksViewController: UIHostingController<BookmarksRootView>,
 
     // MARK: - Sorting
 
-    private func rebuildSortMenu() {
+    private func rebuildSortMenu(sortByGroup: Bool) {
         let groupTitle = OBALoc("bookmarks_controller.sort_menu.sort_by_group", value: "Sort by Group", comment: "A menu item that allows the user to sort their bookmarks into groups.")
         let groupSortAction = UIAction(title: groupTitle, image: UIImage(systemName: "folder")) { [weak self] _ in
             self?.viewModel.updateSortType(byGroup: true)
@@ -170,7 +173,7 @@ class BookmarksViewController: UIHostingController<BookmarksRootView>,
             self?.viewModel.updateSortType(byGroup: false)
         }
 
-        if viewModel.sortByGroup {
+        if sortByGroup {
             groupSortAction.state = .on
             distanceSortAction.state = .off
         }
@@ -191,92 +194,14 @@ class BookmarksViewController: UIHostingController<BookmarksRootView>,
     /// bookmarks, so it must not be the only thing that refreshes the widget.
     func reloadWidget() {
         Logger.info("Reloading the widget")
-        WidgetCenter.shared.reloadTimelines(ofKind: BookmarkWidgetRefresher.widgetKind)
+        BookmarkWidgetRefresher.reloadAllTimelines()
     }
 
     // MARK: - Live Activity Management
 
     func updateRunningLiveActivities() {
-        let activities = Activity<TripAttributes>.activities
-        for activity in activities {
-            let staticData = activity.attributes.staticData
-            let matchingBookmark = application.userDataStore.bookmarks.first(where: { bookmark in
-                // Bookmark identity is unpinned (`tripID: ""`). Empty tripID is a
-                // wildcard in `tracksSameTrip`, so this still reconciles with a
-                // stop-page activity that carries a concrete trip — same rule the
-                // start paths' duplicate guards use.
-                let keys = BookmarkActions.liveActivityKeys(for: bookmark)
-                let bookmarkIdentity = TripAttributes.StaticData(
-                    routeShortName: keys.routeShortName,
-                    routeHeadsign: keys.routeHeadsign,
-                    stopID: bookmark.stopID,
-                    tripID: ""
-                )
-                return bookmarkIdentity.tracksSameTrip(as: staticData)
-            })
-            let arrivalDepartures = matchingBookmark.map { viewModel.arrivalDepartures(for: $0) } ?? []
-            let primaryArrival = BookmarkActions.refreshPrimaryArrival(
-                for: staticData,
-                arrivalDepartures: arrivalDepartures
-            )
-
-            let contentState: TripAttributes.ContentState? = {
-                guard matchingBookmark != nil else { return nil }
-                return BookmarkActions.buildRefreshContentState(
-                    for: staticData,
-                    arrivalDepartures: arrivalDepartures
-                )
-            }()
-
-            if matchingBookmark != nil, let contentState {
-                // Re-arm the push token/lifecycle observers on relaunch. `startLiveActivity`
-                // only tracks activities it creates in-session, so without this a Live Activity
-                // that's still running after a relaunch would never re-establish its observers
-                // and would never unregister when it later ends. Guarded so repeated calls to
-                // updateRunningLiveActivities() don't cancel/rebuild an already-armed task — and
-                // because the tracker is app-scoped, the guard also covers an activity started
-                // from the stop page, which we must not steal the observers out from under.
-                //
-                // Deliberately keyed on the token task and not on `isTracking`: an activity that
-                // the sweep below could only lifecycle-observe (no matching bookmark at the time)
-                // must still be upgradable to a full registration once its bookmark reappears.
-                //
-                // Metadata must be the pinned arrival when `staticData.tripID` is set —
-                // `arrivalDepartures.first` is soonest-first and would re-POST the wrong
-                // vehicle to OBACloud after relaunch (#1334).
-                if activity.attributes.staticData.regionID == 972 {
-                    if !application.israelLiveActivityCoordinator.isTracking(activityID: activity.id) {
-                        application.israelLiveActivityCoordinator.track(
-                            activity: activity,
-                            arrivalDepartures: arrivalDepartures
-                        )
-                    }
-                } else if !application.liveActivityTracker.isForwardingPushToken(activityID: activity.id) {
-                    application.liveActivityTracker.track(
-                        activity: activity,
-                        metadata: .init(primaryArrival)
-                    )
-                }
-                // Coalesce per activity ID. The worker re-fetches the activity
-                // before applying content, so its current relevance score is
-                // preserved across the asynchronous hop (#1197).
-                let activityID = activity.id
-                Task {
-                    await LiveActivityUpdateCoalescer.shared.schedule(
-                        activityID: activityID,
-                        state: contentState
-                    )
-                }
-            } else if activity.attributes.staticData.regionID == 972 {
-                if !application.israelLiveActivityCoordinator.isTracking(activityID: activity.id) {
-                    application.israelLiveActivityCoordinator.observeLifecycle(of: activity)
-                }
-            } else if !application.liveActivityTracker.isTracking(activityID: activity.id) {
-                // No bookmark/arrival data to register push updates with, but the activity is
-                // still running (and may have a delete URL persisted from a prior session).
-                // Arm just the lifecycle observer so dismiss/end still triggers `unregister`.
-                application.liveActivityTracker.observeLifecycle(of: activity)
-            }
+        BookmarkActions.updateRunningLiveActivities(application: application) { [viewModel] bookmark in
+            viewModel.arrivalDepartures(for: bookmark)
         }
     }
 
@@ -346,10 +271,12 @@ private extension BookmarksViewController {
             .store(in: &cancellables)
 
         // Keep the Sort menu's checkmarks in sync with the preference.
+        // `@Published` emits in `willSet`, so pass the emitted value rather
+        // than re-reading `viewModel.sortByGroup` (still the previous value).
         viewModel.$sortByGroup
             .dropFirst()
-            .sink { [weak self] _ in
-                self?.rebuildSortMenu()
+            .sink { [weak self] sortByGroup in
+                self?.rebuildSortMenu(sortByGroup: sortByGroup)
             }
             .store(in: &cancellables)
     }
@@ -359,12 +286,20 @@ private extension BookmarksViewController {
 
 /// Lazily-built UIKit preview for row long-presses; the stop controller is
 /// constructed only when SwiftUI actually presents the context-menu preview.
-struct StopViewControllerPreview: UIViewControllerRepresentable {
+struct StopPagePreview: UIViewControllerRepresentable {
     let stopID: StopID
     let application: Application
 
     func makeUIViewController(context: Context) -> UIViewController {
-        application.viewRouter.makeStopController(stopID: stopID)
+        makeController()
+    }
+
+    /// In preview mode, like every other peek. SwiftUI can't commit this preview, so
+    /// it stays there. Separate because tests can't build a `Context`.
+    func makeController() -> UIViewController {
+        let controller = application.viewRouter.makeStopController(stopID: stopID)
+        (controller as? Previewable)?.enterPreviewMode()
+        return controller
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

@@ -132,18 +132,6 @@ extension Survey {
         return questions.first { $0.position == 1 }
     }
 
-    /// The hero question's display text, trimmed of surrounding whitespace, or
-    /// `nil` when there is no hero question or its text is blank. Callers supply
-    /// their own (localized) fallback — e.g. a survey launcher title — since the
-    /// model layer has no access to UI localization.
-    public var heroQuestionTitle: String? {
-        guard let title = heroQuestion?.content.labelText.trimmingCharacters(in: .whitespacesAndNewlines),
-              !title.isEmpty else {
-            return nil
-        }
-        return title
-    }
-
     /// Returns all questions except the hero question
     public var remainingQuestions: [SurveyQuestion] {
         guard let hero = heroQuestion else { return questions }
@@ -185,6 +173,16 @@ extension Survey {
     /// survey (e.g. Qualtrics) rather than collecting answers in-app.
     public var isExternalSurvey: Bool {
         return heroQuestion?.content.type == .externalSurvey
+    }
+
+    /// The title on the map's survey launcher card, on both maps: an external
+    /// survey's hero question, which is what the rider is asked, otherwise
+    /// the survey's name.
+    public var launcherTitle: String {
+        if isExternalSurvey, let hero = heroQuestion {
+            return hero.content.labelText
+        }
+        return name
     }
 
 }
@@ -240,6 +238,12 @@ public struct QuestionContent: Codable, Hashable {
 
     public let embeddedDataFields: [String]?
 
+    /// The raw `button_label` key of an `external_survey` question. Kept as a
+    /// string rather than decoded as `ExternalSurveyButtonLabel`, so a value this
+    /// build doesn't know falls back to Open Survey instead of failing the
+    /// survey payload. Read it through `externalSurveyButtonLabel`.
+    public let buttonLabel: String?
+
     enum CodingKeys: String, CodingKey {
         case labelText = "label_text"
         case type
@@ -247,15 +251,37 @@ public struct QuestionContent: Codable, Hashable {
         case url
         case surveyProvider = "survey_provider"
         case embeddedDataFields = "embedded_data_fields"
+        case buttonLabel = "button_label"
     }
 
-    public init(labelText: String, type: QuestionType, options: [String]? = nil, url: String? = nil, surveyProvider: String? = nil, embeddedDataFields: [String]? = nil) {
+    public init(labelText: String, type: QuestionType, options: [String]? = nil, url: String? = nil, surveyProvider: String? = nil, embeddedDataFields: [String]? = nil, buttonLabel: String? = nil) {
         self.labelText = labelText
         self.type = type
         self.options = options
         self.url = url
         self.surveyProvider = surveyProvider
         self.embeddedDataFields = embeddedDataFields
+        self.buttonLabel = buttonLabel
+    }
+
+    /// The call to action for an `external_survey` question's button.
+    public var externalSurveyButtonLabel: ExternalSurveyButtonLabel {
+        ExternalSurveyButtonLabel(key: buttonLabel)
+    }
+}
+
+/// The pre-set titles an `external_survey` question's button can show. The
+/// server sends one of these keys as `button_label`; an absent or unknown key
+/// means `.openSurvey`, so the servers can add a label without breaking
+/// shipped apps.
+public enum ExternalSurveyButtonLabel: String, CaseIterable, Hashable, Sendable {
+    case openSurvey = "open_survey"
+    case learnMore = "learn_more"
+    case shareFeedback = "share_feedback"
+    case signUp = "sign_up"
+
+    public init(key: String?) {
+        self = key.flatMap(Self.init(rawValue:)) ?? .openSurvey
     }
 }
 

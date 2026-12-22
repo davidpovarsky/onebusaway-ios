@@ -98,7 +98,23 @@
 			<string>tra %d minuti</string>
 		</dict>
 	</dict>
-	<key>rental_cluster.title_fmt</key>
+	<key>on_demand.address.inside_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Dentro %1$@ e %2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d altro</string>
+			<key>other</key>
+			<string>%d altri</string>
+		</dict>
+	</dict>
+	<key>on_demand.card.more_services</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -109,9 +125,73 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>1 veicolo qui</string>
+			<string>%d altro servizio qui</string>
 			<key>other</key>
-			<string>%d veicoli qui</string>
+			<string>%d altri servizi qui</string>
+		</dict>
+	</dict>
+	<key>on_demand.detail.zone_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d zona</string>
+			<key>other</key>
+			<string>%d zone</string>
+		</dict>
+	</dict>
+	<key>on_demand.picker.title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d servizio qui</string>
+			<key>other</key>
+			<string>%d servizi qui</string>
+		</dict>
+	</dict>
+	<key>on_demand.picker.title_nearby</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d servizio nelle vicinanze</string>
+			<key>other</key>
+			<string>%d servizi nelle vicinanze</string>
+		</dict>
+	</dict>
+	<key>on_demand.planner.more_serving_both</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d altro servizio copre partenza e arrivo</string>
+			<key>other</key>
+			<string>%d altri servizi coprono partenza e arrivo</string>
 		</dict>
 	</dict>
 	<key>rental_annotation.vehicles_available_fmt</key>
@@ -128,6 +208,22 @@
 			<string>%d disponibile</string>
 			<key>other</key>
 			<string>%d disponibili</string>
+		</dict>
+	</dict>
+	<key>rental_cluster.title_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>1 veicolo qui</string>
+			<key>other</key>
+			<string>%d veicoli qui</string>
 		</dict>
 	</dict>
 	<key>rental_detail.walk_time_fmt</key>
@@ -162,7 +258,7 @@
 			<string>%d risultati</string>
 		</dict>
 	</dict>
-	<key>stop_controller.transfer_show_earlier_departures_fmt</key>
+	<key>stop_cluster_picker.nav_title_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -173,9 +269,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Mostra 1 partenza precedente</string>
+			<string>Seleziona fermata — 1 fermata vicina</string>
 			<key>other</key>
-			<string>Mostra %d partenze precedenti</string>
+			<string>Seleziona fermata — %d fermate vicine</string>
 		</dict>
 	</dict>
 	<key>stop_page.a11y.past_shown_fmt</key>
@@ -262,6 +358,22 @@
 			<string>Altra %5$d partenza caricata</string>
 			<key>other</key>
 			<string>Altre %5$d partenze caricate</string>
+		</dict>
+	</dict>
+	<key>stop_page.past_toggle_earlier_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d precedente</string>
+			<key>other</key>
+			<string>%d precedenti</string>
 		</dict>
 	</dict>
 	<key>stop_page.past_toggle_show_a11y_fmt</key>
@@ -360,22 +472,6 @@
 			<string>%d avvisi di servizio</string>
 		</dict>
 	</dict>
-	<key>stop_page.timeline.skipped_stops_fmt</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>1 fermata</string>
-			<key>other</key>
-			<string>%d fermate</string>
-		</dict>
-	</dict>
 	<key>trip_page.card.a11y_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -424,7 +520,7 @@
 			<string>%2$d fermate</string>
 		</dict>
 	</dict>
-	<key>on_demand.card.more_services</key>
+	<key>trip_page.stop_list.a11y_run_approaching_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -434,13 +530,15 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>many</key>
+			<string>%d fermate prima della tua fermata</string>
 			<key>one</key>
-			<string>%d altro servizio qui</string>
+			<string>1 fermata prima della tua fermata</string>
 			<key>other</key>
-			<string>%d altri servizi qui</string>
+			<string>%d fermate prima della tua fermata</string>
 		</dict>
 	</dict>
-	<key>on_demand.planner.more_serving_both</key>
+	<key>trip_page.stop_list.a11y_run_passed_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -450,13 +548,15 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>many</key>
+			<string>%d fermate superate</string>
 			<key>one</key>
-			<string>%d altro servizio copre partenza e arrivo</string>
+			<string>1 fermata superata</string>
 			<key>other</key>
-			<string>%d altri servizi coprono partenza e arrivo</string>
+			<string>%d fermate superate</string>
 		</dict>
 	</dict>
-	<key>on_demand.picker.title</key>
+	<key>trip_page.stop_list.run_count_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@count@</string>
@@ -466,16 +566,18 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>many</key>
+			<string>%d fermate</string>
 			<key>one</key>
-			<string>%d servizio qui</string>
+			<string>1 fermata</string>
 			<key>other</key>
-			<string>%d servizi qui</string>
+			<string>%d fermate</string>
 		</dict>
 	</dict>
-	<key>on_demand.picker.title_nearby</key>
+	<key>voiceover.bookmarkarrivaldata.value.followingarrivalthendeparture_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@count@</string>
+		<string>Prossimo arrivo tra %1$#@count@, partenza tra %2$#@second@.</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -483,15 +585,26 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d servizio nelle vicinanze</string>
+			<string>%1$d minuto</string>
 			<key>other</key>
-			<string>%d servizi nelle vicinanze</string>
+			<string>%1$d minuti</string>
+		</dict>
+		<key>second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d minuto</string>
+			<key>other</key>
+			<string>%2$d minuti</string>
 		</dict>
 	</dict>
-	<key>on_demand.detail.zone_count</key>
+	<key>voiceover.bookmarkarrivaldata.value.followingdeparturethenarrival_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@count@</string>
+		<string>Prossima partenza tra %1$#@count@, arrivo tra %2$#@second@.</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -499,15 +612,26 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d zona</string>
+			<string>%1$d minuto</string>
 			<key>other</key>
-			<string>%d zone</string>
+			<string>%1$d minuti</string>
+		</dict>
+		<key>second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d minuto</string>
+			<key>other</key>
+			<string>%2$d minuti</string>
 		</dict>
 	</dict>
-	<key>on_demand.address.inside_more</key>
+	<key>voiceover.bookmarkarrivaldata.value.followingonearrival_fmt</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Dentro %1$@ e %2$#@count@</string>
+		<string>Prossimo arrivo tra %#@count@.</string>
 		<key>count</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -515,9 +639,79 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d altro</string>
+			<string>%d minuto</string>
 			<key>other</key>
-			<string>%d altri</string>
+			<string>%d minuti</string>
+		</dict>
+	</dict>
+	<key>voiceover.bookmarkarrivaldata.value.followingonedeparture_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Prossima partenza tra %#@count@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d minuto</string>
+			<key>other</key>
+			<string>%d minuti</string>
+		</dict>
+	</dict>
+	<key>voiceover.bookmarkarrivaldata.value.followingtwoarrivals_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Prossimi arrivi tra %1$#@count@ e tra %2$#@second@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d minuto</string>
+			<key>other</key>
+			<string>%1$d minuti</string>
+		</dict>
+		<key>second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d minuto</string>
+			<key>other</key>
+			<string>%2$d minuti</string>
+		</dict>
+	</dict>
+	<key>voiceover.bookmarkarrivaldata.value.followingtwodepartures_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Prossime partenze tra %1$#@count@ e tra %2$#@second@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d minuto</string>
+			<key>other</key>
+			<string>%1$d minuti</string>
+		</dict>
+		<key>second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d minuto</string>
+			<key>other</key>
+			<string>%2$d minuti</string>
 		</dict>
 	</dict>
 </dict>

@@ -14,16 +14,6 @@ import OTPKit
 import SwiftUI
 import UIKit
 
-/// The planner fallback's state (spec 3.8): the endpoints passed to the
-/// planner, used when `tripPlanEmpty` carries none, and the probe in flight.
-struct TripPlannerFallbackContext {
-    var origin: CLLocationCoordinate2D?
-    var destination: CLLocationCoordinate2D?
-    var task: Task<Void, Never>?
-    /// The planner panel's delegate, held here because the panel keeps it weakly.
-    var panelObserver: TripPlannerPanelObserver?
-}
-
 /// Tells the map when the trip planner panel changes detent, so the planner
 /// card re-lays out against it (and hides at full height). Only the state
 /// callback is implemented; the panel keeps its default layout.
@@ -62,15 +52,25 @@ extension MapViewController {
     }
 
     func hideTripPlannerMapView() {
-        isShowingTripPlannerMap = false
-
         // Only the region comes back. `mapType` used to be copied here too, which
         // overwrote any choice the rider made during the trip: the picker writes to
         // the main map, the trip map only received the value once on the way in,
         // and this line then put the stale one back. Both maps now track the
         // rider's choice while route mode is up (`bindMapType`), so the main map
         // already holds it. See #1451.
-        mapRegionManager.mapView.region = tripPlannerMapView.region
+        //
+        // And only if the trip map was up. Closing the planner without starting a
+        // trip comes through here too, with the trip map still where it was made or
+        // last left, and the rider's map would jump there.
+        if isShowingTripPlannerMap {
+            mapRegionManager.mapView.region = tripPlannerMapView.region
+        }
+
+        // The zoom pills come back with the main map, so judge the region it is
+        // coming back at before the flag below redraws them; until it settles, its
+        // warnings still describe where it was when route mode began (#1547).
+        viewModel.updateZoomWarnings(stops: mapRegionManager.zoomInStatus, rentals: mapRegionManager.rentalZoomHintStatus)
+        isShowingTripPlannerMap = false
 
         mapRegionManager.mapView.isHidden = false
 
@@ -115,7 +115,7 @@ extension MapViewController {
             enabledModes.append(contentsOf: [.transitBikeRental, .bikeRental])
         }
 
-        let searchRect = application.currentRegion?.serviceRect ?? mapRegionManager.mapView.visibleMapRect
+        let searchRect = LaunchMapCamera.safeSearchRect(for: region, fallback: mapRegionManager.mapView.visibleMapRect)
 
         let config = OTPConfiguration(
             otpServerURL: serverURL,
@@ -173,26 +173,31 @@ extension MapViewController {
             currentLocation: application.locationService.currentLocation
         )
         let destinationLocation = TripPlannerEndpoints.destination(from: destination)
-        tripPlannerFallback.origin = originLocation?.coordinate
-        tripPlannerFallback.destination = destinationLocation?.coordinate
-
         guard let tripPlanner = buildTripPlanner(region: currentRegion) else { return }
 
         // One planner at a time. A second panel stacked on the first overwrote the
         // references to it, so closing the top one stranded the bottom one with no
         // way to dismiss it, and the notification observers were registered twice.
         dismissTripPlannerController()
+        dismissExistingMapItemController(animated: true)
+        dismissExistingSemiModalPanel(animated: true)
 
         subscribeToTripPlannerNotifications()
+        tripPlanEmptyFallback.start(origin: originLocation?.coordinate, destination: destinationLocation?.coordinate)
 
-        let tripPlannerView = tripPlanner.createTripPlannerView(
+        // `.embedded`, under a plain header rather than OTPKit's navigation stack,
+        // which reserved an empty vertical-bar column in the panel. See `TripPlannerPanelView`.
+        let plannerBody = tripPlanner.createTripPlannerView(
             origin: originLocation,
             destination: destinationLocation,
             viaPoint: viaPoint,
-            transportMode: preselectedMode
-        ) { [weak self] in
-            guard let self else { return }
-            self.dismissTripPlannerController()
+            transportMode: preselectedMode,
+            chrome: .embedded
+        )
+        let tripPlannerView = TripPlannerPanelView(planner: plannerBody) { [weak self, weak tripPlanner] in
+            // The cleanup OTPKit's own close button performs in `.standalone`.
+            tripPlanner?.reset()
+            self?.dismissTripPlannerController()
         }
 
         self.floatingPanel.move(to: .tip, animated: true)
@@ -203,7 +208,7 @@ extension MapViewController {
         let semiModal = createSemiModalPanel(childController: hostingController)
         let panelObserver = TripPlannerPanelObserver { [weak self] in self?.layoutOnDemandDock() }
         semiModal.delegate = panelObserver
-        tripPlannerFallback.panelObserver = panelObserver
+        tripPlannerPanelObserver = panelObserver
         addSemiModalPanel(semiModal)
         self.semiModalTripPlannerController = semiModal
         self.tripPlanner = tripPlanner
@@ -216,15 +221,13 @@ extension MapViewController {
         dismissModalController(tripPlannerHostingController)
 
         self.semiModalTripPlannerController = nil
-        tripPlannerFallback.panelObserver = nil
+        tripPlannerPanelObserver = nil
         self.tripPlannerHostingController = nil
         self.tripPlanner = nil
         self.tripPlannerMapDelegate = nil
         hideTripPlannerMapView()
 
-        tripPlannerFallback.task?.cancel()
-        tripPlannerFallback.task = nil
-        onDemandProbeController.clearPlanner()
+        tripPlanEmptyFallback.stop()
         unsubscribeFromTripPlannerNotifications()
         updateOnDemandDockContext()
     }
@@ -232,56 +235,26 @@ extension MapViewController {
     func subscribeToTripPlannerNotifications() {
         application.notificationCenter.addObserver(self, selector: #selector(itinerariesUpdated), name: Notifications.itinerariesUpdated, object: nil)
         application.notificationCenter.addObserver(self, selector: #selector(tripStarted), name: Notifications.tripStarted, object: nil)
-        application.notificationCenter.addObserver(self, selector: #selector(tripPlanEmpty), name: Notifications.tripPlanEmpty, object: nil)
     }
 
     func unsubscribeFromTripPlannerNotifications() {
         application.notificationCenter.removeObserver(self, name: Notifications.itinerariesUpdated, object: nil)
         application.notificationCenter.removeObserver(self, name: Notifications.tripStarted, object: nil)
-        application.notificationCenter.removeObserver(self, name: Notifications.tripPlanEmpty, object: nil)
     }
 
+    /// `TripPlanEmptyFallback` clears the planner card on the same notification.
     @objc func itinerariesUpdated(_ note: NSNotification) {
-        tripPlannerFallback.task?.cancel()
-        onDemandProbeController.clearPlanner()
-        layoutOnDemandDock()
         semiModalTripPlannerController?.move(to: .full, animated: true)
     }
 
-    /// R11: the planner came back empty (an OTP error or zero itineraries).
-    /// Probe both ends and dock the on-demand options above the planner panel.
-    @objc func tripPlanEmpty(_ note: NSNotification) {
-        tripPlannerFallback.task?.cancel()
-        // An OTP error posts no `itinerariesUpdated`, so nothing else removes a
-        // card from an earlier empty plan; one for other endpoints must not
-        // outlive a re-plan whose own card can't be built.
-        guard let endpoints = TripPlanEmptyEndpoints.resolve(
-            userInfo: note.userInfo,
-            fallbackOrigin: tripPlannerFallback.origin,
-            fallbackDestination: tripPlannerFallback.destination
-        ) else {
-            onDemandProbeController.clearPlanner()
-            layoutOnDemandDock()
-            return
+    /// R11: the on-demand card for an empty plan (`TripPlanEmptyFallback`).
+    /// An empty plan also posts `itinerariesUpdated` first, which moves the
+    /// panel to full height, where the card is hidden; showing one drops it to half.
+    func tripPlanEmptyFallbackDidChange(isShowingCard: Bool) {
+        if isShowingCard, semiModalTripPlannerController?.state == .full {
+            semiModalTripPlannerController?.move(to: .half, animated: true)
         }
-
-        tripPlannerFallback.task = Task { [weak self] in
-            guard let self else { return }
-            let result = await onDemandProbeController.plannerResult(origin: endpoints.origin, destination: endpoints.destination)
-            guard !Task.isCancelled else { return }
-            guard let result else {
-                onDemandProbeController.clearPlanner()
-                layoutOnDemandDock()
-                return
-            }
-            onDemandProbeController.showPlanner(result)
-            // An empty plan also posts `itinerariesUpdated` first, which moves
-            // the panel to full height, where the card is hidden.
-            if semiModalTripPlannerController?.state == .full {
-                semiModalTripPlannerController?.move(to: .half, animated: true)
-            }
-            layoutOnDemandDock()
-        }
+        layoutOnDemandDock()
     }
 
     @objc func tripStarted(_ note: NSNotification) {
@@ -295,5 +268,47 @@ extension MapViewController {
     /// the grabber, so the itinerary the rider just chose stays readable at `.half`.
     static func tripStartedPanelState(isVoiceOverRunning: Bool) -> FloatingPanelState {
         isVoiceOverRunning ? .half : .tip
+    }
+}
+
+/// OTPKit's planner under a title and close button, in place of the
+/// navigation stack OTPKit's `.standalone` chrome wraps it in. In a floating
+/// panel on iPhone Duo that stack reserved an empty vertical-bar column; the
+/// planner pushes nothing, so a plain header loses nothing.
+struct TripPlannerPanelView<Planner: View>: View {
+    let planner: Planner
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                Text(OTPLoc("trip_planner.title", comment: "Title of the trip planning screen"))
+                    .font(.largeTitle.bold())
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                closeButton
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 4)
+
+            planner
+        }
+        // The panel's surface and the hosting view are both clear; the navigation
+        // stack this replaces painted the background.
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+    }
+
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+                .glassCircleLabel(diameter: 44)
+        }
+        .glassCircleSurface()
+        .accessibilityLabel(Strings.close)
     }
 }

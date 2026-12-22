@@ -92,6 +92,28 @@ class AlarmBuilder: NSObject {
         bulletinManager.showBulletin(above: viewController)
     }
 
+    private static let defaultDismissalTimeout: Duration = .seconds(2)
+    private static let defaultDismissalPollInterval: Duration = .milliseconds(50)
+
+    /// Waits until `bulletinManager` finishes dismissing, bounded by `timeout`
+    /// so a lingering bulletin cannot swallow a follow-up alert.
+    func waitForBulletinDismissal(
+        timeout: Duration = AlarmBuilder.defaultDismissalTimeout,
+        pollInterval: Duration = AlarmBuilder.defaultDismissalPollInterval
+    ) async {
+        let deadline = ContinuousClock.now + timeout
+        while bulletinManager.isShowingBulletin, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: pollInterval)
+        }
+
+        // Falling through on the deadline is deliberate — better a stacked alert
+        // than a swallowed one — though when it fires the follow-up alert may
+        // appear over a bulletin that never finished dismissing.
+        if bulletinManager.isShowingBulletin {
+            Logger.error("AlarmBuilder: alarm bulletin still showing after \(timeout); reporting over it.")
+        }
+    }
+
     // MARK: - Alarm Creation
 
     /// `true` from the moment a request starts until it finishes and the card starts dismissing.
@@ -99,7 +121,9 @@ class AlarmBuilder: NSObject {
     /// second tap posted a duplicate alarm.
     private var isCreatingAlarm = false
 
-    private func createAlarm(minutes: Int) async {
+    /// Internal, not private, so tests can await it rather than the bulletin's
+    /// fire-and-forget `Task`.
+    func createAlarm(minutes: Int) async {
         guard
             !isCreatingAlarm,
             let modelService = application.obacoService,
@@ -111,7 +135,7 @@ class AlarmBuilder: NSObject {
 
         let arrivalDeparture = self.arrivalDeparture
 
-        ProgressHUD.show()
+        LoadingOverlayPresenter.show()
 
         defer {
             Task { @MainActor in
@@ -124,16 +148,18 @@ class AlarmBuilder: NSObject {
                 // The delegate is weak, so with nobody left to own it, fall back
                 // to dismissing here rather than stranding a spinner on screen.
                 if self.delegate == nil {
-                    ProgressHUD.dismiss()
+                    LoadingOverlayPresenter.dismiss()
                 }
                 self.bulletinManager.dismissBulletin(animated: true)
                 self.isCreatingAlarm = false
             }
         }
 
-        let userPushID = await pushService.pushID()
         let alarm: Alarm
         do {
+            // Throws when notification permission is denied or APNs
+            // registration fails, rather than suspending here forever.
+            let userPushID = try await pushService.pushID()
             alarm = try await modelService.postAlarm(minutesBefore: minutes, arrivalDeparture: arrivalDeparture, userPushID: userPushID)
         } catch {
             // No actor hop needed: OBAKit builds with
@@ -141,7 +167,10 @@ class AlarmBuilder: NSObject {
             // method and `AlarmBuilderDelegate` are all already main-actor
             // isolated. When the delegate has gone, the `defer` above sees the
             // same nil and dismisses the HUD itself.
-            delegate?.alarmBuilder(self, error: AlarmBuilderErrors.creationFailed)
+            //
+            // The error itself, not a stand-in: the delegate tells a rider whose
+            // notifications are off how to turn them on, and words the rest.
+            delegate?.alarmBuilder(self, error: error)
             return
         }
 
@@ -149,10 +178,6 @@ class AlarmBuilder: NSObject {
         alarm.set(tripDate: self.arrivalDeparture.arrivalDepartureDate, alarmOffset: minutes)
 
         delegate?.alarmBuilder(self, alarmCreated: alarm)
-    }
-
-    public enum AlarmBuilderErrors: Error {
-        case creationFailed
     }
 }
 
@@ -175,7 +200,7 @@ class AlarmTimePickerItem: ThemedBulletinPage {
         self.userDefaults = userDefaults
         self.timePickerManager = AlarmTimePickerManager(arrivalDeparture: arrivalDeparture, initialMinutes: initialMinutes)
 
-        let title = OBALoc("alarm_time_picker.title", value: "Add Reminder", comment: "Title of the Alarm Time Picker page.")
+        let title = OBALoc("alarm_time_picker.title", value: "Add Alarm", comment: "Title of the Alarm Time Picker page.")
         super.init(title: title)
 
         userDefaults.register(defaults: [Self.trackOnLockScreenKey: true])
@@ -202,6 +227,10 @@ class AlarmTimePickerItem: ThemedBulletinPage {
         label.numberOfLines = 0
 
         let toggle = UISwitch()
+        // The label beside it isn't read with it, so VoiceOver said only
+        // "Switch button, on".
+        toggle.accessibilityLabel = label.text
+        label.isAccessibilityElement = false
         toggle.isOn = trackOnLockScreen
         toggle.addTarget(self, action: #selector(trackSwitchChanged(_:)), for: .valueChanged)
         trackSwitch = toggle

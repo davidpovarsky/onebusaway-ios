@@ -11,9 +11,19 @@ import CoreLocation
 import Foundation
 
 /// A data object for viewing a stop from decoding an URL with `URLSchemeRouter`.
-public struct StopURLData {
+public struct StopURLData: Equatable, Sendable {
     public let stopID: StopID
-    public let regionID: Int
+    public let regionID: Int?
+
+    /// Initializes a `StopURLData` instance.
+    ///
+    /// - Parameters:
+    ///   - stopID: The unique identifier of the target stop.
+    ///   - regionID: The optional region identifier hosting the stop.
+    public init(stopID: StopID, regionID: Int? = nil) {
+        self.stopID = stopID
+        self.regionID = regionID
+    }
 }
 
 /// `AddRegionURLData` is a data structure that encapsulates the information needed to add a new region
@@ -99,7 +109,7 @@ public class URLSchemeRouter: NSObject {
         }
 
         switch components.host {
-        case viewStopHost:
+        case viewStopHost, "stop", "viewStop":
             return decodeViewStop(from: components)
         case addRegionHost:
             return decodeAddRegion(from: components)
@@ -108,6 +118,66 @@ public class URLSchemeRouter: NSObject {
         default:
             return nil
         }
+    }
+
+    /// Decodes a stop destination from either a matching custom-scheme URL
+    /// (`<scheme>://stop?stop_id=...&region_id=...`) or an `http`/`https`
+    /// universal link (`/regions/<regionID>/stops/<stopID>` or `/stop?stop_id=...`).
+    public func decodeIncomingStopURL(from url: URL) -> StopURLData? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let urlScheme = components.scheme?.lowercased() else {
+            return nil
+        }
+
+        if urlScheme == scheme.lowercased() {
+            if case .viewStop(let stopData) = decodeURLType(from: url) {
+                return stopData
+            }
+            return nil
+        }
+
+        if urlScheme == "https" || urlScheme == "http" {
+            return Self.decodeUniversalStopLink(from: components)
+        }
+
+        return nil
+    }
+
+    /// Decodes a universal link pointing at a stop (`/regions/{regionID}/stops/{stopID}`
+    /// or `/stop?stop_id=...&region_id=...`).
+    public static func decodeUniversalStopLink(from url: URL) -> StopURLData? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let urlScheme = components.scheme?.lowercased(),
+              urlScheme == "https" || urlScheme == "http" else {
+            return nil
+        }
+        return decodeUniversalStopLink(from: components)
+    }
+
+    private static func decodeUniversalStopLink(from components: URLComponents) -> StopURLData? {
+        let pathSegments = components.path
+            .split(separator: "/", omittingEmptySubsequences: true)
+            .map(String.init)
+
+        // Match /regions/<regionID>/stops/<stopID> (case-insensitive literals).
+        if pathSegments.count == 4,
+           pathSegments[0].caseInsensitiveCompare("regions") == .orderedSame,
+           pathSegments[2].caseInsensitiveCompare("stops") == .orderedSame {
+            let stopID = pathSegments[3].strip()
+            guard !stopID.isEmpty,
+                  let regionID = Int(pathSegments[1].strip()) else {
+                return nil
+            }
+            return StopURLData(stopID: stopID, regionID: regionID)
+        }
+
+        // Match /stop?stop_id=...&region_id=...
+        if pathSegments.count == 1,
+           pathSegments[0].caseInsensitiveCompare("stop") == .orderedSame {
+            return decodeStopQueryParameters(from: components, requireRegionID: false)
+        }
+
+        return nil
     }
 
     // MARK: - Rentals URLs
@@ -156,16 +226,43 @@ public class URLSchemeRouter: NSObject {
         return components.url!
     }
 
-    /// Decodes a `StopURLData` struct from `url`, which can be used to display a `StopViewController`.
+    /// Decodes a `StopURLData` struct from `url`, which can be used to display a stop.
     /// - Parameter url: An URL created from calling `URLSchemeRouter.encode()`
     private func decodeViewStop(from components: URLComponents) -> URLType? {
-        guard
-            let stopID = components.queryItem(named: "stopID")?.value,
-            let regionIDString = components.queryItem(named: "regionID")?.value,
-            let regionID = Int(regionIDString) else {
-                return nil
+        let isStopHost = components.host == "stop"
+        guard let data = Self.decodeStopQueryParameters(from: components, requireRegionID: !isStopHost) else {
+            return nil
         }
-        return .viewStop(StopURLData(stopID: stopID, regionID: regionID))
+        return .viewStop(data)
+    }
+
+    private static func decodeStopQueryParameters(from components: URLComponents, requireRegionID: Bool) -> StopURLData? {
+        guard
+            let rawStopID = components.queryItem(named: "stopID")?.value
+                ?? components.queryItem(named: "stop_id")?.value
+                ?? components.queryItem(named: "id")?.value
+        else {
+            return nil
+        }
+        let stopID = rawStopID.strip()
+        guard !stopID.isEmpty else {
+            return nil
+        }
+        let regionIDString = components.queryItem(named: "regionID")?.value
+            ?? components.queryItem(named: "region_id")?.value
+            ?? components.queryItem(named: "region")?.value
+
+        let regionID: Int?
+        if let regionIDString {
+            guard let parsed = Int(regionIDString.strip()) else { return nil }
+            regionID = parsed
+        } else if !requireRegionID {
+            regionID = nil
+        } else {
+            return nil
+        }
+
+        return StopURLData(stopID: stopID, regionID: regionID)
     }
 
     // MARK: - Add Region URLs
@@ -175,9 +272,13 @@ public class URLSchemeRouter: NSObject {
     /// `umami-id` are optional, and invalid optional values degrade to `nil`.
     private func decodeAddRegion(from components: URLComponents) -> URLType? {
         guard
-            let name = components.queryItem(named: "name")?.value,
+            let rawName = components.queryItem(named: "name")?.value,
             let obaUrlString = components.queryItem(named: "oba-url")?.value,
             let obaURL = validateAndCreateURL(from: obaUrlString) else {
+            return .addRegion(nil)
+        }
+        let name = rawName.strip()
+        guard !name.isEmpty else {
             return .addRegion(nil)
         }
 
@@ -225,12 +326,12 @@ public class URLSchemeRouter: NSObject {
         }
 
         // Try to create URL
-        guard let url = URL(string: urlString) else {
+        guard let url = URL(string: trimmed) else {
             return nil
         }
 
         // Validate the URL has either a scheme or is a path
-        if url.scheme != nil || urlString.hasPrefix("/") {
+        if url.scheme != nil || trimmed.hasPrefix("/") {
             return url
         }
 

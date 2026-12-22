@@ -12,9 +12,10 @@ targets:
         name: App
         group: OneBusAway
         # gpx files are simulated-location fixtures for schemes, not app
-        # resources; keep them out of the bundle. watch.yml is project wiring,
-        # not a resource.
-        excludes: ["gpx_files", "watch.yml"]
+        # resources; keep them out of the bundle. project.yml, watch.yml,
+        # Package.resolved and local.yml.example are project wiring, not
+        # resources.
+        excludes: ["gpx_files", "project.yml", "watch.yml", "Package.resolved", "local.yml.example"]
       - path: Apps/Shared/CommonClient
         name: Common
         group: OneBusAway
@@ -29,9 +30,6 @@ targets:
           - applinks:onebusaway.co
           - applinks:www.onebusaway.co
           - applinks:sidecar.onebusaway.org
-        com.apple.developer.in-app-payments:
-          - merchant.org.onebusaway.iphone
-        com.apple.developer.healthkit: true
     info:
       path: Apps/OneBusAway/Info.plist
       properties:
@@ -62,6 +60,9 @@ targets:
         NSUserActivityTypes:
           - org.onebusaway.iphone.user_activity.stop
           - org.onebusaway.iphone.user_activity.trip
+        BGTaskSchedulerPermittedIdentifiers:
+          - org.onebusaway.iphone.background.stopSync
+          - org.onebusaway.iphone.background.maintenance
         OBAKitConfig:
           AppDevelopersEmailAddress: iphone-app@onebusaway.org
           AppGroup: group.org.onebusaway.iphone
@@ -111,10 +112,11 @@ include:
   - path: Apps/Shared/info_plist.yml
   - path: Apps/Shared/analytics_fx_config.yml
   - path: Apps/Shared/push_config.yml
-  - path: OBAKitCore/project.yml
-  - path: OBAKit/project.yml
   - path: OBAKitTests/project.yml
   - path: OBAWidget/project.yml
   - path: Apps/OneBusAway/watch.yml
     relativePaths: false
     enable: ${OBA_WATCH}
+  - path: Apps/Shared/healthkit.yml
+    relativePaths: false
+    enable: ${OBA_HEALTHKIT}

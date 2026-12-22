@@ -7,6 +7,7 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import Foundation
 import Testing
 @testable import OBAKit
 @testable import OBAKitCore
@@ -187,7 +188,7 @@ final class ArrivalDepartureFilterFallbackTests: OBATestCase {
         )
         let locationService = LocationService(userDefaults: userDefaults, locationManager: locManager)
 
-        let config = AppConfig(
+        let config = makeAppConfig(
             regionsBaseURL: regionsURL,
             apiKey: apiKey,
             appVersion: appVersion,

@@ -1,0 +1,30 @@
+/*
+ * App Shortcuts phrases (Siri). Keys are the English phrases from OBAAppShortcuts in
+ * OBAAppShortcuts.swift, with ${applicationName}, ${bookmark}, ${stop} and ${destination}
+ * tokens. Every value must keep ${applicationName}, or Siri drops the phrase.
+ * Hand-maintained.
+ */
+
+"Track ${bookmark} with ${applicationName}" = "Traccia ${bookmark} con ${applicationName}";
+
+"Track ${applicationName} bookmark" = "Traccia un segnalibro su ${applicationName}";
+
+"Start ${applicationName} Live Activity" = "Avvia un'attività in tempo reale su ${applicationName}";
+
+"When is my next ${bookmark} in ${applicationName}" = "Quando parte il mio prossimo ${bookmark} su ${applicationName}";
+
+"Next departures for ${bookmark} in ${applicationName}" = "Prossime partenze per ${bookmark} su ${applicationName}";
+
+"When is my next bus in ${applicationName}" = "Quando passa il mio prossimo autobus su ${applicationName}";
+
+"Do I have time to catch the bus with ${applicationName}" = "Faccio in tempo a prendere l'autobus con ${applicationName}";
+
+"When is the next bus at ${stop} in ${applicationName}" = "Quando passa il prossimo autobus a ${stop} su ${applicationName}";
+
+"Next departures at ${stop} in ${applicationName}" = "Prossime partenze a ${stop} su ${applicationName}";
+
+"Plan a trip to ${destination} with ${applicationName}" = "Pianifica un viaggio verso ${destination} con ${applicationName}";
+
+"Get directions to ${destination} with ${applicationName}" = "Indicazioni per ${destination} con ${applicationName}";
+
+"Plan a trip with ${applicationName}" = "Pianifica un viaggio con ${applicationName}";

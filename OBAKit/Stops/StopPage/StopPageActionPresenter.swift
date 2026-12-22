@@ -12,6 +12,7 @@ import SwiftUI
 import ActivityKit
 import CoreLocation
 import OBAKitCore
+import OTPKit
 
 /// Every flow that leaves the Stop page or presents a modal over it.
 ///
@@ -31,14 +32,31 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
 
     /// Not `private`: `AppSheetViewFactoryTests` asserts the factory forwards
     /// its own `Application` here rather than building a second one, the same
-    /// handoff it checks on `MoreSheetHost`.
+    /// handoff it checks on `MoreSheetView`.
     let application: Application
-    private let presentingController: () -> UIViewController?
+    let presentingController: () -> UIViewController?
+
+    /// Invoked after a modal sheet presented from this page finishes dismissing.
+    var onModalDismiss: (() -> Void)?
 
     init(application: Application, presentingController: @escaping () -> UIViewController?) {
         self.application = application
         self.presentingController = presentingController
         super.init()
+    }
+
+    private func notifyModalDismissed() {
+        onModalDismiss?()
+    }
+
+    private func prepareModalDismissal(for controller: UIViewController) {
+        if let notifying = controller as? any ModalDismissNotifying {
+            notifying.onModalDismiss = { [weak self] in
+                self?.notifyModalDismissed()
+            }
+        } else if controller.presentationController?.delegate == nil {
+            controller.presentationController?.delegate = self
+        }
     }
 
     /// Resolves the controller to present from, logging when it cannot.
@@ -75,6 +93,9 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     private var cachedGoogleMapsAvailable: Bool?
 
     func googleMapsAvailable(coordinate: CLLocationCoordinate2D) -> Bool {
+        #if targetEnvironment(simulator)
+        return false
+        #else
         if let cachedGoogleMapsAvailable { return cachedGoogleMapsAvailable }
 
         guard let url = AppInterop.googleMapsWalkingDirectionsURL(coordinate: coordinate) else {
@@ -86,6 +107,7 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
         let available = application.canOpenURL(url)
         cachedGoogleMapsAvailable = available
         return available
+        #endif
     }
 
     /// Set by a host that owns a map, so a trip opened from the Stop page can
@@ -101,6 +123,25 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     /// here to hand over. Left nil everywhere else, where `showTripPage` keeps
     /// the pushed and modal presentations below.
     var onShowTripInSheet: ((ArrivalDeparture) -> Void)?
+
+    /// Set by a host with a sheet stack, so Nearby Stops opens as one of its
+    /// sheets rather than a separate UIKit stack over them.
+    var onShowNearbyStopsInSheet: ((CLLocationCoordinate2D) -> Void)?
+
+    /// Set by a host with a sheet stack, so an on-demand service card opens as
+    /// one of its sheets. Without it the card pushes, which needs a stack.
+    var onShowOnDemandServiceInSheet: ((OnDemandService) -> Void)?
+
+    /// Set by a host with its own trip planner, so Directions to and from Here,
+    /// and the walk and bike pills, open it. Without it they need classic's map
+    /// tab, and are hidden where there is none.
+    var onShowTripPlannerInSheet: ((StopTripPlannerAction, Stop, TransportMode?) -> Void)?
+
+    /// Whether this host can open the trip planner for the stop.
+    private var canShowTripPlanner: Bool {
+        guard StopTripPlannerAction.isAvailable(application: application) else { return false }
+        return onShowTripPlannerInSheet != nil || StopTripPlannerAction.canPresent(application: application)
+    }
 
     // MARK: - Navigation Handler
 
@@ -123,6 +164,7 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
             showScheduleForStop: trip.showScheduleForStop,
             showScheduleForRoute: trip.showScheduleForRoute,
             showWalkingDirections: stop.showWalkingDirections,
+            pillDirections: stop.pillDirections,
             showDirectionsToHere: stop.showDirectionsToHere,
             showDirectionsFromHere: stop.showDirectionsFromHere,
             showAlertDetail: stop.showAlertDetail,
@@ -172,7 +214,7 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
             makeTripPreview: { [weak self] departure in
                 guard let self else { return AnyView(EmptyView()) }
                 return AnyView(
-                    TripViewControllerPreview(departure: departure, application: self.application)
+                    TripMapHostPreview(departure: departure, application: self.application)
                         .frame(width: 320, height: 400)
                 )
             }
@@ -200,6 +242,7 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     /// Everything scoped to the stop as a whole.
     private struct StopClosures {
         let showWalkingDirections: () -> Void
+        let pillDirections: StopPillDirections
         let showDirectionsToHere: (() -> Void)?
         let showDirectionsFromHere: (() -> Void)?
         let showAlertDetail: (ServiceAlert) -> Void
@@ -213,27 +256,21 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     }
 
     private func makeStopClosures(viewModel: StopViewModel) -> StopClosures {
-        let tripPlannerAvailable = StopTripPlannerAction.canPresent(application: application)
+        let tripPlannerAvailable = canShowTripPlanner
         return StopClosures(
             showWalkingDirections: { [weak self] in
                 guard let coordinate = viewModel.stop?.coordinate else { return }
                 self?.showWalkingDirections(coordinate: coordinate)
             },
-            showDirectionsToHere: tripPlannerAvailable ? { [weak self] in
-                guard let stop = viewModel.stop else { return }
-                self?.showTripPlanner(action: .directionsToStop, stop: stop)
-            } : nil,
-            showDirectionsFromHere: tripPlannerAvailable ? { [weak self] in
-                guard let stop = viewModel.stop else { return }
-                self?.showTripPlanner(action: .directionsFromStop, stop: stop)
-            } : nil,
+            pillDirections: makePillDirections(viewModel: viewModel, tripPlannerAvailable: tripPlannerAvailable),
+            showDirectionsToHere: tripPlannerAvailable ? makeTripPlannerClosure(.directionsToStop, viewModel: viewModel) : nil,
+            showDirectionsFromHere: tripPlannerAvailable ? makeTripPlannerClosure(.directionsFromStop, viewModel: viewModel) : nil,
             showAlertDetail: { [weak self] alert in
                 guard let self, let host = self.presentationHost(for: "alert detail") else { return }
                 self.application.viewRouter.navigateTo(alert: alert, from: host)
             },
             showOnDemandService: { [weak self] service in
-                guard let self, let host = self.presentationHost(for: "on-demand service") else { return }
-                self.application.viewRouter.navigateTo(onDemandService: service, from: host)
+                self?.showOnDemandService(service)
             },
             showBookmarkEditor: { [weak self] departure in
                 self?.showBookmarkEditor(
@@ -272,10 +309,11 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     /// Opens the SwiftUI trip page — the row context menu's "Show Trip Details"
     /// and the departure row's tap target.
     ///
-    /// Both used to go through `ViewRouter.navigateTo(arrivalDeparture:from:)`,
-    /// which still builds the old `TripViewController` for the surfaces that push
-    /// full-screen with no map behind them. Routed here instead, so every way out
-    /// of the Stop page reaches the same screen.
+    /// Not through `ViewRouter.navigateTo(arrivalDeparture:from:)`, which wraps the
+    /// page in `TripMapHostViewController` with a map of its own. On the map tab
+    /// the Stop page sits over a map that draws the trip (`onTripPagePush`,
+    /// `onShowTripInSheet`), so the page goes bare. A Stop page pushed anywhere
+    /// else still pushes the bare page, with no map behind it.
     func showTripPage(for arrivalDeparture: ArrivalDeparture, originTitle: String?) {
         // A host with a sheet stack takes the trip whole: it opens the page as a
         // sheet over its own map and draws the trip on that map. Falling through
@@ -326,6 +364,7 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
 
     func showScheduleForStop(stopID: StopID) {
         let controller = ScheduleForStopViewController(stopID: stopID, application: application)
+        prepareModalDismissal(for: controller)
         presentationHost(for: "schedule for stop")?.present(controller, animated: true)
     }
 
@@ -338,6 +377,7 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
             stopID: arrivalDeparture.stopID,
             application: application
         ) else { return }
+        prepareModalDismissal(for: controller)
         presentationHost(for: "schedule for route")?.present(controller, animated: true)
     }
 
@@ -356,11 +396,13 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
             let controller = EditBookmarkViewController(application: application, arrivalDeparture: arrivalDeparture, bookmark: nil, delegate: self)
             let navigation = UINavigationController(rootViewController: controller)
             application.viewRouter.present(navigation, from: host)
+            prepareModalDismissal(for: navigation)
         } else {
             guard let stop else { return }
             let controller = AddBookmarkViewController(application: application, stop: stop, preloadedArrivals: preloadedArrivals, delegate: self)
             let navigation = application.viewRouter.buildNavigation(controller: controller)
             application.viewRouter.present(navigation, from: host, isModal: true)
+            prepareModalDismissal(for: navigation)
         }
     }
 
@@ -370,7 +412,9 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
         stopPreferencesUpdate = onUpdate
         let view = StopPreferencesWrappedView(stop, initialHiddenRoutes: hiddenRoutes, delegate: self)
             .environment(\.coreApplication, application)
-        presentationHost(for: "route filter")?.present(UIHostingController(rootView: view), animated: true)
+        let controller = SheetHostingController(rootView: view)
+        prepareModalDismissal(for: controller)
+        presentationHost(for: "route filter")?.present(controller, animated: true)
     }
 
     private var stopPreferencesUpdate: ((StopPreferences) -> Void)?
@@ -378,7 +422,19 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     // MARK: - Location
 
     func showNearbyStops(coordinate: CLLocationCoordinate2D) {
+        if let onShowNearbyStopsInSheet {
+            onShowNearbyStopsInSheet(coordinate)
+            return
+        }
         pushOrPresent(NearbyStopsViewController(coordinate: coordinate, application: application))
+    }
+
+    func showOnDemandService(_ service: OnDemandService) {
+        if let onShowOnDemandServiceInSheet {
+            onShowOnDemandServiceInSheet(service)
+            return
+        }
+        pushOrPresent(OnDemandServiceViewController(application: application, service: service))
     }
 
     func showServiceAlerts(_ alerts: [ServiceAlert]) {
@@ -411,74 +467,32 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     private func presentWrappedInNavigation(_ controller: UIViewController, from host: UIViewController) {
         controller.navigationItem.leftBarButtonItem = UIBarButtonItem(
             systemItem: .done,
-            primaryAction: UIAction { [weak controller] _ in
-                controller?.dismiss(animated: true)
+            primaryAction: UIAction { [weak self, weak controller] _ in
+                controller?.dismiss(animated: true) {
+                    self?.notifyModalDismissed()
+                }
             }
         )
         let navigation = application.viewRouter.buildNavigation(controller: controller)
         application.viewRouter.present(navigation, from: host, isModal: true)
+        prepareModalDismissal(for: navigation)
     }
 
     func showReportProblem(stop: Stop) {
         guard let host = presentationHost(for: "report a problem") else { return }
         let controller = ReportProblemViewController(application: application, stop: stop)
+        controller.onModalDismiss = { [weak self] in
+            self?.notifyModalDismissed()
+        }
         let navigation = application.viewRouter.buildNavigation(controller: controller)
         application.viewRouter.present(navigation, from: host, isModal: true)
-    }
-
-    /// One available maps app opens directly; more than one presents an action
-    /// sheet to disambiguate.
-    func showWalkingDirections(coordinate: CLLocationCoordinate2D) {
-        var options: [(title: String, url: URL)] = []
-
-        if let appleMapsURL = AppInterop.appleMapsWalkingDirectionsURL(coordinate: coordinate) {
-            options.append((
-                OBALoc("stops_controller.walking_directions_apple", value: "Walking Directions (Apple Maps)", comment: "Button that launches Apple's maps.app with walking directions to this stop"),
-                appleMapsURL
-            ))
-        }
-
-        #if !targetEnvironment(simulator)
-        if let googleMapsURL = AppInterop.googleMapsWalkingDirectionsURL(coordinate: coordinate),
-           googleMapsAvailable(coordinate: coordinate) {
-            options.append((
-                OBALoc("stops_controller.walking_directions_google", value: "Walking Directions (Google Maps)", comment: "Button that launches Google Maps with walking directions to this stop"),
-                googleMapsURL
-            ))
-        }
-        #endif
-
-        guard let first = options.first else { return }
-
-        if options.count == 1 {
-            application.open(first.url, options: [:], completionHandler: nil)
-            return
-        }
-
-        let sheet = UIAlertController(
-            title: OBALoc("stops_controller.walking_directions", value: "Walking Directions", comment: "Button that launches a maps app with walking directions to this stop"),
-            message: nil,
-            preferredStyle: .actionSheet
-        )
-        for option in options {
-            sheet.addAction(UIAlertAction(title: option.title, style: .default) { [weak self] _ in
-                self?.application.open(option.url, options: [:], completionHandler: nil)
-            })
-        }
-        sheet.addAction(UIAlertAction(title: Strings.cancel, style: .cancel))
-        present(actionSheet: sheet)
-    }
-
-    /// Switches to the map tab and opens the classic trip planner with this stop
-    /// as origin or destination. Shared by the pushed Stop page and the map sheet.
-    func showTripPlanner(action: StopTripPlannerAction, stop: Stop) {
-        StopTripPlannerAction.present(action, stop: stop, application: application, from: presentingController())
+        prepareModalDismissal(for: navigation)
     }
 
     /// An unanchored action sheet is a hard crash on a regular-width device.
     /// The sheet presentation is iPhone-only, but the pushed presentation is
     /// not, and both come through here.
-    private func present(actionSheet: UIAlertController) {
+    func present(actionSheet: UIAlertController) {
         guard let host = presentationHost(for: "action sheet") else { return }
         if let popover = actionSheet.popoverPresentationController {
             popover.sourceView = host.view
@@ -592,23 +606,8 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     ///   triggered this, so a later already-denied attempt re-fires the binding;
     ///   waiting for dismissal would leave the flag latched and swallow the
     ///   second attempt.
-    func showAlarmPermissionDeniedAlert(onPresented: @escaping () -> Void) {
-        let alert = UIAlertController(
-            title: OBALoc("stop_page.alarm_permission_denied.title", value: "Notifications Are Off", comment: "Title of the alert shown when the user tries to set a departure alarm but notifications are denied in Settings."),
-            message: String(
-                format: OBALoc("stop_page.alarm_permission_denied.message", value: "To get departure alarms, allow notifications for %@ in Settings.", comment: "Body of the alert shown when the user tries to set a departure alarm but notifications are denied in Settings. %@ is the app name."),
-                Bundle.main.appName
-            ),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: Strings.cancel, style: .cancel))
-        alert.addAction(UIAlertAction(
-            title: OBALoc("stop_page.alarm_permission_denied.open_settings", value: "Open Settings", comment: "Button that opens the system Settings app so the user can enable notifications."),
-            style: .default
-        ) { [weak self] _ in
-            guard let self, let url = URL(string: UIApplication.openSettingsURLString) else { return }
-            self.application.open(url, options: [:], completionHandler: nil)
-        })
+    func showAlarmPermissionDeniedAlert(onPresented: () -> Void = {}) {
+        let alert = UIAlertController.alarmPermissionDenied(application: application)
         presentationHost(for: "alarm permission alert")?.present(alert, animated: true)
         onPresented()
     }
@@ -633,11 +632,16 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
     func startLiveActivity(for departure: ArrivalDeparture, viewModel: StopViewModel) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
+        // `routeShortName` stays raw: it's the identity that bookmark starts,
+        // arrival matching and the OBACloud push registration all compare
+        // against, and a bookmark can't derive the display name. The card
+        // shows `routeDisplayName` so an unresolved route isn't a blank badge.
         let staticData = TripAttributes.StaticData(
             routeShortName: departure.routeShortName,
+            routeDisplayName: departure.routeDisplayName,
             routeHeadsign: departure.tripHeadsign ?? "",
             stopID: departure.stopID,
-            routeColorHex: departure.route.color?.toHex(),
+            routeColorHex: departure.route?.color?.toHex(),
             regionID: application.currentRegion?.regionIdentifier ?? 0,
             tripID: departure.tripID
         )
@@ -678,8 +682,9 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
 
         do {
             let activity = try Activity<TripAttributes>.requestProminent(
-                attributes: TripAttributes(staticData: staticData),
-                state: contentState
+                staticData: staticData,
+                state: contentState,
+                userDefaults: application.userDefaults
             )
             if staticData.regionID == 972 {
                 application.israelLiveActivityCoordinator.track(activity: activity, departure: departure)
@@ -725,12 +730,25 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
 
     // MARK: - User Activity
 
-    /// Publishes this stop's `NSUserActivity` for Handoff, Siri and Spotlight.
+    /// Builds this stop's `NSUserActivity` for Handoff and Spotlight.
     func makeUserActivity(stop: Stop) -> NSUserActivity? {
         guard let region = application.regionsService.currentRegion,
               let builder = application.userActivityBuilder
         else { return nil }
         return builder.userActivity(for: stop, region: region)
+    }
+
+    /// The map panel sheet's last activity. The sheet clears its own copy when it
+    /// disappears, and coming back and publishing again isn't a new open.
+    private var lastSheetActivity: NSUserActivity?
+
+    /// `makeUserActivity(stop:)` for the map panel's stop sheet, which also donates
+    /// Open Stop. This presenter lives as long as the sheet, so a new sheet counts.
+    func makeSheetUserActivity(stop: Stop) -> NSUserActivity? {
+        let activity = makeUserActivity(stop: stop)
+        application.donateOpenStop(stop, publishing: activity, replacing: lastSheetActivity)
+        lastSheetActivity = activity
+        return activity
     }
 
     // MARK: - Snapshot
@@ -744,7 +762,7 @@ final class StopPageActionPresenter: NSObject, ObservableObject {
         // scrim), so render in dark style regardless of the system appearance.
         let traits = traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }
         return await withCheckedContinuation { continuation in
-            let snapshotter = MapSnapshotter(size: size, stopIconFactory: factory)
+            let snapshotter = MapSnapshotter(size: size, traitCollection: traits, stopIconFactory: factory)
             snapshotter.snapshot(stop: stop, traitCollection: traits) { image in
                 // `MapSnapshotter`'s internal `MKMapSnapshotter.start`
                 // completion is `[weak self]`, so the wrapper must outlive the
@@ -784,19 +802,19 @@ extension StopPageActionPresenter: AlarmBuilderDelegate {
                 // unresponsive.
                 let departure = flow.departure
                 Task { @MainActor in
-                    await waitForBulletinDismissal(alarmBuilder)
+                    await alarmBuilder.waitForBulletinDismissal()
                     startLiveActivity(for: departure, viewModel: viewModel)
                 }
             }
         }
 
         let message = OBALoc("stop_controller.alarm_created_message", value: "Alarm created", comment: "A message that appears when a user's alarm is created.")
-        ProgressHUD.showSuccessAndDismiss(message: message)
+        LoadingOverlayPresenter.showSuccessAndDismiss(message: message)
         alarmFlow = nil
     }
 
     func alarmBuilder(_ alarmBuilder: AlarmBuilder, error: Error) {
-        ProgressHUD.dismiss()
+        LoadingOverlayPresenter.dismiss()
 
         // Report only once the bulletin is gone.
         //
@@ -808,31 +826,14 @@ extension StopPageActionPresenter: AlarmBuilderDelegate {
         // appears on a controller that is about to be dismissed, goes away with
         // it, and the bulletin's view is left on screen and unresponsive.
         Task { @MainActor in
-            await waitForBulletinDismissal(alarmBuilder)
-            showError(error)
+            await alarmBuilder.waitForBulletinDismissal()
+            if error as? PushErrors == .authorizationDenied {
+                showAlarmPermissionDeniedAlert()
+            } else {
+                showError(error)
+            }
         }
         alarmFlow = nil
-    }
-
-    /// How long to wait for the alarm bulletin to finish dismissing before
-    /// reporting anyway. Bounded so a bulletin that somehow lingers can never
-    /// swallow the error entirely.
-    private static let bulletinDismissalTimeout: Duration = .seconds(2)
-    private static let bulletinDismissalPollInterval: Duration = .milliseconds(50)
-
-    private func waitForBulletinDismissal(_ alarmBuilder: AlarmBuilder) async {
-        let deadline = ContinuousClock.now + Self.bulletinDismissalTimeout
-        while alarmBuilder.bulletinManager.isShowingBulletin, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: Self.bulletinDismissalPollInterval)
-        }
-
-        // Falling through on the deadline is deliberate — better a stacked alert
-        // than a swallowed one — but the two outcomes are indistinguishable on
-        // screen, and only this one leaves the rider looking at an error alert
-        // over a bulletin that never went away.
-        if alarmBuilder.bulletinManager.isShowingBulletin {
-            Logger.error("StopPageActionPresenter: alarm bulletin still showing after \(Self.bulletinDismissalTimeout); reporting over it.")
-        }
     }
 }
 
@@ -840,16 +841,27 @@ extension StopPageActionPresenter: AlarmBuilderDelegate {
 
 extension StopPageActionPresenter: BookmarkEditorDelegate {
     func bookmarkEditorCancelled(_ viewController: UIViewController) {
-        viewController.dismiss(animated: true, completion: nil)
+        viewController.dismiss(animated: true) { [weak self] in
+            self?.notifyModalDismissed()
+        }
     }
 
     func bookmarkEditor(_ viewController: UIViewController, editedBookmark bookmark: Bookmark, isNewBookmark: Bool) {
-        viewController.dismiss(animated: true) {
+        viewController.dismiss(animated: true) { [weak self] in
             let msg = isNewBookmark
                 ? OBALoc("stops_controller.created_new_bookmark", value: "Added Bookmark", comment: "Message displayed when a new bookmark is created.")
                 : OBALoc("stops_controller.updated_bookmark", value: "Updated Bookmark", comment: "Message displayed an existing bookmark is updated.")
-            ProgressHUD.showSuccessAndDismiss(message: msg, dismissAfter: 1.0)
+            LoadingOverlayPresenter.showSuccessAndDismiss(message: msg, dismissAfter: 1.0)
+            self?.notifyModalDismissed()
         }
+    }
+}
+
+// MARK: - UIAdaptivePresentationControllerDelegate
+
+extension StopPageActionPresenter: UIAdaptivePresentationControllerDelegate {
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        notifyModalDismissed()
     }
 }
 

@@ -27,6 +27,17 @@ public struct TripBookmarkKey: Hashable, Equatable, Sendable {
         self.init(stopID: bookmark.stopID, routeShortName: routeShortName, routeID: routeID, tripHeadsign: tripHeadsign)
     }
 
+    public init?(watchBookmark: WatchBookmark) {
+        guard
+            let routeShortName = watchBookmark.routeShortName,
+            let routeID = watchBookmark.routeID,
+            let tripHeadsign = watchBookmark.tripHeadsign
+        else {
+            return nil
+        }
+        self.init(stopID: watchBookmark.stopID, routeShortName: routeShortName, routeID: routeID, tripHeadsign: tripHeadsign)
+    }
+
     public init(arrivalDeparture: ArrivalDeparture) {
         self.init(stopID: arrivalDeparture.stopID, routeShortName: arrivalDeparture.routeShortName, routeID: arrivalDeparture.routeID, tripHeadsign: arrivalDeparture.tripHeadsign ?? "")
     }
@@ -46,7 +57,7 @@ public struct TripBookmarkKey: Hashable, Equatable, Sendable {
 
 extension Sequence where Element == ArrivalDeparture {
     /// Creates a mapping of `TripBookmarkKey`s to `ArrivalDeparture`s so that
-    /// it is easier to load data and inject `ArrivalDeparture` objects into `StopArrivalView`s.
+    /// it is easier to load data and group `ArrivalDeparture` objects by trip.
     /// - Note: Also sorts the list of `ArrivalDeparture`s.
     public var tripKeyGroupedElements: [TripBookmarkKey: [ArrivalDeparture]] {
         var keysAndDeps = [TripBookmarkKey: [ArrivalDeparture]]()

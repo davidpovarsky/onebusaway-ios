@@ -8,19 +8,16 @@
 //
 
 import UIKit
-import Combine
 import CoreTelephony
 import CoreLocation
 import OBAKitCore
-import SafariServices
 import MapKit
 import SwiftUI
 import TipKit
 
 // MARK: - Protocols
 
-@objc(OBAApplicationDelegate)
-public protocol ApplicationDelegate {
+@objc public protocol ApplicationDelegate {
 
     /// Provides access to the `UIApplication` object.
     @objc var uiApplication: UIApplication? { get }
@@ -58,14 +55,13 @@ public protocol ApplicationDelegate {
 /// Responsible for creating the entire application 'stack': API service, regions, push notifications, UI, and everything else that makes the app run.
 ///
 /// - Note: See `OBAKitCore.CoreApplication` for a version of this class suitable for running in an application extension.
-@objc(OBAApplication)
 public class Application: CoreApplication, PushServiceDelegate {
 
     // MARK: - Private Properties
 
     /// App configuration parameters: API keys, region server, user UUID, and other
     /// configuration values.
-    private let config: AppConfig
+    let config: AppConfig
 
     // MARK: - Public Properties
 
@@ -74,7 +70,8 @@ public class Application: CoreApplication, PushServiceDelegate {
         userDefaults: userDefaults,
         obacoService: obacoService,
         analytics: analytics,
-        appLaunchCount: { [userDataStore] in userDataStore.appLaunchCount }
+        appLaunchCount: { [userDataStore] in userDataStore.appLaunchCount },
+        notificationCenter: notificationCenter
     )
 
     @MainActor
@@ -100,10 +97,8 @@ public class Application: CoreApplication, PushServiceDelegate {
 
     lazy var searchManager = SearchManager(application: self)
 
-    lazy var toastManager = ToastManager()
-
     @MainActor
-    lazy var walkingSpeedManager = WalkingSpeedManager(userDataStore: userDataStore)
+    lazy var walkingSpeedManager = WalkingSpeedManager(userDataStore: userDataStore, provider: config.speedSync?.walkingProvider)
 
     /// Owns the rider's destination proximity alerts.
     ///
@@ -118,7 +113,7 @@ public class Application: CoreApplication, PushServiceDelegate {
     )
 
     @MainActor
-    lazy var bikeModeManager = BikeModeManager(userDataStore: userDataStore)
+    lazy var bikeModeManager = BikeModeManager(userDataStore: userDataStore, provider: config.speedSync?.bikeProvider)
 
     @objc lazy var userActivityBuilder = UserActivityBuilder(application: self)
 
@@ -128,6 +123,13 @@ public class Application: CoreApplication, PushServiceDelegate {
     )
 
     public private(set) lazy var israelTripBackgroundTrackingCoordinator = IsraelActivityLifecycleService.shared.legacyTrackingCoordinator
+
+    /// See `donateOpenStop(_:publishing:replacing:)`. Internal so tests can install a fake.
+    var intentDonor: any IntentDonor = SystemIntentDonor()
+
+    /// The stop `OpenStopIntent` last asked to open, until that stop's page takes
+    /// it. See `donateOpenStop(_:publishing:replacing:)`.
+    var stopOpenedByIntent: AppLinksRouter.StopDestination?
 
     /// Handles all deep-linking into the app.
     @objc public private(set) lazy var appLinksRouter: AppLinksRouter? = makeAppLinksRouter()
@@ -140,32 +142,49 @@ public class Application: CoreApplication, PushServiceDelegate {
         }
 
         router?.showArrivalDepartureDeepLink = { [weak self] deepLink in
-            guard let self, let apiService = self.apiService else {
-                return
-            }
-
-            Task(priority: .userInitiated) { @MainActor in
-                ProgressHUD.show()
-
-                do {
-                    let arrDep = try await apiService.getTripArrivalDepartureAtStop(stopID: deepLink.stopID, tripID: deepLink.tripID, serviceDate: deepLink.serviceDate, vehicleID: deepLink.vehicleID, stopSequence: deepLink.stopSequence).entry
-
-                    self.withPushableTopViewController { from in
-                        self.viewRouter.navigateTo(
-                            arrivalDeparture: arrDep,
-                            from: from,
-                            destinationStopID: deepLink.destinationStopID
-                        )
-                    }
-                } catch {
-                    await self.displayError(error)
-                }
-
-                ProgressHUD.dismiss()
-            }
+            self?.queueOrOpenTrip(deepLink)
         }
 
         return router
+    }
+
+    /// Loads the trip in `deepLink` and pushes it. Needs an API service and a
+    /// root UI to push from; `queueOrOpenTrip(_:)` stashes it until both exist.
+    @MainActor
+    private func openTrip(_ deepLink: ArrivalDepartureDeepLink, apiService: RESTAPIService) {
+        Task(priority: .userInitiated) { @MainActor in
+            let loadingToken = LoadingOverlayPresenter.show()
+            defer { LoadingOverlayPresenter.dismiss(token: loadingToken) }
+
+            do {
+                guard let trip = try await self.loadTrip(deepLink, apiService: apiService) else { return }
+                self.viewRouter.navigate(
+                    to: .tripDetails(trip, destinationStopID: deepLink.destinationStopID),
+                    popToRootFirst: false
+                )
+            } catch {
+                await self.displayError(error)
+            }
+        }
+    }
+
+    /// The trip in `deepLink`, from the current region's server. `nil` without
+    /// an API service, or when the rider switched regions while it loaded: a
+    /// trip from the old server mustn't open.
+    @MainActor
+    func loadTrip(_ deepLink: ArrivalDepartureDeepLink) async throws -> TripConvertible? {
+        guard let apiService else { return nil }
+        return try await loadTrip(deepLink, apiService: apiService)
+    }
+
+    @MainActor
+    private func loadTrip(_ deepLink: ArrivalDepartureDeepLink, apiService: RESTAPIService) async throws -> TripConvertible? {
+        let arrival = try await apiService.getTripArrivalDepartureAtStop(deepLink: deepLink).entry
+        guard currentRegion?.regionIdentifier == deepLink.regionID else {
+            Logger.warn("Dropping trip \(deepLink.tripID) because the selected region changed before it loaded.")
+            return nil
+        }
+        return TripConvertible(arrivalDeparture: arrival)
     }
 
     /// The application delegate object.
@@ -181,6 +200,9 @@ public class Application: CoreApplication, PushServiceDelegate {
     /// screen went away.
     let bookmarkWidgetRefresher: BookmarkWidgetRefresher
 
+    /// Synchronizes bookmark changes to the Apple Watch companion app.
+    public private(set) var bookmarkWatchSyncSender: BookmarkWatchSyncSender?
+
     /// Mirrors the resolved current region into the app-group suite so the
     /// widget extension — which cannot see this process's custom regions — can
     /// read it. Retained here because `RegionsService` holds delegates weakly.
@@ -188,6 +210,12 @@ public class Application: CoreApplication, PushServiceDelegate {
 
     /// Created in `application(_:didFinishLaunching:)`, so only the launched app refreshes Shortcuts.
     private var appShortcutParametersRefresher: AppShortcutParametersRefresher?
+
+    /// See `startStopSpotlightIndexing()`. Internal so a test can install one.
+    var stopSpotlightIndexer: StopSpotlightIndexer?
+
+    /// See `startRouteSpotlightIndexing()`. Internal so a test can install one.
+    var routeSpotlightIndexer: RouteSpotlightIndexer?
 
     // MARK: - Init
 
@@ -201,9 +229,20 @@ public class Application: CoreApplication, PushServiceDelegate {
 
         super.init(config: config)
 
+        bookmarkWatchSyncSender = BookmarkWatchSyncSender(
+            userDataStore: userDataStore,
+            regionsService: regionsService
+        )
+
         resolvedRegionPersister = ResolvedRegionPersister(
             regionsService: regionsService,
-            store: ResolvedRegionStore(userDefaults: userDefaults)
+            store: ResolvedRegionStore(userDefaults: userDefaults),
+            onRegionIdentifierChanged: { [bookmarkWidgetRefresher] in
+                // The widget timeline shows bookmarks filtered to the resolved
+                // region, not just the control, so both must reload (#2372).
+                bookmarkWidgetRefresher.reloadTimelines()
+                bookmarkWidgetRefresher.reloadBookmarkControls()
+            }
         )
 
         // Force the proximity alert manager now instead of leaving it to a first
@@ -219,6 +258,14 @@ public class Application: CoreApplication, PushServiceDelegate {
         observeShortcutLifecycle()
         observeTransitProviderLifecycle()
         IsraelAppServices.shared.configure(with: self)
+        observeOpenRouteRequests()
+        liveActivityTracker.onActivitiesChanged = { [bookmarkWidgetRefresher] in
+            bookmarkWidgetRefresher.reloadBookmarkControls()
+        }
+
+        #if DEBUG
+        applyScreenshotLaunchHooks()
+        #endif
     }
 
     private func configureTipKit() {
@@ -303,11 +350,7 @@ public class Application: CoreApplication, PushServiceDelegate {
         delegate?.performTestCrash?()
     }
 
-    // MARK: - Reachability
-
-    private var reachabilityBulletin: ReachabilityBulletin?
-
-    private var hyperconnectivityCancellable: AnyCancellable?
+    // MARK: - Cellular Data
 
     /// Long-lived instance so `restrictedState` has time to resolve from `.unknown`.
     private let cellularData = CTCellularData()
@@ -317,40 +360,10 @@ public class Application: CoreApplication, PushServiceDelegate {
         return cellularData.restrictedState == .restricted
     }
 
-    /// This may be called repeatedly as the app goes in and out of the foreground.
-    private func configureConnectivity() {
-        hyperconnectivityCancellable?.cancel()
-
-        hyperconnectivityCancellable = Hyperconnectivity.Publisher()
-            .receive(on: DispatchQueue.main)
-            .eraseToAnyPublisher()
-            .sink(receiveValue: { [weak self] result in
-                guard let self = self else { return }
-                // `.receive(on: DispatchQueue.main)` above is what makes
-                // `assumeIsolated` safe here — bulletin presentation is
-                // `@MainActor`. Don't remove the `.receive(on:)` upstream;
-                // doing so would silently turn this into a crash-on-mismatch.
-                MainActor.assumeIsolated {
-                    if result.isConnected {
-                        self.reachabilityBulletin?.dismiss()
-                        return
-                    }
-
-                    guard let app = self.delegate?.uiApplication else { return }
-
-                    if self.reachabilityBulletin == nil {
-                        self.reachabilityBulletin = ReachabilityBulletin()
-                    }
-
-                    self.reachabilityBulletin?.showStatus(result, in: app, isCellularDataRestricted: self.isCellularDataRestricted)
-                }
-            })
-    }
-
     // MARK: - Push Notifications
 
     /// An optional property that contains this app's configured push notifications service.
-    public private(set) var pushService: PushService?
+    public internal(set) var pushService: PushService?
 
     /// Keeps this device's APNs token registered with the current region's OBACloud server so
     /// agencies can send service-alert push notifications to it. See #1204.
@@ -374,7 +387,7 @@ public class Application: CoreApplication, PushServiceDelegate {
         },
         currentRegionIdentifierProvider: { [weak self] in self?.currentRegionIdentifier },
         errorReporter: { [weak self] error in
-            self?.analytics?.reportError?(error)
+            self?.reportError(error)
         }
     )
 
@@ -389,82 +402,6 @@ public class Application: CoreApplication, PushServiceDelegate {
         pushService.start(launchOptions: launchOptions)
     }
 
-    public func pushServicePresentingController(_ pushService: PushService) -> UIViewController? {
-        topViewController
-    }
-
-    public func pushService(_ pushService: PushService, received pushBody: AlarmPushBody) {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            // Remove the fired alarm from the local store and let open stop pages
-            // update their alarm index via the notification.
-            self.deleteMatchingAlarm(for: pushBody)
-            NotificationCenter.default.post(name: .alarmFired, object: nil)
-            self.launchRouteGate.suppress()
-
-            guard self.topViewController != nil else {
-                // UI not ready yet (cold launch). Navigate once the scene activates.
-                self.pendingStopID = pushBody.stopID
-                // A region left by an earlier stash would make the drain refuse
-                // this stop as belonging to somewhere else.
-                self.pendingStopRegionID = nil
-                return
-            }
-            self.pushStopFromOutside(pushBody.stopID)
-        }
-    }
-
-    public func pushService(_ pushService: PushService, receivedDeviceToken token: String) {
-        pushRegistrationManager.updateDeviceToken(token)
-        Task { await pushRegistrationManager.registerIfNeeded() }
-    }
-
-    public func pushService(_ pushService: PushService, receivedProximityAlertForStopID stopID: StopID, regionID: Int?) {
-        // The alert's own region wins where it has one. `currentRegion` is right
-        // only while it tracks the rider's location — the ordinary case, since the
-        // geofence is crossed where they are — and is wrong for a manually pinned
-        // region, which would send them to the pinned region's API for a stop they
-        // set somewhere else. Alerts stored before they carried a region still
-        // fall back to it, exactly as they always did.
-        guard let regionID = regionID ?? regionsService.currentRegion?.regionIdentifier else {
-            // Neither names one — the ordinary case for a tap that relaunched a
-            // terminated app, since the regions list loads asynchronously. Stash
-            // without one, exactly as the fired-alarm handler above does: the
-            // drain navigates as soon as a root controller exists, and
-            // `regionsService(_:updatedRegion:)` drains again once a region lands.
-            // Returning here instead would drop the only thing the rider tapped.
-            Logger.info("Proximity alert tap for stop \(stopID) arrived with no region; deferring navigation.")
-            pendingStopID = stopID
-            // Cleared rather than left alone: a region stashed by an earlier
-            // navigation would make the drain refuse this stop as belonging to
-            // somewhere else.
-            pendingStopRegionID = nil
-            return
-        }
-        // Through `queueOrOpenStop` on both branches, rather than a second copy of
-        // its deferral logic here: once the region can come from the alert instead
-        // of from `currentRegion`, its mismatch guard can finally disagree with
-        // itself, and a tap that relaunched the app stashes a region the drain can
-        // check instead of navigating against whatever loads first.
-        queueOrOpenStop(AppLinksRouter.StopDestination(stopID: stopID, regionID: regionID))
-    }
-
-    /// Deletes the stored alarm whose deep-link identity matches `pushBody`, so the stop
-    /// page reflects the fired state without waiting for the next full refresh.
-    @MainActor
-    private func deleteMatchingAlarm(for pushBody: AlarmPushBody) {
-        for alarm in userDataStore.alarms {
-            guard let deepLink = alarm.deepLink else { continue }
-            guard deepLink.stopID == pushBody.stopID,
-                  deepLink.tripID == pushBody.tripID,
-                  deepLink.stopSequence == pushBody.stopSequence,
-                  abs(deepLink.serviceDate.timeIntervalSince(pushBody.serviceDate)) < 60
-            else { continue }
-            userDataStore.delete(alarm: alarm)
-            return
-        }
-    }
-
     /// A stop navigation (fired alarm push, `viewStop` deep link, or a donated
     /// stop `NSUserActivity`) received before the root view controller was
     /// installed, or before `currentRegion` had loaded. Drained once both exist.
@@ -474,15 +411,36 @@ public class Application: CoreApplication, PushServiceDelegate {
     /// historically did not carry a region. When set, drain refuses to open the
     /// stop against a different region's API.
     var pendingStopRegionID: Int?
+    /// A trip navigation (Handoff, state restoration, or a trip deep link) received
+    /// before the root view controller was installed, or before `currentRegion` and
+    /// its API service had loaded. Drained once all of them exist, like `pendingStopID`.
+    /// Internal so tests can assert the trip was stashed rather than dropped.
+    var pendingTripDeepLink: ArrivalDepartureDeepLink?
     /// The coordinate of an `onebusaway://rentals` link, held until a map can show
     /// it — the map's counterpart of `pendingStopID`. Whichever map surface is
     /// installed takes it with `claimPendingRentalsFocus()`, on appearing or on
     /// `.rentalsDeepLinkPending`, so a link that arrives on a cold launch or during
     /// onboarding is applied once the map exists and the region has loaded.
     var pendingRentalsCoordinate: CLLocationCoordinate2D?
+    /// A route Open Route asked for before the root UI, a region or its API
+    /// service existed. Drained once all of them do, like `pendingTripDeepLink`.
+    var pendingRouteDestination: RouteDestination?
+    /// The route `openRoute(_:)` is loading and showing. Internal so tests can await it.
+    var routeOpening: Task<Void, Never>?
+    #if DEBUG
+    /// App Store screenshot hooks, read from the launch environment and claimed
+    /// once the map or region is ready. See `Application+ScreenshotSupport.swift`.
+    var screenshotStopID: StopID?
+    var screenshotBookmarkSeeds: [ScreenshotBookmarkSeed]?
+    #endif
     /// Lives here rather than on the map so it survives root reloads and sees every
     /// deep link, which arrive here before (or instead of) any map appearing.
     lazy var launchRouteGate = LaunchRouteGate(configValue: config.launchRouteID)
+    /// A destination Plan Trip asked for before the root UI, a region or its API
+    /// service existed. Drained once all of them do, like `pendingTripDeepLink`.
+    var pendingTripPlannerDestination: TripDestination?
+    /// The planner `planTrip(to:)` is opening. Internal so tests can await it.
+    var tripPlannerOpening: Task<Void, Never>?
     private var presentDonationUIOnActive = false
     private var presentAddRegionAlertOnActive = false
     private var donationPromptID: String?
@@ -536,18 +494,24 @@ public class Application: CoreApplication, PushServiceDelegate {
         alertsStore.markAlertRead(alert)
 
         alertBulletin = AgencyAlertBulletin(agencyAlert: alert, locale: locale)
-        alertBulletin?.showMoreInformationHandler = { url in
+        alertBulletin?.showMoreInformationHandler = { [weak self] url in
             Task { @MainActor in
-                if let topViewController = self.topViewController {
-                    let safari = SFSafariViewController(url: url)
-                    self.viewRouter.present(safari, from: topViewController, isModal: true)
-                }
-                else {
-                    self.open(url, options: [:], completionHandler: nil)
-                }
+                self?.openAgencyAlertURL(url)
             }
         }
         alertBulletin?.show(in: app)
+    }
+
+    /// Presents an agency alert URL safely (`SFSafariViewController` for `http`/`https`,
+    /// `open(_:)` for non-blocked external schemes, and logging and ignoring blocked schemes).
+    func openAgencyAlertURL(_ url: URL) {
+        if let topViewController {
+            viewRouter.openURL(url, from: topViewController, isModal: true)
+        } else if !url.isBlockedExternalURL {
+            open(url, options: [:], completionHandler: nil)
+        } else {
+            Logger.info("Ignored an agency alert link with a blocked scheme: \(url.scheme ?? "none")")
+        }
     }
 
     func agencyAlertsStore(_ store: AgencyAlertsStore, displayError error: Error) {
@@ -572,18 +536,44 @@ public class Application: CoreApplication, PushServiceDelegate {
         reportAnalyticsUserProperties()
 
         configureTipKit()
-        appShortcutParametersRefresher = AppShortcutParametersRefresher()
+        if let provider = config.appShortcutsProvider {
+            appShortcutParametersRefresher = AppShortcutParametersRefresher(provider: provider)
+        }
+        startRegionStopSync()
 
-        if userDataStore.walkingSpeedSource == .healthKit {
-            Task { await walkingSpeedManager.refreshFromHealthKitIfPossible() }
+        startStopSpotlightIndexing()
+        startRouteSpotlightIndexing()
+        // Lets Open Route's picker offer every cached route, not only bookmarked ones.
+        RouteEntityQuery.routeCache = stopCacheRepository
+
+        retireSyncedSpeedsIfUnsupported()
+
+        if userDataStore.walkingSpeedSource == .synced {
+            Task { await walkingSpeedManager.refreshIfPossible() }
         }
 
         // Matches the walking-speed refresh above: gated on the sync source alone, not
         // on whether Bike Mode is currently toggled on. The header's bike chip is always
         // shown regardless of mode, so a rider who synced once and later turned Bike Mode
         // off would otherwise keep a frozen cycling-speed ETA on every stop header forever.
-        if userDataStore.bikeSpeedSource == .healthKit {
-            Task { await bikeModeManager.refreshFromHealthKitIfPossible() }
+        if userDataStore.bikeSpeedSource == .synced {
+            Task { await bikeModeManager.refreshIfPossible() }
+        }
+    }
+
+    /// A rider who synced a speed on a build with a provider keeps that speed on a build
+    /// without one, or on a device where it is unavailable, as a manual value: nothing can
+    /// refresh it, and Settings has no switch to turn it off. Walking snaps to the preset
+    /// the picker shows, as an opt-out does.
+    func retireSyncedSpeedsIfUnsupported() {
+        guard config.speedSync?.isAvailable != true else { return }
+
+        if userDataStore.walkingSpeedSource == .synced {
+            walkingSpeedManager.stopSyncing()
+        }
+
+        if userDataStore.bikeSpeedSource == .synced {
+            bikeModeManager.stopSyncing()
         }
     }
 
@@ -598,8 +588,6 @@ public class Application: CoreApplication, PushServiceDelegate {
         if locationService.isLocationUseAuthorized {
             locationService.startUpdates()
         }
-
-        configureConnectivity()
 
         // Re-arm proximity geofences and reap alerts that expired while the app was
         // away. Same reason the Live Activity cleanup below runs here: alerts age
@@ -623,6 +611,7 @@ public class Application: CoreApplication, PushServiceDelegate {
         #endif
 
         alertsStore.checkForUpdates()
+        scheduleRegionStopSync()
 
         // Re-register the push token with OBACloud so the server's inactivity prune never
         // drops this device, and so locale changes propagate. The manager dedupes, so this
@@ -651,12 +640,15 @@ public class Application: CoreApplication, PushServiceDelegate {
     @MainActor @objc public func rootUserInterfaceDidLoad() {
         drainPendingUIPresentations()
         consumePendingLiveActivityShortcut()
+        #if DEBUG
+        seedScreenshotBookmarksIfNeeded()
+        #endif
     }
 
     /// True while the onboarding flow is installed as the window's root — deferred
     /// presentations should not navigate out from under it.
     @MainActor
-    private var isOnboardingRoot: Bool {
+    var isOnboardingRoot: Bool {
         delegate?.uiApplication?.keyWindowFromScene?.rootViewController is OnboardingFlowController
     }
 
@@ -669,30 +661,44 @@ public class Application: CoreApplication, PushServiceDelegate {
     private func drainPendingUIPresentations() {
         guard !isOnboardingRoot else { return }
 
-        if let stopID = pendingStopID, topViewController != nil {
-            if let neededRegion = pendingStopRegionID {
-                // Region still loading: wait. Loaded but different: drop — do not
-                // fetch this stop against the wrong region's API.
-                guard let current = currentRegion?.regionIdentifier else { return }
-                if current != neededRegion {
-                    pendingStopID = nil
-                    pendingStopRegionID = nil
-                    return
-                }
-            }
+        // Region still loading: the stop waits for a later drain, but the rest
+        // below still runs. Loaded but different: drop it — do not fetch this stop
+        // against the wrong region's API, but keep draining.
+        let currentRegionID = currentRegion?.regionIdentifier
+        let stopAwaitsRegion = pendingStopRegionID != nil && currentRegionID == nil
+        if let stopID = pendingStopID, topViewController != nil, !stopAwaitsRegion {
+            let wrongRegion = pendingStopRegionID.map { $0 != currentRegionID } ?? false
             pendingStopID = nil
             pendingStopRegionID = nil
-            // While a modal is on its way out, anything presented from it goes with
-            // it, so stop here; the dismissal re-runs this drain for the rest.
-            let dismissing = pushStopFromOutside(stopID) { [weak self] in
-                self?.drainPendingUIPresentations()
+            if !wrongRegion {
+                // While a modal is on its way out, anything presented from it goes with
+                // it, so stop here; the dismissal re-runs this drain for the rest.
+                let dismissing = pushStopFromOutside(stopID) { [weak self] in
+                    self?.drainPendingUIPresentations()
+                }
+                if dismissing { return }
             }
-            if dismissing { return }
         }
+
+        // Waits while the region or its API service is still loading.
+        if let deepLink = pendingTripDeepLink, topViewController != nil,
+           let current = currentRegion?.regionIdentifier, let apiService {
+            pendingTripDeepLink = nil
+            if current == deepLink.regionID {
+                openTrip(deepLink, apiService: apiService)
+            } else {
+                // Do not fetch this trip against the wrong region's API.
+                Logger.warn("Trip \(deepLink.tripID) belongs to region \(deepLink.regionID) but region \(current) is selected; dropping it.")
+            }
+        }
+
+        drainPendingRoute()
 
         if pendingRentalsCoordinate != nil, topViewController != nil {
             showMapForPendingRentals()
         }
+
+        drainPendingTripPlanner()
 
         if presentDonationUIOnActive, let topViewController {
             presentDonationUI(topViewController, id: donationPromptID)
@@ -723,9 +729,10 @@ public class Application: CoreApplication, PushServiceDelegate {
         LiveActivityShortcutDrain.consume(application: self, presentingFrom: topViewController)
     }
 
-    /// `openAppWhenRun` activates the app before `perform()` stores, so
-    /// `applicationDidBecomeActive` / `rootUserInterfaceDidLoad` peek an empty
-    /// queue. Observe the store notification (warm launch).
+    /// Foreground execution (`openAppWhenRun` < iOS 26, `.foreground(.immediate)` ≥ 26)
+    /// activates the app before `perform()` stores, so `applicationDidBecomeActive`
+    /// / `rootUserInterfaceDidLoad` peek an empty queue. Observe the store
+    /// notification (warm launch).
     private func observeShortcutLifecycle() {
         notificationCenter.addObserver(
             forName: .liveActivityShortcutRequestDidStore,
@@ -737,6 +744,45 @@ public class Application: CoreApplication, PushServiceDelegate {
                 self.consumePendingLiveActivityShortcut()
             }
         }
+
+        // Open Stop has no queue to peek: its request arrives only as this
+        // notification, and `queueOrOpenStop(_:)` stashes the stop if the UI or
+        // region isn't ready yet.
+        notificationCenter.addObserver(
+            forName: .openStopRequested,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let self else { return }
+            guard let destination = notification.userInfo?[OpenStopRequest.destinationUserInfoKey] as? AppLinksRouter.StopDestination else {
+                Logger.warn("Open Stop request has no stop destination; nothing to open.")
+                return
+            }
+            MainActor.assumeIsolated {
+                self.stopOpenedByIntent = destination
+                self.queueOrOpenStop(destination)
+            }
+        }
+
+        // The Bookmark control's tap runs `OpenBookmarkControlIntent` in the
+        // app, which hands its stop over here the same way as Open Stop.
+        notificationCenter.addObserver(
+            forName: .bookmarkControlOpenRequested,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let self else { return }
+            guard let stopID = notification.userInfo?[BookmarkControlOpenRequest.stopIDUserInfoKey] as? StopID,
+                  let regionID = notification.userInfo?[BookmarkControlOpenRequest.regionIDUserInfoKey] as? Int else {
+                Logger.warn("Bookmark control request has no stop; nothing to open.")
+                return
+            }
+            MainActor.assumeIsolated {
+                self.queueOrOpenStop(AppLinksRouter.StopDestination(stopID: stopID, regionID: regionID))
+            }
+        }
+
+        observePlanTripRequests()
     }
 
     private func observeTransitProviderLifecycle() {
@@ -756,8 +802,6 @@ public class Application: CoreApplication, PushServiceDelegate {
         // Unconditional: stopping is always safe, and gating it on authorization
         // would strand a manager we started before access was revoked.
         locationService.stopUpdates()
-
-        hyperconnectivityCancellable?.cancel()
     }
 
     public var isIdleTimerDisabled: Bool {
@@ -798,12 +842,12 @@ public class Application: CoreApplication, PushServiceDelegate {
     /// Opens `destination` now, or stashes it until the root UI and matching
     /// region exist. Does not fetch this stop against a different region's API.
     func queueOrOpenStop(_ destination: AppLinksRouter.StopDestination) {
-        if let current = currentRegion?.regionIdentifier, current != destination.regionID {
+        if let current = currentRegion?.regionIdentifier, let destRegion = destination.regionID, current != destRegion {
             // Dropped on purpose — fetching this stop against another region's API
             // would return the wrong stop or nothing — but say so. This is the end
             // of the line for something the rider actually tapped, and the
             // no-region branch that defers instead already logs its reasoning.
-            Logger.warn("Stop \(destination.stopID) belongs to region \(destination.regionID) but region \(current) is selected; dropping the tap.")
+            Logger.warn("Stop \(destination.stopID) belongs to region \(destRegion) but region \(current) is selected; dropping the tap.")
             Task { @MainActor in
                 await self.displayError(UnstructuredError(OBALoc(
                     "application.stop_in_other_region",
@@ -811,6 +855,8 @@ public class Application: CoreApplication, PushServiceDelegate {
                     comment: "Shown when the rider taps a link or notification for a stop that belongs to a transit region other than the currently selected one."
                 )))
             }
+            // Nothing opens now, so there's no open for `donateOpenStop` to skip.
+            stopOpenedByIntent = nil
             return
         }
 
@@ -819,13 +865,31 @@ public class Application: CoreApplication, PushServiceDelegate {
         // Not while onboarding is the root: there is no API service to load the
         // stop with yet, and the page would be pushed over the region picker. The
         // drain picks the stash up once onboarding finishes.
-        if topViewController != nil, !isOnboardingRoot, currentRegion?.regionIdentifier == destination.regionID {
+        let isMatchingRegion = destination.regionID == nil || currentRegion?.regionIdentifier == destination.regionID
+        if topViewController != nil, !isOnboardingRoot, isMatchingRegion, currentRegion != nil {
             pushStopFromOutside(destination.stopID)
             return
         }
 
         pendingStopID = destination.stopID
         pendingStopRegionID = destination.regionID
+    }
+
+    /// Opens the trip in `deepLink` now, or stashes it until the root UI, the
+    /// trip's region, and its API service exist. Does not fetch this trip against
+    /// a different region's API.
+    func queueOrOpenTrip(_ deepLink: ArrivalDepartureDeepLink) {
+        if let current = currentRegion?.regionIdentifier, current != deepLink.regionID {
+            Logger.warn("Trip \(deepLink.tripID) belongs to region \(deepLink.regionID) but region \(current) is selected; dropping it.")
+            return
+        }
+
+        if topViewController != nil, !isOnboardingRoot, currentRegion?.regionIdentifier == deepLink.regionID, let apiService {
+            openTrip(deepLink, apiService: apiService)
+            return
+        }
+
+        pendingTripDeepLink = deepLink
     }
 
     @objc public func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
@@ -872,44 +936,14 @@ public class Application: CoreApplication, PushServiceDelegate {
                 do {
                     guard let regionData else {
                         presentAddRegionAlertOnActive = true
+                        drainPendingUIPresentations()
                         return
                     }
 
-                    guard let regionCoordinate = try await self.apiService?.getAgenciesWithCoverage().list.first?.region else {
-                        return
-                    }
-
-                    // Adjustments for coordinate span
-                    var adjustedRegionCoordinate = regionCoordinate
-                    adjustedRegionCoordinate.span.latitudeDelta = 2
-                    adjustedRegionCoordinate.span.longitudeDelta = 2
-
-                    // Create region provider
-                    let regionProvider = RegionPickerCoordinator(regionsService: self.regionsService, userDataStore: self.userDataStore)
-
-                    // Construct Region from URL data. umamiAnalytics applies the
-                    // both-or-nothing rule; no rule logic lives here.
-                    //
-                    // regionIdentifier must come from the link: Region falls back to a
-                    // random id when it's nil, and every Obaco call for the region then
-                    // 404s against an id the sidecar has never heard of.
-                    let currentRegion = Region(
-                        name: regionData.name,
-                        OBABaseURL: regionData.obaURL,
-                        coordinateRegion: adjustedRegionCoordinate,
-                        contactEmail: "example@example.com",
-                        regionIdentifier: regionData.regionID,
-                        openTripPlannerURL: regionData.otpURL,
-                        openTripPlannerGraphQLURL: regionData.otpGraphQLURL,
-                        supportsOTPGraphQLBikeshare: regionData.supportsOTPGraphQLBikeshare,
-                        sidecarBaseURL: regionData.sidecarURL,
-                        umamiAnalytics: regionData.umamiAnalytics)
-
-                    // Add and set current region
-                    try await regionProvider.add(customRegion: currentRegion)
-                    try await regionProvider.setCurrentRegion(to: currentRegion)
+                    try await addCustomRegion(from: regionData)
                 } catch {
                     presentAddRegionAlertOnActive = true
+                    drainPendingUIPresentations()
                     return
                 }
             }
@@ -927,27 +961,6 @@ public class Application: CoreApplication, PushServiceDelegate {
         return IsraelAppServices.shared.dataLoader(for: region, fallbackLoader: fallback)
     }
 
-    // MARK: - Appearance and Themes
-
-    /// Sets default styles for several UIAppearance proxies in order to customize the app's look and feel
-    ///
-    /// To override the values that are set in here, either customize the theme that this object is
-    /// configured with at launch or simply don't call this method and set up your own `UIAppearance`
-    /// proxies instead.
-    private func configureAppearanceProxies() {
-        for t in [UIWindow.self, UINavigationBar.self, UISearchBar.self, UISegmentedControl.self, UITabBar.self, UITextField.self, UIButton.self] {
-            t.appearance().tintColor = ThemeColors.shared.brand
-        }
-
-        UISwitch.appearance().onTintColor = ThemeColors.shared.brand
-
-        StopArrivalView.appearance().notificationCenter = notificationCenter
-
-        MKMarkerAnnotationView.appearance().markerTintColor = ThemeColors.shared.brand
-
-        UIBarButtonItem.appearance().setTitleTextAttributes([.foregroundColor: ThemeColors.shared.brand], for: .normal)
-    }
-
     // MARK: - Regions Management
 
     public func regionsService(_ service: RegionsService, changedAutomaticRegionSelection value: Bool) {
@@ -961,10 +974,14 @@ public class Application: CoreApplication, PushServiceDelegate {
         if let analytics {
             analytics.updateServer?(region: region)
 
-            analytics.reportSetRegion(region.name)
+            // Saving an edit to the current custom region rebuilds the services
+            // like a switch does, but the rider hasn't selected a region.
+            if !service.isEditingCurrentRegion {
+                analytics.reportSetRegion(region.name)
 
-            if !regionsService.automaticallySelectRegion {
-                analytics.reportEvent(pageURL: "app://localhost/regions", label: AnalyticsLabels.manuallySelectedRegionChanged, value: region.name)
+                if !regionsService.automaticallySelectRegion {
+                    analytics.reportEvent(pageURL: "app://localhost/regions", label: AnalyticsLabels.manuallySelectedRegionChanged, value: region.name)
+                }
             }
         }
 
@@ -975,10 +992,30 @@ public class Application: CoreApplication, PushServiceDelegate {
         // A donated stop shortcut that arrived before `currentRegion` was set
         // is sitting in `pendingStopID`. Drain now that we know which region we are in.
         drainPendingUIPresentations()
+        #if DEBUG
+        seedScreenshotBookmarksIfNeeded()
+        #endif
 
         // Region change does not post `.bookmarksDidChange`, so Shortcuts
         // would keep offering the previous region's trip bookmarks.
         appShortcutParametersRefresher?.refresh()
+
+        // Deletes the previous region's stops and routes from Spotlight, then indexes this one's.
+        stopSpotlightIndexer?.replaceAll()
+        routeSpotlightIndexer?.replaceAll()
+    }
+
+    /// The launch and region-change rebuilds read the cache before the region's
+    /// sync writes to it, so the synced stops are indexed once it has. A partial
+    /// sync is retried hourly, so this indexes on top rather than emptying
+    /// Spotlight each time. The stops a sync dropped leave at the next replace,
+    /// which the first launch or sync runs once seven days have passed.
+    /// A sync that finishes as the rider switches regions is ignored: the switch
+    /// rebuilt the index.
+    public override func regionStopSyncWroteStops(regionID: Int) {
+        guard regionID == currentRegion?.regionIdentifier else { return }
+        stopSpotlightIndexer?.indexOrReplace()
+        routeSpotlightIndexer?.indexOrReplace()
     }
 
     public func regionsService(_ service: RegionsService, displayError error: Error) {
@@ -998,114 +1035,66 @@ public class Application: CoreApplication, PushServiceDelegate {
 
     // MARK: - Error Visualization
 
-    /// Whether a new error bulletin should be presented.
-    ///
-    /// Each `ErrorBulletin` owns its own `BLTNItemManager`, so a second one
-    /// presented while the first is up stacks a second card on top of it. The
-    /// Bookmarks screen makes that easy to hit: `BookmarkDataLoader` runs one
-    /// fetch, and one `displayError`, per bookmark, so a single dead stop
-    /// produces a burst of identical errors (#1421).
-    ///
-    /// This suppresses the stack. It is *not* what keeps the cards dismissable
-    /// — that's `ErrorBulletin.present(_:)`, which stops a stacked card's owner
-    /// from being deallocated out from under it (#1429). The two are
-    /// independent: this one is about noise, that one about not wedging.
-    static func shouldPresentErrorBulletin(alreadyShowing: Bool) -> Bool {
-        !alreadyShowing
-    }
-
     /// Classifies and displays an error to the end user.
+    ///
+    /// Shows a non-modal toast with a Details button rather than a modal card
+    /// (#1582). Bursts of the same failure collapse into one toast; see
+    /// `ErrorPresenter.shouldPresent(_:current:isShowingDetails:)`.
     @MainActor
     public override func displayError(_ error: Error) async {
-        let classified = ErrorClassifier.classify(error, regionName: currentRegionName, isCellularDataRestricted: isCellularDataRestricted)
-        Logger.error("Error: \(classified.localizedDescription)")
+        await displayError(error, subject: nil)
+    }
 
-        analytics?.reportError?(error)
+    /// - Parameter subject: What failed, when the caller knows it better than
+    ///   the failed request's URL does. Nil works it out from the URL.
+    public func displayError(_ error: Error, subject: ErrorReport.Subject?) async {
+        let report = ErrorReport(
+            error: error,
+            regionName: currentRegionName,
+            isCellularDataRestricted: isCellularDataRestricted,
+            subject: subject,
+            systemVersion: Self.systemVersion,
+            deviceModel: Self.deviceModel
+        )
+        // `report.summary` rather than `error.localizedDescription`: a 404's
+        // description carries the full request URL, API key included.
+        Logger.error("Error [\(report.reference)]: \(report.errorCode) \(report.requestURL?.absoluteString ?? "") \(report.summary)")
 
-        guard Self.shouldPresentErrorBulletin(alreadyShowing: errorBulletin?.isShowing ?? false) else {
+        reportError(error)
+
+        guard let scene = delegate?.uiApplication?.errorToastTargetScene else {
+            Logger.error("Error [\(report.reference)] not shown: no foreground window scene.")
             return
         }
-
-        guard let uiApp = delegate?.uiApplication else { return }
-        let bulletin = ErrorBulletin(application: self, classifiedError: classified)
-        bulletin.show(in: uiApp)
-        self.errorBulletin = bulletin
+        errorPresenter.present(report, in: scene)
     }
 
-    private var errorBulletin: ErrorBulletin?
+    /// A one-line toast with no Problem Details behind it, through the same
+    /// presenter as `displayError(_:)`.
+    func showNotice(_ message: String) {
+        guard let scene = delegate?.uiApplication?.errorToastTargetScene else {
+            Logger.error("Notice not shown: no foreground window scene.")
+            return
+        }
+        errorPresenter.present(notice: message, in: scene)
+    }
+
+    private let errorPresenter = ErrorPresenter()
+
+    /// Sends `error` to analytics (Crashlytics), unless the rider turned error
+    /// reporting off: the same preference `DecodingErrorReporter`'s handler
+    /// checks. Failing request URLs go without their query, which holds the API
+    /// key and sometimes the rider's coordinates (#1710).
+    func reportError(_ error: Error) {
+        guard let analytics, analytics.reportingEnabled() else { return }
+        analytics.reportError?(ErrorReport.sanitizedForReporting(error))
+    }
+
+    // Fixed for the life of the process; `modelName` reflects over `uname`.
+    private static let systemVersion = UIDevice.current.systemVersion
+    private static let deviceModel = UIDevice.current.modelName
 
     // MARK: - Feature Availability
-
-    /// Models feature availability state in the app.
-    ///
-    /// Some applications might have support for features, like push notifications, that other white label versions of the app might lack.
-    /// `FeatureStatus` and `FeatureAvailability` describe whether those features are unavailable, not running, or available for use.
-    public enum FeatureStatus {
-
-        /// This feature is not available in this app.
-        case off
-
-        /// This feature is available, but is not fully configured for use.
-        ///
-        /// This might be due to a race condition, for instance, and the caller should assume that the feature may be available in the future.
-        case notRunning
-
-        /// This feature is available for use.
-        case running
-    }
-
-    /// Describes feature availability state in the app.
-    ///
-    /// Some applications might have support for features, like push notifications, that other white label versions of the app might lack.
-    /// `FeatureStatus` and `FeatureAvailability` describe whether those features are unavailable, not running, or available for use.
-    public struct FeatureAvailability {
-        private let config: AppConfig
-        private weak var application: Application?
-
-        init(config: AppConfig, application: Application) {
-            self.config = config
-            self.application = application
-        }
-
-        /// Feature status of the Obaco service.
-        public var obaco: FeatureStatus {
-            switch (application?.regionsService.currentRegion?.sidecarBaseURL, application?.obacoService) {
-            case (nil, nil): return .off
-            case (_, nil): return .notRunning
-            default: return .running
-            }
-        }
-
-        /// Feature status of push notifications.
-        public var push: FeatureStatus {
-            switch (config.pushServiceProvider, application?.pushService) {
-            case (nil, nil): return .off
-            case (_, nil): return .notRunning
-            default: return .running
-            }
-        }
-
-        /// Feature status of Deep Linking.
-        public var deepLinking: FeatureStatus {
-            switch (application?.regionsService.currentRegion?.sidecarBaseURL, application?.appLinksRouter) {
-            case (nil, nil): return .off
-            case (_, nil): return .notRunning
-            default: return .running
-            }
-        }
-
-        /// Feature status of OTP trip planning.
-        public var tripPlanning: FeatureStatus {
-            guard
-                let region = application?.regionsService.currentRegion,
-                region.supportsOTP
-            else {
-                return .off
-            }
-
-            return .running
-        }
-    }
 
     /// Documents availability of features in whitelabel clients, so that features like alarms, weather, and trip status can be hidden or shown.
     ///

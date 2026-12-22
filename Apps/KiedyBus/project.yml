@@ -12,8 +12,9 @@ targets:
         name: App
         group: KiedyBus
         # gpx files are simulated-location fixtures for schemes, not app
-        # resources; keep them out of the bundle.
-        excludes: ["gpx_files"]
+        # resources; keep them out of the bundle. project.yml, Package.resolved
+        # and local.yml.example are project wiring, not resources.
+        excludes: ["gpx_files", "project.yml", "Package.resolved", "local.yml.example"]
       - path: Apps/Shared/CommonClient
         name: Common
         group: KiedyBus
@@ -22,7 +23,6 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.pl.kiedybus.iphone
-        com.apple.developer.healthkit: true
     info:
       path: Apps/KiedyBus/Info.plist
       properties:
@@ -47,6 +47,9 @@ targets:
         NSUserActivityTypes:
           - pl.kiedybus.iphone.user_activity.stop
           - pl.kiedybus.iphone.user_activity.trip
+        BGTaskSchedulerPermittedIdentifiers:
+          - pl.kiedybus.iphone.background.stopSync
+          - pl.kiedybus.iphone.background.maintenance
         OBAKitConfig:
           AppDevelopersEmailAddress: info@goeuropa.eu
           AppGroup: group.pl.kiedybus.iphone
@@ -90,8 +93,9 @@ include:
   - path: OBAKitUITests/project.yml
   - path: Apps/Shared/app_shared.yml
   - path: Apps/Shared/info_plist.yml
-  - path: OBAKitCore/project.yml
-  - path: OBAKit/project.yml
   - path: OBAKitTests/project.yml
   - path: OBAWidget/project.yml
+  - path: Apps/Shared/healthkit.yml
+    relativePaths: false
+    enable: ${OBA_HEALTHKIT}
 

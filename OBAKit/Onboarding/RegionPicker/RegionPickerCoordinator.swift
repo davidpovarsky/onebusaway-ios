@@ -21,16 +21,9 @@ public class RegionPickerCoordinator: ObservableObject, RegionProvider, RegionsS
         self.allRegions = regionsService.allRegions
         self.currentRegion = regionsService.currentRegion
         self.automaticallySelectRegion = regionsService.automaticallySelectRegion
+        self.currentLocation = regionsService.currentLocation
 
         regionsService.addDelegate(self)
-    }
-
-    /// Convenience initializer for backward compatibility
-    public convenience init(regionsService: RegionsService) {
-        // Get userDataStore from the regionsService's parent application
-        // This is a temporary solution - in practice, pass userDataStore explicitly
-        let userDataStore = UserDefaultsStore(userDefaults: UserDefaults.standard)
-        self.init(regionsService: regionsService, userDataStore: userDataStore)
     }
 
     isolated deinit {
@@ -76,9 +69,11 @@ public class RegionPickerCoordinator: ObservableObject, RegionProvider, RegionsS
         }
     }
 
-    public var currentLocation: CLLocation? {
-        regionsService.currentLocation
-    }
+    /// Published so views that derive something from it redraw when a fix
+    /// arrives. A pass-through to `regionsService.currentLocation` read the right
+    /// value but never told SwiftUI it changed, so onboarding almost never showed
+    /// the detected region.
+    @Published public private(set) var currentLocation: CLLocation?
 
     public func fetchAgenciesWithCoverage(baseURL: URL) async throws -> [AgencyWithCoverage] {
         try await regionsService.fetchAgenciesWithCoverage(baseURL: baseURL)
@@ -104,6 +99,19 @@ public class RegionPickerCoordinator: ObservableObject, RegionProvider, RegionsS
             self.allRegions = service.allRegions
         }
     }
+
+    public func regionsService(_ service: RegionsService, updatedLocation location: CLLocation) {
+        // Location fixes arrive about once a second. Republishing each one would
+        // redraw onboarding and re-sort its nearest-first list under the rider's
+        // finger, so only the first fix and real moves get through.
+        if let currentLocation, location.distance(from: currentLocation) < Self.republishDistance {
+            return
+        }
+        currentLocation = location
+    }
+
+    /// How far the rider has to move before `currentLocation` is republished.
+    static let republishDistance: CLLocationDistance = 100
 
     public func regionsServiceUnableToSelectRegion(_ service: RegionsService) {
         Task { @MainActor in

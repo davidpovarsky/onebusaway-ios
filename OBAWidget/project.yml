@@ -4,6 +4,10 @@ targets:
     platform: iOS
     sources:
       - path: "."
+        # Not a resource; without this it ships inside the .appex.
+        excludes: ["project.yml"]
+      - path: "../Apps/Shared/CommonClient/LiveActivityIntents.swift"
+        type: file
       - path: ../OBAKit/IsraelMOT
         type: group
         excludes:
@@ -20,7 +24,8 @@ targets:
           - "Weather"
           - "Search"
     dependencies:
-      - target: OBAKitCore
+      - package: OBAKit
+        product: OBAKitCore
       - sdk: SwiftUI.framework
       - sdk: WidgetKit.framework
     entitlements:

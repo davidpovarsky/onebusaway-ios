@@ -19,15 +19,20 @@ struct TripPageActions {
     var canAlarm = false
     var canStartLiveActivity = false
     var canReportGhostBus = false
+    var canShare = false
     var onBack: () -> Void = {}
-    var onSelectStop: (StopID) -> Void = { _ in }
+    /// The whole row, not just its stop: the time on it is when this trip
+    /// reaches the stop, which the stop it opens needs for transfers.
+    var onSelectStop: (TripStopListModel.Row) -> Void = { _ in }
+    /// The "Starts as" or "Continues as" row, by which side of the trip it's on.
+    var onSelectAdjacentTrip: (TripAdjacentTrips.Order) -> Void = { _ in }
     var onLiveActivity: () -> Void = {}
     var onBookmark: () -> Void = {}
     var onSchedule: () -> Void = {}
     var onAlarm: () -> Void = {}
     var onReportGhostBus: () -> Void = {}
-    /// `nil` hides the Show on Map button: only a host with a map behind the page can answer it.
-    var onShowMap: (() -> Void)?
+    var onShare: () -> Void = {}
+    var onSelectAlert: (ServiceAlert) -> Void = { _ in }
 }
 
 /// Thin hosting wrapper for `TripPageView`. Its only job is to apply
@@ -48,10 +53,12 @@ struct TripPageRootView: View {
     let originTitle: String?
     let actions: TripPageActions
     var backBehavior: TripPageBackBehavior = .pop
+    var showsBackRow = true
     var hasAlarm = false
     var isTrackingLiveActivity = false
     /// Mutable so `TripPageViewController.setAtTip` can flip it without rebuilding.
     var isCollapsed = false
+    var isVehiclePositionEstimated = false
 
     var body: some View {
         TripPageView(
@@ -59,9 +66,11 @@ struct TripPageRootView: View {
             originTitle: originTitle,
             actions: actions,
             backBehavior: backBehavior,
+            showsBackRow: showsBackRow,
             hasAlarm: hasAlarm,
             isTrackingLiveActivity: isTrackingLiveActivity,
-            isCollapsed: isCollapsed
+            isCollapsed: isCollapsed,
+            isVehiclePositionEstimated: isVehiclePositionEstimated
         )
         .defaultAppStorage(userDefaults)
         .environment(\.obaFormatters, formatters)
@@ -87,6 +96,10 @@ struct TripPageView: View {
     /// thing that knows whether this page was pushed or presented.
     var backBehavior: TripPageBackBehavior = .pop
 
+    /// `false` where the host shows the system navigation bar instead, whose back
+    /// button would duplicate the row. See `TripPageViewController.showsSystemNavigationBar`.
+    var showsBackRow = true
+
     /// Set by the host so the alarm and Live Activity buttons render their
     /// current state rather than always offering to start something.
     var hasAlarm = false
@@ -101,6 +114,11 @@ struct TripPageView: View {
     /// belongs to. Dropping the bar at this detent leaves the row that names the trip's origin,
     /// which is what a peek is for. Mirrors `StopPageView.isCollapsed`.
     var isCollapsed = false
+
+    /// `true` while the map shows where the vehicle is estimated to be rather than
+    /// where it last reported. The marker can't take VoiceOver focus, so the card's
+    /// freshness line is where a rider learns this.
+    var isVehiclePositionEstimated = false
 
     /// The page's laid-out height, which is the sheet detent's — not the screen's. Feeds the
     /// action bar's ceiling at accessibility sizes; see `TripActionBar.maxHeight`.
@@ -117,44 +135,61 @@ struct TripPageView: View {
 
     private var convertible: TripConvertible { viewModel.tripConvertible }
     private var departure: ArrivalDeparture? { convertible.arrivalDeparture }
-    private var route: Route? { convertible.trip.route }
+    /// The trip's route when it resolved, else the departure's own route, so
+    /// an unresolved trip does not blank the card's number and colour.
+    private var route: Route? { convertible.trip?.route ?? departure?.route }
 
     private var routeColor: Color {
         Color(uiColor: route?.color ?? ThemeColors.shared.brand)
     }
 
-    private var stopList: TripStopListModel {
-        TripStopListModel.make(
-            stopTimes: viewModel.tripDetails?.stopTimes ?? [],
-            userStopID: departure?.stopID,
-            userStopSequence: departure?.stopSequence,
-            closestStopID: convertible.tripStatus?.closestStopID
-        )
-    }
+    private var stopList: TripStopListModel { viewModel.stopList }
 
     var body: some View {
         VStack(spacing: 0) {
-            // At `.tip` the map is already showing, so the button would have nothing left to do.
-            TripPageBackRow(
-                title: originTitle,
-                behavior: backBehavior,
-                onBack: actions.onBack,
-                onShowMap: isCollapsed ? nil : actions.onShowMap
-            )
+            if showsBackRow {
+                TripPageBackRow(
+                    title: originTitle,
+                    behavior: backBehavior,
+                    isRefreshing: viewModel.isLoading,
+                    lastUpdated: viewModel.lastUpdated,
+                    showsLastUpdated: !isCollapsed,
+                    onBack: actions.onBack,
+                    onRefresh: viewModel.refresh
+                )
+            }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: StopTripSpacing.tripPage(compactMode)) {
                     card
 
-                    let rows = stopList.rows
-                    if !rows.isEmpty {
-                        sectionHeader(stopCountTitle(rows.count))
+                    if let delay = viewModel.mapDelay(status: convertible.tripStatus, refreshed: viewModel.tripDetails?.status) {
+                        Text(verbatim: "\(Strings.followedTrip) · \(delay.label)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color(uiColor: delay.color).opacity(0.2), in: Capsule())
+                    }
+
+                    // The trip's own alerts, as the classic trip panel lists them
+                    // above its stops. The stop page's card, so the two read alike.
+                    if let alerts = viewModel.tripDetails?.serviceAlerts, !alerts.isEmpty {
+                        ServiceAlertsSection(alerts: alerts, onSelect: actions.onSelectAlert)
+                    }
+
+                    let list = stopList
+                    if !list.rows.isEmpty {
+                        sectionHeader(stopCountTitle(list.rows.count))
 
                         TripStopListView(
-                            rows: rows,
+                            model: list,
+                            adjacentTrips: viewModel.adjacentTrips,
+                            loadingAdjacentTrip: viewModel.loadingAdjacentTrip,
                             routeColor: routeColor,
                             routeType: route?.routeType ?? .unknown,
-                            onSelect: { actions.onSelectStop($0.stopID) }
+                            onSelect: { actions.onSelectStop($0) },
+                            onSelectAdjacentTrip: { actions.onSelectAdjacentTrip($0) }
                         )
                     } else {
                         // Never render the absence as blank space. The stop list is
@@ -162,12 +197,18 @@ struct TripPageView: View {
                         // reads as a broken screen rather than one still working.
                         sectionHeader(stopsSectionPlaceholderTitle)
 
-                        Text(stopsUnavailableMessage)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(14)
-                            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                        HStack {
+                            Text(stopsPlaceholderMessage)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if viewModel.stopListState == .failed {
+                                Button(Strings.retry) { viewModel.refresh() }
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                        }
+                        .padding(14)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
                     }
                 }
                 .padding(.horizontal, 16)
@@ -196,12 +237,14 @@ struct TripPageView: View {
                     canAlarm: actions.canAlarm,
                     hasAlarm: hasAlarm,
                     canReportGhostBus: actions.canReportGhostBus,
+                    canShare: actions.canShare,
                     maxHeight: pageHeight > 0 ? pageHeight * Self.actionBarHeightShare : nil,
                     onLiveActivity: actions.onLiveActivity,
                     onBookmark: actions.onBookmark,
                     onSchedule: actions.onSchedule,
                     onAlarm: actions.onAlarm,
-                    onReportGhostBus: actions.onReportGhostBus
+                    onReportGhostBus: actions.onReportGhostBus,
+                    onShare: actions.onShare
                 )
             }
         }
@@ -214,15 +257,20 @@ struct TripPageView: View {
         }
     }
 
+    private var activeDeparture: ArrivalDeparture? {
+        viewModel.destinationArrivalDeparture ?? departure
+    }
+
     private var card: some View {
         TripCardView(
-            departure: departure,
+            departure: activeDeparture,
             routeShortName: route?.shortName ?? "",
-            headsign: departure?.tripHeadsign ?? convertible.trip.headsign ?? route?.shortName ?? "",
+            headsign: departure?.tripHeadsign ?? convertible.trip?.headsign ?? route?.shortName ?? "",
             routeColor: routeColor,
             routeTextColor: route?.textColor.map { Color(uiColor: $0) },
             provenance: TripProvenanceLine.text(
                 routeName: route?.longName,
+                tripLabel: TripProvenanceLine.tripLabel(shortName: convertible.trip?.shortName),
                 vehicleLabel: vehicleLabel,
                 freshness: freshness
             )
@@ -236,21 +284,12 @@ struct TripPageView: View {
     }
 
     private var freshness: String? {
-        guard let lastUpdate = convertible.tripStatus?.lastUpdate else { return nil }
-        return String(
-            format: OBALoc("trip_page.position_updated_fmt", value: "position updated %@", comment: "How stale the vehicle's reported position is. %@ is a relative time like '12s ago'."),
-            Self.updatedFormatter.localizedString(for: lastUpdate, relativeTo: Date())
+        TripProvenanceLine.freshness(
+            lastUpdate: convertible.tripStatus?.lastUpdate,
+            isEstimated: isVehiclePositionEstimated,
+            relativeTo: Date()
         )
     }
-
-    /// Abbreviated ("12s ago"), matching the map callout's freshness line.
-    /// Static because these are stateless and rebuilding one per render is
-    /// measurably wasteful.
-    private static let updatedFormatter: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter
-    }()
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
@@ -267,13 +306,19 @@ struct TripPageView: View {
         OBALoc("trip_page.stops_header", value: "Stops", comment: "Header above the trip's stop list before the stops are known.")
     }
 
-    /// Deliberately distinguishes "still loading" from "we asked and got nothing":
-    /// the second is a real answer and the rider shouldn't sit waiting on it.
-    private var stopsUnavailableMessage: String {
-        if viewModel.isLoading {
-            return OBALoc("trip_page.stops_loading", value: "Loading this trip's stops…", comment: "Shown while the trip's stop list is being fetched.")
+    /// Keeps "still loading", "couldn't load, try again" and "we asked and got
+    /// nothing" apart. Only the last is a real answer the rider shouldn't wait on;
+    /// a load that failed is one a retry may fix, and saying the list doesn't
+    /// exist sent riders away from a page that was about to fill in (#1548).
+    private var stopsPlaceholderMessage: String {
+        switch viewModel.stopListState {
+        case .loading, .loaded:
+            OBALoc("trip_page.stops_loading", value: "Loading this trip's stops…", comment: "Shown while the trip's stop list is being fetched.")
+        case .failed:
+            OBALoc("trip_page.stops_failed", value: "Couldn't load this trip's stops.", comment: "Shown beside a Retry button when loading the trip's stop list failed.")
+        case .unavailable:
+            OBALoc("trip_page.stops_unavailable", value: "This trip's stop list isn't available right now.", comment: "Shown when the trip's details came back with no stops in them.")
         }
-        return OBALoc("trip_page.stops_unavailable", value: "This trip's stop list isn't available right now.", comment: "Shown when the trip's stop list could not be loaded.")
     }
 
     private func stopCountTitle(_ count: Int) -> String {
@@ -284,51 +329,102 @@ struct TripPageView: View {
     }
 }
 
-/// The back affordance. A circular button beside the originating screen's name,
-/// rather than a navigation bar: the page is pushed into a sheet whose root has
-/// no bar, and adding one would impose a top safe area that eats the sheet's
-/// scarce height.
+/// The back affordance, and refresh (#1581). A circular button beside the
+/// originating screen's name, rather than a navigation bar: the page is pushed
+/// into a sheet whose root has no bar, and adding one would impose a top safe
+/// area that eats the sheet's scarce height.
 private struct TripPageBackRow: View {
     let title: String?
     /// Drives the glyph and the VoiceOver label together — the two must never
     /// disagree about whether this goes back or closes.
     let behavior: TripPageBackBehavior
+    /// Spins the refresh glyph and disables the button, so a second tap can't
+    /// cancel the load the first one started.
+    let isRefreshing: Bool
+    /// When the page's data last arrived; see `TripViewModel.lastUpdated`.
+    let lastUpdated: Date?
+    /// `false` at the sheet's `.tip` detent, which has room for one line only.
+    let showsLastUpdated: Bool
     let onBack: () -> Void
-    var onShowMap: (() -> Void)?
+    let onRefresh: () -> Void
+
+    @Environment(\.obaFormatters) private var formatters
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
-            Button(action: onBack) {
-                circleGlyph(behavior.systemImage)
-            }
-            .tint(Color(uiColor: .label))
-            .accessibilityLabel(behavior == .pop ? Strings.back : Strings.close)
-
-            if let title {
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 0)
-
-            if let onShowMap {
-                Button(action: onShowMap) {
-                    circleGlyph("map")
-                }
-                .tint(Color(uiColor: .label))
-                .accessibilityLabel(OBALoc("trip_page.show_on_map", value: "Show on Map", comment: "Trip page button that lowers the sheet to reveal the trip's route on the map behind it."))
-            }
+            backElement
+            refreshButton
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
     }
 
-    private func circleGlyph(_ systemImage: String) -> some View {
+    private var backElement: some View {
+        HStack(spacing: 12) {
+            Button(action: onBack) {
+                circleGlyph(behavior.systemImage)
+            }
+            .tint(Color(uiColor: .label))
+            .accessibilityLabel(behavior.accessibilityLabel(originTitle: title))
+
+            VStack(alignment: .leading, spacing: 1) {
+                // Stop names routinely outrun the row, so the title scrolls rather than truncating.
+                if let title {
+                    MarqueeText(text: title, textStyle: .headline)
+                }
+                if showsLastUpdated, let lastUpdated {
+                    // Re-evaluated on a timer, so "Just Now" ages without a refresh.
+                    TimelineView(.periodic(from: .now, by: 15)) { _ in
+                        Text(formatters.updatedText(since: lastUpdated))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        // One element for the back button and its title, so VoiceOver says "Back to
+        // <title>" once instead of the button and then the title again. The title is
+        // a UIKit label in a representable, which `.accessibilityHidden` doesn't
+        // reach. The update time is left out of it: refresh speaks it as its value.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(behavior.accessibilityLabel(originTitle: title))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onBack() }
+    }
+
+    private var refreshButton: some View {
+        // On the caption's timer, so the spoken age keeps up with the visible one.
+        TimelineView(.periodic(from: .now, by: 15)) { _ in
+            Button(action: onRefresh) {
+                circleGlyph(AppSymbol.refresh, isSpinning: isRefreshing && !reduceMotion)
+            }
+            .tint(Color(uiColor: .label))
+            .disabled(isRefreshing)
+            .accessibilityLabel(Strings.refresh)
+            .accessibilityValue(refreshAccessibilityValue)
+        }
+    }
+
+    /// Same wording as the Stop page's refresh: "Updating…" while it runs, then
+    /// "Updated: 2 min. ago".
+    private var refreshAccessibilityValue: String {
+        if isRefreshing { return Strings.updating }
+        return lastUpdated.map(formatters.updatedText(since:)) ?? ""
+    }
+
+    private func circleGlyph(_ systemImage: String, isSpinning: Bool = false) -> some View {
         Image(systemName: systemImage)
             .font(.subheadline.weight(.semibold))
+            .symbolEffect(.rotate, options: .repeat(.continuous), isActive: isSpinning)
             .frame(width: 32, height: 32)
             .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+            // The circle is a fixed 32pt; cap symbol scaling past xxxLarge so glyphs stay centered inside it.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             // Hit area grows to the 44pt minimum without growing the glyph or
             // the row: a negative inset extends the shape past the frame.
             .contentShape(Circle().inset(by: -6))

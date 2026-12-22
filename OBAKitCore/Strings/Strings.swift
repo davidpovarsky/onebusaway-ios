@@ -92,6 +92,16 @@ public class Strings: NSObject {
 
     public static let retry = OBALoc("common.retry", value: "Retry", comment: "The verb 'retry'.")
 
+    public static let noTransitRegion = OBALoc("arrivals.no_service", value: "No transit region selected.", comment: "Arrivals cannot load without a region")
+
+    public static let locationFailed = OBALoc("nearby.location_failed", value: "Couldn't find your location. Try again.", comment: "Shown when a location fix fails or times out")
+
+    public static let nearbyOffline = OBALoc("nearby.offline", value: "You're offline. Couldn't find nearby routes.", comment: "Shown when offline")
+
+    public static let offlineTitle = OBALoc("error_report.title.offline", value: "You're offline", comment: "Title of an error shown when the device has no internet connection.")
+
+    public static let offlineSummary = OBALoc("error_report.summary.offline", value: "Check your connection and try again.", comment: "One-line toast text: the device has no internet connection.")
+
     public static let save = OBALoc("common.save", value: "Save", comment: "The verb 'save', as in 'save data'.")
 
     public static let scheduledNotRealTime = OBALoc("common.scheduled_not_real_time", value: "Scheduled/not real-time", comment: "Explains that this is departure comes from schedule data, not from a real-time vehicle location.")
@@ -129,8 +139,6 @@ public class Strings: NSObject {
     public static let emptyBookmarkBodyWithPendingMigration = OBALoc("common.empty_bookmark_set.body_with_pending_migration", value: "Go to the More tab > Settings > Migrate Data to see your bookmarks appear here.", comment: "Body for the bookmark empty set indicator when the user has a pending migration from the old version of the app.")
 
     public static let emptyAlertTitle = OBALoc("common.empty_alert_set.title", value: "No Alerts", comment: "Title for the alert empty set indicator.")
-
-    public static let liveArrivals = OBALoc("common.live_arrivals", value: "Live Arrivals", comment: "Fallback title for the stop arrivals screen when the stop name is not yet available.")
 
     public static let externalSurveyPrivacyInfo = OBALoc("common.external_survey_privacy_info.description", value: "This survey will share your stop, route, region, current location", comment: "Description of the privacy policy for sharing data with the external survey service.")
 

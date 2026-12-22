@@ -14,6 +14,29 @@ import MapKit
 import OBAKitCore
 import UIKit
 
+/// Shared by the trip card and the remaining line on both maps.
+struct TripDelay {
+    private let deviation: ScheduleDeviation
+    private let thresholds: TripDelayThresholds
+
+    init?(status: TripStatus?, thresholds: TripDelayThresholds) {
+        guard let status, status.isRealTime, status.statusModifier != .canceled,
+              let deviation = ScheduleDeviation(seconds: status.scheduleDeviation) else { return nil }
+        self.deviation = deviation
+        self.thresholds = thresholds
+    }
+
+    var color: UIColor {
+        if deviation.minutes >= thresholds.red { return .systemRed }
+        if deviation.minutes >= thresholds.yellow { return .systemYellow }
+        return .systemGreen
+    }
+
+    var label: String {
+        DepartureStatus(isRealTime: true, scheduleStatus: deviation.status, deviationMinutes: deviation.minutes).label
+    }
+}
+
 /// The single channel between the trip page and whatever is drawing the map.
 ///
 /// Mirrors `StopMapFocus`, and for the same reason: the page publishes one value
@@ -41,16 +64,42 @@ final class TripMapFocus: ObservableObject {
         /// the list can never disagree about which stops are behind the bus.
         let stops: [TripStopListModel.Row]
         let vehicle: TripStatus?
+        var delay: TripDelay?
+        var aheadColor: UIColor {
+            delay?.color ?? routeColor
+        }
+
+        /// Debug: beside an estimated marker, also draw where the feed put the
+        /// vehicle. See `FeatureFlags.showsRawVehicleFixKey`.
+        var showsReportedPositions = false
     }
 
     @Published private(set) var content: Content?
+
+    /// Where the vehicle is estimated to be now, once a second; `nil` when it isn't
+    /// estimated, and the map draws `content`'s reported position instead. Separate
+    /// from `content` so a tick moves the marker without redrawing the trip.
+    @Published private(set) var vehicleEstimate: VehicleEstimate?
+
+    /// Where to cut the line while an estimate runs, so its gray-to-colored join
+    /// stays at the marker on every tick; `nil` cuts it at `content.progress`.
+    /// Both maps read it.
+    @Published private(set) var estimatedSplitProgress: Double?
 
     func apply(_ content: Content?) {
         self.content = content
     }
 
+    func applyVehicleEstimate(_ estimate: VehicleEstimate?) {
+        vehicleEstimate = estimate
+        let progress = estimate?.progress
+        if progress != estimatedSplitProgress { estimatedSplitProgress = progress }
+    }
+
     func clear() {
         content = nil
+        vehicleEstimate = nil
+        estimatedSplitProgress = nil
     }
 }
 
@@ -62,10 +111,25 @@ extension TripMapFocus.Content {
     /// The shape cut at the vehicle. No reported progress means nothing is known to
     /// have been travelled, so the whole shape counts as ahead rather than guessing
     /// at a split.
-    var shapeSplit: TripShapeSplit.Result {
-        progress.map {
+    ///
+    /// - Parameter estimatedProgress: `TripMapFocus.estimatedSplitProgress`, which
+    ///   overrides the reported progress while an estimate runs.
+    func shapeSplit(estimatedProgress: Double? = nil) -> TripShapeSplit.Result {
+        (estimatedProgress ?? progress).map {
             TripShapeSplit.split(coordinates: shape, atFraction: $0)
         } ?? TripShapeSplit.Result(spent: [], ahead: shape)
+    }
+
+    /// Debug: where the feed put the vehicle, for drawing beside an estimate.
+    /// Empty unless `showsReportedPositions` and an estimate is running.
+    func reportedPositions(isEstimating: Bool) -> [ReportedPosition] {
+        guard isEstimating, showsReportedPositions, let vehicle else { return [] }
+        return [
+            vehicle.lastKnownLocation.map { ReportedPosition(kind: .lastKnownLocation, coordinate: $0.coordinate) },
+            vehicle.position.map { ReportedPosition(kind: .serverPosition, coordinate: $0.coordinate) }
+        ]
+        .compactMap { $0 }
+        .filter { !$0.coordinate.isNullIsland }
     }
 
     /// The vehicle's position, or `nil` when it has reported none it can be drawn at.
@@ -74,16 +138,35 @@ extension TripMapFocus.Content {
         return vehicle.coordinate
     }
 
+    /// The vehicle's display coordinate — preferring a valid `estimate` over the
+    /// feed's `vehicleCoordinate` — or `nil` when no trip vehicle or valid
+    /// coordinate exists.
+    func vehicleCoordinate(estimate: VehicleEstimate?) -> CLLocationCoordinate2D? {
+        guard vehicle != nil else { return nil }
+        if let coordinate = estimate?.coordinate, !coordinate.isNullIsland {
+            return coordinate
+        }
+        return vehicleCoordinate
+    }
+
     /// Frames the bus and the rider together, which is the comparison the page
     /// exists to support, plus the path between them where that fits. Falls back
     /// to the part of the trip still ahead when no vehicle position has been
     /// reported, and to the stops when there is no shape at all.
     ///
-    /// - Parameter split: `shapeSplit`, passed in so the drawing and the camera
-    ///   agree about which half of the shape is still ahead without cutting it twice.
-    func framingRect(split: TripShapeSplit.Result, userLocation: CLLocationCoordinate2D?) -> MKMapRect? {
+    /// - Parameters:
+    ///   - split: `shapeSplit`, passed in so the drawing and the camera
+    ///     agree about which half of the shape is still ahead without cutting it twice.
+    ///   - userLocation: The rider's current coordinate, when available.
+    ///   - estimate: The active vehicle estimate, whose coordinate overrides the
+    ///     older feed fix when the trip has a vehicle.
+    func framingRect(
+        split: TripShapeSplit.Result,
+        userLocation: CLLocationCoordinate2D?,
+        estimate: VehicleEstimate? = nil
+    ) -> MKMapRect? {
         if let rect = TripCameraFraming.rect(
-            vehicle: vehicleCoordinate,
+            vehicle: vehicleCoordinate(estimate: estimate),
             userLocation: userLocation,
             corridor: TripCameraFraming.corridor(ahead: split.ahead, userLocation: userLocation)
         ) {

@@ -136,7 +136,7 @@ public struct RegionPickerView<Provider: RegionProvider>: View, OnboardingView {
                     RegionPickerMap(
                         mapRect: Binding(
                             get: {
-                                selectedRegion?.serviceRect
+                                LaunchMapCamera.validServiceRect(for: selectedRegion)
                             }, set: { _ in }), mapHeight: 200,
                         isMapExpanded: false
                     )
@@ -149,6 +149,7 @@ public struct RegionPickerView<Provider: RegionProvider>: View, OnboardingView {
                     }
                     .disabled(selectedRegion == nil || disableInteractions)
                     .buttonStyle(.borderedProminent)
+                    .tint(Color(uiColor: ThemeColors.shared.brandAccent))
 
                     regionOptions
                 }
@@ -235,7 +236,7 @@ public struct RegionPickerView<Provider: RegionProvider>: View, OnboardingView {
                 }
             }
         } label: {
-            Text("More Options")
+            Text(OBALoc("region_picker.more_options_button", value: "More Options", comment: "Title of the menu on the region picker that holds the New Custom Region button and the Show Inactive and Show Experimental toggles."))
         }
 
     }
@@ -297,7 +298,7 @@ struct RegionPickerView_Previews: PreviewProvider {
     static var previews: some View {
         Text("Hello, World!")
             .sheet(isPresented: .constant(true)) {
-                NavigationView {
+                NavigationStack {
                     RegionPickerView(regionProvider: Previews_SampleRegionProvider())
                 }
             }

@@ -11,7 +11,7 @@ import MapKit
 import UIKit
 
 /// The group a layer belongs to in the Map sheet.
-public enum MapLayerGroup {
+public enum MapLayerGroup: Sendable {
     /// Transit data (bus stops, and eventually route lines and live vehicles).
     case transit
     /// Non-transit mobility (rental bikes, scooters).
@@ -24,7 +24,7 @@ public enum MapLayerGroup {
 /// hidden, unavailable layers are dimmed with a reason, available layers are live.
 /// Never show an enabled layer that cannot load — an empty layer switched on reads
 /// as "there is nothing here," which is a lie.
-public enum MapLayerAvailability: Equatable {
+public enum MapLayerAvailability: Equatable, Sendable {
     /// The current region has no data source for this layer. Row hidden.
     case unsupported
     /// Configured, but the data source doesn't work right now (e.g. the first
@@ -148,11 +148,16 @@ public enum MapLayerRefreshPolicy: Equatable {
     /// Called when something removed every overlay from the map wholesale. The
     /// layer re-adds its own. Mirrors `mapAnnotationsWereCleared()`.
     func mapOverlaysWereCleared()
+
+    /// Called after stop markers were added to the map or taken off it. A layer
+    /// that draws around them reads their positions again.
+    func stopMarkersDidChange()
 }
 
 public extension MapLayer {
     func renderer(for overlay: MKOverlay, in mapView: MKMapView) -> MKOverlayRenderer? { nil }
     func mapOverlaysWereCleared() { }
+    func stopMarkersDidChange() { }
     func recedesBehindStopSheet(_ annotation: MKAnnotation) -> Bool { false }
 }
 

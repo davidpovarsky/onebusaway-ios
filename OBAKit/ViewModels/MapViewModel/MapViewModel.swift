@@ -91,31 +91,47 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
     private var cancellables = Set<AnyCancellable>()
     private let israelWeatherController = IsraelWeatherController()
 
+    /// Raw forecast behind `weatherDisplay`, kept so a temperature-unit change
+    /// can reformat the card without another network request.
+    private var lastForecast: WeatherForecast?
+
+    /// Monotonic generation counter incremented on each `loadWeather()` invocation so
+    /// stale or superseded weather responses cannot overwrite newer or cleared state.
+    private var weatherLoadGeneration: UInt64 = 0
+
+    /// The preference the current `weatherDisplay` was built with.
+    private var temperatureUnitPreference: TemperatureUnitPreference
+
     // MARK: - Init
 
     init(application: Application, initialMapType: MapBaseType = .standard) {
         self.application = application
+        self.temperatureUnitPreference = TemperatureUnitPreference(userDefaults: application.userDefaults)
         self.mapType = initialMapType
         self.locationAuthStatus = application.locationService.authorizationStatus
         self.accuracyAuthorization = application.locationService.accuracyAuthorization
         self.didReceiveInitialLocation = application.locationService.currentLocation != nil
+        // Resolve `surveyService` lazily: `CoreApplication.refreshServices()`
+        // replaces it on region refresh/change, and `MapViewModel` outlives a
+        // region switch. A synchronous snapshot here would pin a stale instance.
+        let app = application
         self.surveyOrchestrator = SurveyOrchestrator(
-            surveyService: application.surveyService,
+            surveyServiceProvider: { app.surveyService },
             promptCoordinator: application.promptCoordinator
         )
         super.init()
         application.locationService.addDelegate(self)
 
-        // Keep `mapType` in step with `MapRegionManager.userSelectedMapType`,
-        // which UIKit surfaces (the toolbar toggle) and any future consumer
-        // may mutate. `UserDefaults.didChangeNotification` is coarse — it
-        // fires for any defaults change — but the cost is a single read of an
-        // integer-backed value and a comparison, and it avoids exposing the
-        // private storage key from `MapRegionManager`.
+        // Keep `mapType` and the weather unit in step with their stored
+        // values, which UIKit and Settings mutate. `UserDefaults.didChangeNotification`
+        // is coarse — it fires for any defaults change — but both checks are
+        // one read and a comparison, and they avoid exposing the private
+        // storage keys to other types.
         NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: application.userDefaults)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.syncMapTypeFromRegionManager()
+                self?.syncTemperatureUnitPreference()
             }
             .store(in: &cancellables)
     }
@@ -155,26 +171,66 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
     }
 
     func loadWeather() async {
-        if Bundle.main.fixedRegionName != "Israel" {
-            // No changes to upstream/international weather behaviour.
-            guard let apiService = application.obacoService else {
-                weatherDisplay = nil
-                return
-            }
-            do {
-                let forecast = try await apiService.getWeather()
-                weatherDisplay = WeatherDisplay(forecast: forecast, locale: application.locale)
-            } catch {
-                Logger.error("Failed to load regional Obaco weather: \(error)")
-            }
+        weatherLoadGeneration &+= 1
+        let generation = weatherLoadGeneration
+
+        if Bundle.main.fixedRegionName == "Israel" {
+            await israelWeatherController.refresh(
+                locationService: application.locationService,
+                locale: { self.application.locale },
+                hasDisplay: { self.weatherDisplay != nil },
+                publish: { self.weatherDisplay = $0 }
+            )
             return
         }
 
-        await israelWeatherController.refresh(
-            locationService: application.locationService,
-            locale: { self.application.locale },
-            hasDisplay: { self.weatherDisplay != nil },
-            publish: { self.weatherDisplay = $0 }
+        guard let apiService = application.obacoService else {
+            // Clear so an out-of-region transition doesn't leave a stale
+            // forecast on screen — this is configuration-shaped (no Obaco for
+            // this region), so the button SHOULD disappear.
+            lastForecast = nil
+            weatherDisplay = nil
+            return
+        }
+        do {
+            let forecast = try await apiService.getWeather()
+            guard generation == weatherLoadGeneration,
+                  !Task.isCancelled,
+                  application.obacoService === apiService else {
+                return
+            }
+            lastForecast = forecast
+            weatherDisplay = makeWeatherDisplay(forecast: forecast)
+        } catch {
+            guard !Task.isCancelled, !error.isCancellation else {
+                return
+            }
+            // Keep the last-known forecast on a transient failure (network
+            // blip, 5xx during scene reactivation) so the floating button
+            // doesn't flicker out and come back. The next successful refresh
+            // — `start()`, `onAppBecameActive`, or the next manual trigger —
+            // will overwrite this with fresh data; until then a slightly
+            // stale forecast is better than a missing UI element.
+            Logger.error("Failed to load weather: \(error)")
+        }
+    }
+
+    /// Rebuilds the displayed forecast after the rider changes the temperature
+    /// unit in Settings. Uses the cached forecast, so no request is made.
+    func syncTemperatureUnitPreference() {
+        let preference = TemperatureUnitPreference(userDefaults: application.userDefaults)
+        guard preference != temperatureUnitPreference else { return }
+        temperatureUnitPreference = preference
+
+        guard let forecast = lastForecast else { return }
+        weatherDisplay = makeWeatherDisplay(forecast: forecast)
+    }
+
+    private func makeWeatherDisplay(forecast: WeatherForecast) -> WeatherDisplay {
+        WeatherDisplay(
+            forecast: forecast,
+            locale: application.locale,
+            unit: temperatureUnitPreference.unit(for: application.locale)
         )
     }
 
@@ -288,6 +344,17 @@ class MapViewModel: NSObject, ObservableObject, LocationServiceDelegate {
     /// Info.plist (existing key: `MapStatusView`).
     func requestTemporaryFullAccuracy(purposeKey: String) {
         application.locationService.requestTemporaryFullAccuracyAuthorization(withPurposeKey: purposeKey)
+    }
+
+    /// Trip suggestions need precise location (`TripSuggestionController.isAllowed`).
+    /// Turned on with approximate location, the switch would otherwise read On and
+    /// never suggest anything, so ask once, at the moment the rider wants the feature.
+    func requestFullAccuracyForTripSuggestions() {
+        let locationService = application.locationService
+        guard locationService.isLocationUseAuthorized,
+              locationService.accuracyAuthorization == .reducedAccuracy
+        else { return }
+        requestTemporaryFullAccuracy(purposeKey: MapStatusView.fullAccuracyPurposeKey)
     }
 
     // MARK: - Map Type

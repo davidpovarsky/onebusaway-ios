@@ -7,15 +7,24 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import AppIntents
 import Foundation
 import CoreLocation
 import OBAKitCore
 
-@objc(OBAAppConfig)
 public class AppConfig: CoreAppConfig {
 
     let analytics: Analytics?
     @objc public var pushServiceProvider: PushServiceProvider?
+
+    /// The app's App Shortcuts. OBAKit refreshes their bookmark parameter at
+    /// launch, on region change, and whenever bookmarks change. It has to be
+    /// declared in the app target: the metadata processor ignores an
+    /// `AppShortcutsProvider` inside a Swift package.
+    public var appShortcutsProvider: (any AppShortcutsProvider.Type)?
+
+    /// The app's source of measured walking and cycling speeds, if it has one.
+    public var speedSync: SpeedSyncConfiguration?
 
     /// The raw `OBAKitConfig.LaunchRouteID`: a route the map opens on at launch. See `LaunchRouteGate`.
     public let launchRouteID: String?
@@ -24,10 +33,12 @@ public class AppConfig: CoreAppConfig {
     /// - Parameter appBundle: The application `Bundle` from which initialization properties will be extracted.
     /// - Parameter userDefaults: The user defaults object.
     /// - Parameter analytics: An object that conforms to the `Analytics` protocol.
-    @objc public convenience init(
+    /// - Parameter retryPolicy: The retry policy for network requests.
+    public convenience init(
         appBundle: Bundle,
         userDefaults: UserDefaults,
-        analytics: Analytics?
+        analytics: Analytics?,
+        retryPolicy: RetryPolicy = .standard
     ) {
         self.init(
             regionsBaseURL: appBundle.regionsServerBaseAddress,
@@ -43,7 +54,9 @@ public class AppConfig: CoreAppConfig {
             fixedRegionName: appBundle.fixedRegionName,
             fixedRegionOBABaseURL: appBundle.fixedRegionOBABaseURL,
             defaultArrivalDepartureFilter: appBundle.defaultArrivalDepartureFilter,
-            launchRouteID: appBundle.launchRouteID
+            launchRouteID: appBundle.launchRouteID,
+            savedArrivals: .appDefault,
+            retryPolicy: retryPolicy
         )
     }
 
@@ -58,6 +71,10 @@ public class AppConfig: CoreAppConfig {
     /// - Parameter bundledRegionsFilePath: The path to the `regions.json` file in the app bundle.
     /// - Parameter regionsAPIPath: The API Path on the Regions server to the regions file.
     /// - Parameter onDemandSupport: Where the REST service records servers that lack `/api/ondemand`.
+    /// - Parameter stopCacheDatabase: The stop cache database, or `nil` for the shared file.
+    /// - Parameter savedArrivals: Where bookmarks' departures are saved for offline use, or `nil` for none.
+    /// - Parameter retryPolicy: The retry policy for network requests.
+    /// - Parameter regionsFileStorage: Persistence backend for region lists.
     public init(
         regionsBaseURL: URL?,
         apiKey: String,
@@ -73,7 +90,11 @@ public class AppConfig: CoreAppConfig {
         fixedRegionOBABaseURL: URL? = nil,
         defaultArrivalDepartureFilter: ArrivalDepartureFilter = .all,
         launchRouteID: String? = nil,
-        onDemandSupport: OnDemandSupport = .shared
+        onDemandSupport: OnDemandSupport = .shared,
+        stopCacheDatabase: StopCacheDatabase? = nil,
+        savedArrivals: SavedArrivalsStore? = nil,
+        retryPolicy: RetryPolicy = .standard,
+        regionsFileStorage: RegionsFileStorageProtocol = RegionsFileStorage()
     ) {
         self.analytics = analytics
         self.launchRouteID = launchRouteID
@@ -90,7 +111,11 @@ public class AppConfig: CoreAppConfig {
             fixedRegionName: fixedRegionName,
             fixedRegionOBABaseURL: fixedRegionOBABaseURL,
             defaultArrivalDepartureFilter: defaultArrivalDepartureFilter,
-            onDemandSupport: onDemandSupport
+            onDemandSupport: onDemandSupport,
+            stopCacheDatabase: stopCacheDatabase,
+            savedArrivals: savedArrivals,
+            retryPolicy: retryPolicy,
+            regionsFileStorage: regionsFileStorage
         )
     }
 }

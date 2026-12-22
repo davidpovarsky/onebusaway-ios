@@ -7,6 +7,7 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import SwiftUI
 import UIKit
 import OBAKitCore
 
@@ -27,10 +28,16 @@ protocol DestinationStopPickerDelegate: AnyObject {
 
 // MARK: - Controller
 
-/// Presents a list of stops along a trip so the user can select their destination before sharing.
+/// Presents a list of stops along a trip so the user can select their destination,
+/// either before sharing the trip or when bookmarking it with a destination.
 /// See: https://github.com/OneBusAway/onebusaway-ios/issues/449
+/// See: https://github.com/OneBusAway/onebusaway-ios/issues/1080
+///
+/// The list is `DestinationStopPickerView`, fed by `DestinationStopPickerModel`.
+/// Cancel and Share Anyway stay UIKit bar buttons so their accessibility work
+/// (#1348) carries over unchanged.
 @MainActor
-class DestinationStopPickerController: UIViewController, AppContext, OBAListViewDataSource {
+class DestinationStopPickerController: UIHostingController<DestinationStopPickerView>, AppContext {
 
     let application: Application
 
@@ -38,39 +45,41 @@ class DestinationStopPickerController: UIViewController, AppContext, OBAListView
 
     weak var delegate: DestinationStopPickerDelegate?
 
-    // MARK: - State
+    /// Whether the picker offers to continue without a destination ("Share
+    /// Anyway"). Sharing works without one; a destination bookmark doesn't, so
+    /// the bookmark flow turns this off and leaves Cancel as the only exit.
+    let allowsSkippingDestination: Bool
 
-    private enum State {
-        case loading
-        case empty
-        case data([TripStopTime])
-        case error(Error)
-    }
+    let model: DestinationStopPickerModel
 
-    private var state: State = .loading {
-        didSet {
-            guard isViewLoaded else { return }
-            listView.applyData(animated: false)
-            updateShareEscapeVisibility()
-        }
-    }
+    // MARK: - Init
 
-    private var fetchTask: Task<Void, Never>?
-
-    // MARK: - Init/Deinit
-
-    init(application: Application, arrivalDeparture: ArrivalDeparture) {
+    init(application: Application, arrivalDeparture: ArrivalDeparture, allowsSkippingDestination: Bool = true) {
+        let model = DestinationStopPickerModel(
+            application: application,
+            arrivalDeparture: arrivalDeparture,
+            allowsSkippingDestination: allowsSkippingDestination
+        )
         self.application = application
         self.arrivalDeparture = arrivalDeparture
-        super.init(nibName: nil, bundle: nil)
+        self.allowsSkippingDestination = allowsSkippingDestination
+        self.model = model
+        super.init(rootView: DestinationStopPickerView(model: model, formatters: application.formatters))
+
+        model.onSelect = { [weak self] stopTime in
+            guard let self else { return }
+            self.delegate?.destinationStopPicker(self, didSelectStop: stopTime)
+        }
+        model.onSkip = { [weak self] in
+            self?.shareWithoutDestinationTapped()
+        }
+        model.onStateChange = { [weak self] in
+            self?.updateShareEscapeVisibility()
+        }
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    deinit {
-        fetchTask?.cancel()
     }
 
     // MARK: - UIViewController
@@ -90,118 +99,11 @@ class DestinationStopPickerController: UIViewController, AppContext, OBAListView
             action: #selector(cancelTapped)
         )
 
-        // `state`'s `didSet` keeps this current from here on, but it does not
-        // fire for the initial `.loading` value, so seed it once.
+        // The model's `onStateChange` keeps this current from here on, but it
+        // does not fire for the initial `.loading` value, so seed it once.
         updateShareEscapeVisibility()
 
-        view.backgroundColor = ThemeColors.shared.systemBackground
-
-        listView.formatters = application.formatters
-        listView.obaDataSource = self
-        view.addSubview(listView)
-        listView.pinToSuperview(.edges)
-
-        loadStopTimes()
-    }
-
-    // MARK: - Data Loading
-
-    private func loadStopTimes() {
-        // Cancel before any early return: if the service guard below fails, a
-        // prior in-flight fetch must not survive to overwrite the `.error` state.
-        fetchTask?.cancel()
-
-        guard let apiService = application.apiService else {
-            let error = NSError(
-                domain: "DestinationStopPickerController",
-                code: 0,
-                userInfo: [NSLocalizedDescriptionKey: OBALoc(
-                    "destination_stop_picker.error_no_service",
-                    value: "Unable to connect to the transit service.",
-                    comment: "Error shown when the API service is unavailable in the destination stop picker."
-                )]
-            )
-            Logger.error("API service unavailable in DestinationStopPickerController for trip \(arrivalDeparture.tripID).")
-            state = .error(error)
-            return
-        }
-
-        state = .loading
-
-        // Capture what the request needs up front rather than binding `self`
-        // strongly across the await — otherwise the in-flight request keeps the
-        // controller alive and `deinit`'s `fetchTask?.cancel()` can never run.
-        let tripID = arrivalDeparture.tripID
-        let vehicleID = arrivalDeparture.vehicleID
-        let serviceDate = arrivalDeparture.serviceDate
-        let boardingStopID = arrivalDeparture.stopID
-        let boardingSequence = arrivalDeparture.stopSequence
-
-        fetchTask = Task { [weak self] in
-            do {
-                let response = try await apiService.getTrip(
-                    tripID: tripID,
-                    vehicleID: vehicleID,
-                    serviceDate: serviceDate
-                )
-
-                // A cancelled task (retry or dismissal) must not overwrite
-                // state that a newer load may have already set.
-                guard let self, !Task.isCancelled else { return }
-                self.applyLoadedStopTimes(
-                    response.entry.stopTimes,
-                    boardingStopID: boardingStopID,
-                    boardingSequence: boardingSequence,
-                    tripID: tripID
-                )
-            } catch {
-                // `isCancellation` also matches URLError.cancelled, which is how
-                // URLSession reports a cancelled request — a plain
-                // `is CancellationError` check misses it. Same shape as
-                // TripViewModel.loadData().
-                if Task.isCancelled || error.isCancellation { return }
-                guard let self else { return }
-                Logger.error("Failed to load trip \(tripID) stop times: \(error)")
-                self.state = .error(
-                    ErrorClassifier.classify(error, regionName: self.application.currentRegion?.name)
-                )
-            }
-        }
-    }
-
-    /// Filters `allStopTimes` down to the stops after the boarding stop and
-    /// transitions to the matching state.
-    ///
-    /// The boarding stop is located by `boardingSequence`
-    /// (`ArrivalDeparture.stopSequence`, the index of the stop within the trip's
-    /// stop sequence) rather than by searching for `boardingStopID`: on a loop
-    /// trip that visits the same stop twice, an ID search matches the first
-    /// occurrence and would offer stops the rider has already passed. The stopID
-    /// cross-check fails closed to `.error` if the sequence and the stop list
-    /// disagree — showing every stop instead would let the user share a
-    /// destination that is behind them.
-    private func applyLoadedStopTimes(_ allStopTimes: [TripStopTime], boardingStopID: StopID, boardingSequence: Int?, tripID: String) {
-        guard let boardingSequence,
-              boardingSequence >= 0,
-              boardingSequence < allStopTimes.count,
-              allStopTimes[boardingSequence].stopID == boardingStopID else {
-            let error = NSError(
-                domain: "DestinationStopPickerController",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: OBALoc(
-                    "destination_stop_picker.error_boarding_stop_not_found",
-                    value: "Couldn't determine your boarding point on this trip.",
-                    comment: "Error shown when the boarding stop cannot be found in the trip's stop list."
-                )]
-            )
-            let sequenceDescription = boardingSequence.map { String($0) } ?? "unknown"
-            Logger.error("Boarding stop \(boardingStopID) at sequence \(sequenceDescription) not found in trip \(tripID) stop times (count: \(allStopTimes.count)).")
-            state = .error(error)
-            return
-        }
-
-        let forwardStops = Array(allStopTimes.suffix(from: allStopTimes.index(after: boardingSequence)))
-        state = forwardStops.isEmpty ? .empty : .data(forwardStops)
+        model.load()
     }
 
     // MARK: - Actions
@@ -219,13 +121,6 @@ class DestinationStopPickerController: UIViewController, AppContext, OBAListView
     }
 
     // MARK: - Share Escape
-
-    /// The empty state's body button, which has a full row to itself.
-    private static let shareWithoutDestinationTitle = OBALoc(
-        "destination_stop_picker.share_without_destination_button",
-        value: "Share Without Destination",
-        comment: "Button shown when a trip has no remaining stops, letting the user share the trip without picking a destination."
-    )
 
     /// The navigation bar shares its width with the title and Cancel, where the
     /// full phrase does not fit — Russian runs to 32 characters. A distinct key
@@ -260,7 +155,7 @@ class DestinationStopPickerController: UIViewController, AppContext, OBAListView
         // with the full phrase.
         item.accessibilityUserInputLabels = [
             Self.shareWithoutDestinationBarButtonTitle,
-            Self.shareWithoutDestinationTitle
+            DestinationStopPickerView.shareWithoutDestinationTitle
         ]
         return item
     }()
@@ -274,112 +169,16 @@ class DestinationStopPickerController: UIViewController, AppContext, OBAListView
     /// twice reads as a bug. `.loading` and `.data` are not dead ends — the list
     /// is still coming, or it has arrived and the user should pick a stop.
     private func updateShareEscapeVisibility() {
-        switch state {
+        guard allowsSkippingDestination else {
+            navigationItem.rightBarButtonItem = nil
+            return
+        }
+
+        switch model.state {
         case .error:
             navigationItem.rightBarButtonItem = shareWithoutDestinationButton
         case .loading, .empty, .data:
             navigationItem.rightBarButtonItem = nil
         }
-    }
-
-    // MARK: - UI
-
-    private let listView = OBAListView()
-
-    // MARK: - OBAListViewDataSource
-
-    func items(for listView: OBAListView) -> [OBAListViewSection] {
-        guard case .data(let stopTimes) = state else {
-            return []
-        }
-
-        let items: [AnyOBAListViewItem] = stopTimes.map { stopTime in
-            let timeString = stopTime.arrivalDate.flatMap { application.formatters.timeFormatter.string(from: $0) } ?? "—" 
-
-            let action: OBAListViewAction<OBAListRowView.ValueViewModel> = { [weak self] _ in
-                guard let self else { return }
-                self.delegate?.destinationStopPicker(self, didSelectStop: stopTime)
-            }
-
-            return OBAListRowView.ValueViewModel(
-                title: stopTime.stop.name,
-                subtitle: timeString,
-                accessoryType: .disclosureIndicator,
-                onSelectAction: action
-            ).typeErased
-        }
-
-        let header = OBALoc(
-            "destination_stop_picker.select_destination_header",
-            value: "Where are you getting off?",
-            comment: "Section header prompting user to select their destination stop."
-        )
-
-        return [OBAListViewSection(id: "destination_stops", title: header, contents: items)]
-    }
-
-    func emptyData(for listView: OBAListView) -> OBAListView.EmptyData? {
-        switch state {
-        case .loading:
-            return .standard(loadingViewModel)
-        case .empty:
-            return .standard(emptyViewModel)
-        case .error(let error):
-            return .standard(errorViewModel(for: error))
-        case .data:
-            return nil
-        }
-    }
-
-    private var loadingViewModel: OBAListView.StandardEmptyDataViewModel {
-        .init(
-            title: OBALoc(
-                "destination_stop_picker.loading_title",
-                value: "Loading Stops",
-                comment: "Title shown while loading the list of stops for destination selection."
-            ),
-            body: nil
-        )
-    }
-
-    private var emptyViewModel: OBAListView.StandardEmptyDataViewModel {
-        // Without this button the empty state would be a dead end: the
-        // only exit is Cancel, with no way to share the trip at all.
-        let shareConfig = ActivityIndicatedButton.Configuration(
-            text: Self.shareWithoutDestinationTitle,
-            largeContentImage: nil,
-            showsActivityIndicatorOnTap: false,
-            action: { [weak self] in
-                guard let self else { return }
-                self.delegate?.destinationStopPickerDidSkipDestination(self)
-            }
-        )
-        return .init(
-            title: OBALoc(
-                "destination_stop_picker.no_stops_title",
-                value: "No Stops Available",
-                comment: "Title shown when there are no stops available after the boarding stop."
-            ),
-            body: OBALoc(
-                "destination_stop_picker.no_stops_body",
-                value: "There are no remaining stops on this trip.",
-                comment: "Body text shown when there are no stops available after the boarding stop."
-            ),
-            buttonConfig: shareConfig
-        )
-    }
-
-    private func errorViewModel(for error: Error) -> OBAListView.StandardEmptyDataViewModel {
-        let retryConfig = ActivityIndicatedButton.Configuration(
-            text: OBALoc(
-                "destination_stop_picker.retry_button",
-                value: "Try Again",
-                comment: "Button to retry loading stops after an error."
-            ),
-            largeContentImage: nil,
-            showsActivityIndicatorOnTap: true,
-            action: { [weak self] in self?.loadStopTimes() }
-        )
-        return .init(error: error, buttonConfig: retryConfig)
     }
 }

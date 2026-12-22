@@ -9,6 +9,7 @@
 
 import MapKit
 import Foundation
+import os
 import Testing
 @testable import OBAKit
 @testable import OBAKitCore
@@ -166,7 +167,7 @@ final class SearchViewModelTests: OBATestCase {
     @Test @MainActor
     func `Select vehicle nil api service sets vehicle error`() async {
         // Without an API service, the call would otherwise silently no-op. Surface the
-        // misconfiguration through `vehicleError` so the existing error sink can present it.
+        // misconfiguration through `vehicleError` so the vehicle's retry row can show it.
         let vm = SearchViewModel(searchResponse: makeSearchResponse(searchType: .vehicleID), apiService: nil)
         await vm.selectVehicle(vehicleID: vehicleID)
         #expect(vm.vehicleError != nil)
@@ -245,23 +246,35 @@ final class SearchViewModelTests: OBATestCase {
 
     // MARK: - selectVehicle / concurrent-call guard
 
+    /// The first request is held open, so the second call is sure to arrive while the
+    /// first is still in flight. Only the first request is gated: if the guard ever
+    /// lets a second one through, it passes straight to the mock and the count shows
+    /// it, instead of the test hanging on a gate nobody releases.
     @Test @MainActor
     func `Select vehicle guard prevents concurrent calls`() async {
-        let mockLoader = makeSuccessLoader()
-        let countingLoader = CountingDataLoader(mockLoader)
+        let requestCount = OSAllocatedUnfairLock(initialState: 0)
+        let loader = GatedDataLoader(makeSuccessLoader(), gating: { _ in
+            requestCount.withLock { count in
+                count += 1
+                return count == 1
+            }
+        })
         let config = APIServiceConfiguration(baseURL: baseURL, apiKey: apiKey, uuid: uuid, appVersion: appVersion, regionIdentifier: pugetSoundRegionIdentifier, surveyBaseURL: surveyBaseURL)
-        let service = RESTAPIService(config, dataLoader: countingLoader)
         let vm = SearchViewModel(
             searchResponse: makeSearchResponse(searchType: .vehicleID, query: vehicleID),
-            apiService: service
+            apiService: RESTAPIService(config, dataLoader: loader)
         )
 
-        async let first: Void = vm.selectVehicle(vehicleID: vehicleID)
-        async let second: Void = vm.selectVehicle(vehicleID: vehicleID)
-        await first
-        await second
+        let first = Task { await vm.selectVehicle(vehicleID: vehicleID) }
+        await loader.waitForRequest()
 
-        #expect(countingLoader.callCount == 1)
+        await vm.selectVehicle(vehicleID: vehicleID)
+        #expect(requestCount.withLock { $0 } == 1)
+
+        loader.releaseRequest()
+        await first.value
+
+        #expect(requestCount.withLock { $0 } == 1)
         #expect(vm.vehicleSearchResponse != nil)
     }
 
@@ -356,7 +369,7 @@ final class SearchViewModelTests: OBATestCase {
     }
 
     /// `failedVehicleID` is the user's only escape from a failed lookup: it's what
-    /// lets the inline error row offer a retry rather than dead-ending them.
+    /// lets the vehicle's row offer a retry rather than dead-ending them.
     @Test @MainActor
     func `Failed vehicle id names the vehicle whose lookup failed`() async {
         let vm = SearchViewModel(
@@ -384,7 +397,7 @@ final class SearchViewModelTests: OBATestCase {
     }
 
     /// The misconfiguration path bails before `loadingVehicleID` is ever set, so it
-    /// has to name the vehicle on its own or the error row loses its retry.
+    /// has to name the vehicle on its own or the row loses its retry.
     @Test @MainActor
     func `Failed vehicle id is set when there is no api service`() async {
         let vm = SearchViewModel(searchResponse: makeSearchResponse(searchType: .vehicleID), apiService: nil)
@@ -394,7 +407,7 @@ final class SearchViewModelTests: OBATestCase {
         #expect(vm.failedVehicleID == vehicleID)
     }
 
-    /// A retry that succeeds has to clear it, or the error row outlives the error.
+    /// A retry that succeeds has to clear it, or the row outlives the error.
     @Test @MainActor
     func `Failed vehicle id is cleared by a successful retry`() async {
         let loader = makeNetworkErrorLoader()
@@ -413,5 +426,89 @@ final class SearchViewModelTests: OBATestCase {
 
         #expect(vm.failedVehicleID == nil)
         #expect(vm.vehicleSearchResponse != nil)
+    }
+
+    // MARK: - selectVehicle / cancellation
+
+    private func makeRESTService(dataLoader: any URLDataLoader) -> RESTAPIService {
+        let config = APIServiceConfiguration(
+            baseURL: baseURL,
+            apiKey: apiKey,
+            uuid: uuid,
+            appVersion: appVersion,
+            regionIdentifier: pugetSoundRegionIdentifier,
+            surveyBaseURL: surveyBaseURL
+        )
+        return RESTAPIService(config, dataLoader: dataLoader, onDemandSupport: OnDemandSupport(), retryPolicy: .disabled)
+    }
+
+    @Test @MainActor
+    func `Cancelling selectVehicle discards late response and resets loading state`() async {
+        let loader = GatedDataLoader(makeSuccessLoader(), holdsAfterResponse: true)
+        defer { loader.releaseRequest() }
+        let vm = SearchViewModel(
+            searchResponse: makeSearchResponse(searchType: .vehicleID, query: vehicleID),
+            apiService: makeRESTService(dataLoader: loader)
+        )
+
+        let lookup = Task { await vm.selectVehicle(vehicleID: vehicleID) }
+        await loader.waitForRequest()
+        #expect(vm.loadingVehicleID == vehicleID)
+
+        lookup.cancel()
+        loader.releaseRequest()
+        await lookup.value
+
+        #expect(vm.loadingVehicleID == nil)
+        #expect(vm.vehicleSearchResponse == nil)
+        #expect(vm.vehicleError == nil)
+        #expect(vm.failedVehicleID == nil)
+    }
+
+    @Test @MainActor
+    func `Cancelling selectVehicle suppresses failure error and failedVehicleID`() async {
+        let loader = GatedDataLoader(makeNetworkErrorLoader(), holdsAfterResponse: true)
+        defer { loader.releaseRequest() }
+        let vm = SearchViewModel(
+            searchResponse: makeSearchResponse(searchType: .vehicleID, query: vehicleID),
+            apiService: makeRESTService(dataLoader: loader)
+        )
+
+        let lookup = Task { await vm.selectVehicle(vehicleID: vehicleID) }
+        await loader.waitForRequest()
+
+        lookup.cancel()
+        loader.releaseRequest()
+        await lookup.value
+
+        #expect(vm.loadingVehicleID == nil)
+        #expect(vm.vehicleSearchResponse == nil)
+        #expect(vm.vehicleError == nil)
+        #expect(vm.failedVehicleID == nil)
+    }
+
+    @Test @MainActor
+    func `cancelVehicleLookup invalidates in-flight response without clobbering state`() async {
+        let loader = GatedDataLoader(makeSuccessLoader(), holdsAfterResponse: true)
+        defer { loader.releaseRequest() }
+        let vm = SearchViewModel(
+            searchResponse: makeSearchResponse(searchType: .vehicleID, query: vehicleID),
+            apiService: makeRESTService(dataLoader: loader)
+        )
+
+        let lookup = Task { await vm.selectVehicle(vehicleID: vehicleID) }
+        await loader.waitForRequest()
+        #expect(vm.loadingVehicleID == vehicleID)
+
+        vm.cancelVehicleLookup()
+        #expect(vm.loadingVehicleID == nil)
+
+        loader.releaseRequest()
+        await lookup.value
+
+        #expect(vm.loadingVehicleID == nil)
+        #expect(vm.vehicleSearchResponse == nil)
+        #expect(vm.vehicleError == nil)
+        #expect(vm.failedVehicleID == nil)
     }
 }

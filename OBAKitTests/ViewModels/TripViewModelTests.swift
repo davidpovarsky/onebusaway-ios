@@ -14,8 +14,8 @@ import Testing
 
 // swiftlint:disable force_cast force_try
 
-/// Tests for `TripViewModel`. Regression coverage for the `catch is CancellationError`
-/// branch added in the VM refactor.
+/// Tests for `TripViewModel`: cancellation, the shared destination, and loads
+/// that fail in part.
 @Suite(.serialized)
 final class TripViewModelTests: OBATestCase {
     var queue: OperationQueue!
@@ -43,7 +43,7 @@ final class TripViewModelTests: OBATestCase {
         let locationService = LocationService(userDefaults: userDefaults, locationManager: locManager)
         locationService.startUpdates()
 
-        let config = AppConfig(
+        let config = makeAppConfig(
             regionsBaseURL: regionsURL,
             apiKey: apiKey,
             appVersion: appVersion,
@@ -84,7 +84,11 @@ final class TripViewModelTests: OBATestCase {
             request.url?.path.contains("/api/where/arrival-and-departure-for-stop") ?? false
         }
         // Empty shape — VM only checks for non-nil; an empty payload is fine.
-        let emptyShape = #"{"data":{"entry":{"length":0,"points":"","levels":""}},"code":200,"version":2,"text":"OK","currentTime":1700000000000}"#.data(using: .utf8)!
+        // Its `currentTime` is a second before the trip details' (1343587067230).
+        // One tracker stamps both and they can land in either order; a later clock
+        // landing first would make it drop the details' sample as out of order.
+        // Not the same time: an equal one is dropped too when its request started first.
+        let emptyShape = #"{"data":{"entry":{"length":0,"points":"","levels":""}},"code":200,"version":2,"text":"OK","currentTime":1343587066230}"#.data(using: .utf8)!
         dataLoader.mock(data: emptyShape) { request in
             request.url?.path.contains("/api/where/shape") ?? false
         }
@@ -103,11 +107,56 @@ final class TripViewModelTests: OBATestCase {
         return TripConvertible(tripDetails: response.entry)
     }
 
+    /// A trip convertible decoded from a payload that omits the trip reference:
+    /// the trip itself is unresolved, but its ID is still there, so details can
+    /// be fetched by ID.
+    private func makeTripConvertibleWithoutTripReference() throws -> TripConvertible {
+        let data = Fixtures.loadData(file: "trip_details_1_18196913.json")
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var payload = try #require(json["data"] as? [String: Any])
+        var references = try #require(payload["references"] as? [String: Any])
+        references["trips"] = []
+        payload["references"] = references
+        json["data"] = payload
+        let stripped = try JSONSerialization.data(withJSONObject: json)
+        let response = try JSONDecoder.RESTDecoder().decode(RESTAPIResponse<TripDetails>.self, from: stripped)
+        let convertible = TripConvertible(tripDetails: response.entry)
+        #expect(convertible.trip == nil)
+        return convertible
+    }
+
     // MARK: - Tests
 
-    /// A cancelled `loadData()` task must not surface a user-facing error. The `catch is
-    /// CancellationError { return }` branch in `loadData()` handles this; if it's removed,
-    /// the cancellation would fall through to the generic `catch { operationError = error }`.
+    @Test @MainActor
+    func `Map delay uses the latest status and saved cutoffs`() throws {
+        let app = createApplication(dataLoader: MockDataLoader(testName: name))
+        app.tripDelayThresholds = TripDelayThresholds(yellow: 3, red: 4)
+        let trip = try makeTripConvertible()
+        let viewModel = TripViewModel(application: app, tripConvertible: trip)
+        let earlier = TripStatus(activeTripID: trip.tripID, lastUpdate: .distantPast, isRealTime: true)
+        let later = earlier.updating(scheduleDeviation: 240, lastUpdate: .now)
+
+        #expect(viewModel.mapDelay(status: earlier, refreshed: later)?.color == .systemRed)
+        #expect(viewModel.mapDelay(status: later, refreshed: earlier)?.color == .systemRed)
+        #expect(viewModel.mapDelay(status: earlier, refreshed: later.updating(statusModifier: .canceled)) == nil)
+    }
+
+    @Test @MainActor
+    func `Map delay ignores a vehicle still serving another trip`() throws {
+        let app = createApplication(dataLoader: MockDataLoader(testName: name))
+        let arrivals = try Fixtures.loadRESTAPIPayload(type: StopArrivals.self, fileName: "arrivals-and-departures_1_29270.json")
+        let arrival = try #require(arrivals.arrivalsAndDepartures.first { $0.tripID == "1_47378446" })
+        let viewModel = TripViewModel(application: app, tripConvertible: TripConvertible(arrivalDeparture: arrival))
+        let previous = try #require(arrival.tripStatus)
+        let matching = TripStatus(activeTripID: arrival.tripID, isRealTime: true)
+
+        #expect(viewModel.mapDelay(status: previous, refreshed: nil) == nil)
+        #expect(viewModel.mapDelay(status: previous, refreshed: matching)?.color == .systemGreen)
+        #expect(viewModel.mapDelay(status: matching, refreshed: previous)?.color == .systemGreen)
+    }
+
+    /// A cancelled `loadData()` task must not surface a user-facing error: its
+    /// fetches fail with cancellation, which is not something the rider did.
     @Test @MainActor
     func `Load data does not surface cancellation error`() async throws {
         let dataLoader = MockDataLoader(testName: name)
@@ -318,4 +367,214 @@ final class TripViewModelTests: OBATestCase {
         #expect(viewModel.tripDetails?.serviceDate == firstServiceDate.addingTimeInterval(86400))
         #expect(!viewModel.isLoading)
     }
+
+    // MARK: - Partial loads (#1548)
+
+    /// Registered before `createApplication`'s broad stubs, which answer the same
+    /// paths: `MockDataLoader` serves the first stub that matches.
+    private func failRequests(to path: String, dataLoader: MockDataLoader) {
+        dataLoader.mock(data: Data(), statusCode: 500) { request in
+            request.url?.path.contains(path) ?? false
+        }
+    }
+
+    /// The shape only draws the line on the map. Losing it used to throw away the
+    /// trip's details too, and with them the stop list.
+    @Test @MainActor
+    func `A failed route line still shows the stop list`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        failRequests(to: "/api/where/shape", dataLoader: dataLoader)
+        let app = createApplication(dataLoader: dataLoader)
+        try #require(app.apiService != nil)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+
+        #expect(viewModel.tripDetails?.stopTimes.count == 53)
+        #expect(viewModel.stopListState == .loaded)
+        #expect(viewModel.routePolylineCoordinates == nil)
+        #expect(viewModel.operationError != nil)
+    }
+
+    /// A stop list that failed to load is not one that doesn't exist: the rider
+    /// gets a retry, never "isn't available".
+    @Test @MainActor
+    func `A failed stop list offers a retry, and the retry shows it`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        failRequests(to: "/api/where/trip-details", dataLoader: dataLoader)
+        let app = createApplication(dataLoader: dataLoader)
+        try #require(app.apiService != nil)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        #expect(viewModel.stopListState == .loading)
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+
+        #expect(viewModel.tripDetails == nil)
+        #expect(viewModel.stopListState == .failed)
+
+        dataLoader.replaceMappedResponses { staging in
+            stubCommonEndpoints(dataLoader: staging)
+        }
+        viewModel.refresh()
+        await viewModel.loadDataTask?.value
+
+        #expect(viewModel.stopListState == .loaded)
+        #expect(viewModel.tripDetails?.stopTimes.count == 53)
+    }
+
+    /// A trip whose reference never resolved still loads its stop list: details
+    /// are fetched by trip ID, not by the resolved trip.
+    @Test @MainActor
+    func `A trip with an unresolved reference still loads its stop list`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        try #require(app.apiService != nil)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertibleWithoutTripReference())
+
+        #expect(viewModel.stopListState == .loading)
+
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+
+        #expect(viewModel.tripDetails?.stopTimes.count == 53)
+        #expect(viewModel.stopListState == .loaded)
+    }
+
+    // MARK: - Refresh button (#1581)
+
+    /// The page says when it was last updated, so the time must mean the trip's
+    /// data arrived, not merely that a request was made.
+    @Test @MainActor
+    func `The update time is set only once a load brings the trip back`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        try #require(app.apiService != nil)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        #expect(viewModel.lastUpdated == nil)
+
+        let before = Date()
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+
+        let updated = try #require(viewModel.lastUpdated)
+        #expect(updated >= before)
+        #expect(updated <= Date())
+    }
+
+    /// A refresh that fails leaves the old trip on screen, so the page must keep
+    /// saying how old it is rather than claim it was just updated.
+    @Test @MainActor
+    func `A failed refresh keeps the previous update time`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        try #require(app.apiService != nil)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+        let firstUpdate = try #require(viewModel.lastUpdated)
+
+        dataLoader.replaceMappedResponses { staging in
+            failRequests(to: "/api/where/trip-details", dataLoader: staging)
+            stubCommonEndpoints(dataLoader: staging)
+        }
+        viewModel.refresh()
+        await viewModel.loadDataTask?.value
+
+        #expect(viewModel.operationError != nil)
+        #expect(viewModel.lastUpdated == firstUpdate)
+    }
+
+    /// The refresh button disables itself off `isLoading`. Set inside the load's
+    /// task, it would stay `false` until that task first ran, leaving a window in
+    /// which a second tap starts a second load and cancels the first.
+    @Test @MainActor
+    func `A refresh reports loading as soon as it is asked for`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        try #require(app.apiService != nil)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        #expect(viewModel.isLoading == false)
+        viewModel.refresh()
+        #expect(viewModel.isLoading)
+
+        await viewModel.loadDataTask?.value
+        #expect(viewModel.isLoading == false)
+    }
+
+    // MARK: - Estimated vehicle positions
+
+    private func tripDetailsRequests(_ dataLoader: MockDataLoader) -> [URLRequest] {
+        dataLoader.recordedRequests.filter { $0.url?.path.contains("/api/where/trip-details") ?? false }
+    }
+
+    /// maglev marks trip details `max-age=30`. An estimate measured from a cached
+    /// status would think the fix 30 s fresher than it is.
+    @Test @MainActor
+    func `With estimation on, trip polls bypass the HTTP cache`() async throws {
+        userDefaults.set(true, forKey: FeatureFlags.estimatesVehiclePositionsKey)
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+
+        let policies = tripDetailsRequests(dataLoader).map(\.cachePolicy)
+        #expect(!policies.isEmpty)
+        #expect(policies.allSatisfy { $0 == .reloadIgnoringLocalCacheData })
+    }
+
+    @Test @MainActor
+    func `With estimation off, trip polls use the protocol cache policy`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+
+        let policies = tripDetailsRequests(dataLoader).map(\.cachePolicy)
+        #expect(!policies.isEmpty)
+        #expect(policies.allSatisfy { $0 == .useProtocolCachePolicy })
+    }
+
+    @Test @MainActor
+    func `A load publishes the server clocks its responses carried`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let app = createApplication(dataLoader: dataLoader)
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        viewModel.loadData()
+        await viewModel.loadDataTask?.value
+
+        // `currentTime` in trip_details_1_18196913.json.
+        let serverTimes = viewModel.serverClocks.map(\.serverTime.timeIntervalSince1970)
+        #expect(serverTimes.contains { abs($0 - 1343587067.230) < 0.001 })
+    }
+
+    /// The details and the shape load at the same time through one clock tracker,
+    /// so either can land first. Held back until the shape's clock is in, the
+    /// details still publish theirs.
+    @Test @MainActor
+    func `A load publishes the details' server clock when the shape lands first`() async throws {
+        let dataLoader = PathGatedMockDataLoader(testName: name, gating: "/api/where/trip-details", gateInitially: true)
+        let app = createApplication(dataLoader: dataLoader)
+        let tracker = try #require(app.apiService).serverClockTracker
+        let viewModel = TripViewModel(application: app, tripConvertible: try makeTripConvertible())
+
+        viewModel.loadData()
+        await dataLoader.gate.waitUntilEntered()
+        await poll(until: { tracker.lastAcceptedSample != nil }, "the shape's server clock never arrived")
+        dataLoader.gate.release()
+        await viewModel.loadDataTask?.value
+
+        let serverTimes = viewModel.serverClocks.map(\.serverTime.timeIntervalSince1970)
+        #expect(serverTimes.contains { abs($0 - 1343587067.230) < 0.001 })
+    }
 }
+

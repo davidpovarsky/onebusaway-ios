@@ -10,7 +10,6 @@
 import CoreLocation
 import MapKit
 import OBAKitCore
-import UIKit
 
 nonisolated struct PolylineArrowPlacement: Equatable {
     let coordinate: CLLocationCoordinate2D
@@ -23,8 +22,12 @@ nonisolated struct PolylineArrowPlacement: Equatable {
     }
 }
 
+/// Direction arrows for the map panel's SwiftUI `Map`, which draws them as
+/// annotations and so has to place them in meters: it has no renderer to hand it
+/// the zoom. The map tab draws its arrows in an overlay renderer of their own,
+/// spaced in screen points; see `RouteArrowRenderer`.
 nonisolated enum PolylineDirectionArrows {
-    private static let maximumPlacementCount = 6
+    private static let maximumPlacementCount = 24
 
     private struct Segment {
         let start: MKMapPoint
@@ -44,10 +47,12 @@ nonisolated enum PolylineDirectionArrows {
     }
 
     /// Places arrows along `coordinates` every `spacing` meters, beginning one
-    /// full spacing from the first vertex.
+    /// full spacing from the first vertex. Past `maximumCount`, the
+    /// arrows are spaced further apart so they still reach the end.
     static func placements(
         along coordinates: [CLLocationCoordinate2D],
-        spacing: CLLocationDistance = 1200
+        spacing: CLLocationDistance = 500,
+        maximumCount: Int = maximumPlacementCount
     ) -> [PolylineArrowPlacement] {
         guard coordinates.count >= 2, spacing.isFinite, spacing > 0 else { return [] }
 
@@ -73,9 +78,19 @@ nonisolated enum PolylineDirectionArrows {
         let finalPlacementDistance = totalDistance - spacing / 2
         guard finalPlacementDistance >= spacing else { return [] }
 
+        // A line with room for more than the cap gets the cap, spread over its
+        // whole length with the same half step left at the end, rather than
+        // stopping partway and leaving the rest bare (#445).
+        // Compared as a Double: a tiny spacing would overflow `Int`.
+        let fittingCount = (finalPlacementDistance / spacing).rounded(.down)
+        let count = Int(min(fittingCount, Double(maximumCount)))
+        let step = fittingCount > Double(maximumCount)
+            ? totalDistance / (Double(maximumCount) + 0.5)
+            : spacing
+
         var placements: [PolylineArrowPlacement] = []
-        var distance = spacing
-        while distance <= finalPlacementDistance, placements.count < maximumPlacementCount {
+        for index in 1...count {
+            let distance = step * Double(index)
             guard let point = mapPoint(at: distance, in: segments) else { break }
 
             // A short sample on each side follows the local tangent through a
@@ -86,17 +101,9 @@ nonisolated enum PolylineDirectionArrows {
                 coordinate: point.coordinate,
                 headingDegrees: heading(from: previous, to: next)
             ))
-            distance += spacing
         }
 
         return placements
-    }
-
-    /// `chevron.up` points north at identity. Compass heading is clockwise from
-    /// north; UIKit view space has y down, so a positive `CGAffineTransform`
-    /// rotation is clockwise too. Do not negate — that mirrored east/west.
-    static func viewTransform(headingDegrees: CLLocationDirection) -> CGAffineTransform {
-        CGAffineTransform(rotationAngle: CGFloat(headingDegrees.radians))
     }
 
     private static func mapPoint(at distance: CLLocationDistance, in segments: [Segment]) -> MKMapPoint? {
@@ -111,63 +118,5 @@ nonisolated enum PolylineDirectionArrows {
     private static func heading(from start: MKMapPoint, to end: MKMapPoint) -> CLLocationDirection {
         let degrees = atan2(end.x - start.x, -(end.y - start.y)) * 180 / .pi
         return degrees >= 0 ? degrees : degrees + 360
-    }
-}
-
-final class PolylineArrowAnnotation: NSObject, MKAnnotation {
-    let coordinate: CLLocationCoordinate2D
-    let headingDegrees: CLLocationDirection
-    let tintColor: UIColor
-    let routeID: RouteID?
-    var alpha: CGFloat
-
-    init(
-        placement: PolylineArrowPlacement,
-        tintColor: UIColor,
-        routeID: RouteID? = nil,
-        alpha: CGFloat = 1
-    ) {
-        coordinate = placement.coordinate
-        headingDegrees = placement.headingDegrees
-        self.tintColor = tintColor
-        self.routeID = routeID
-        self.alpha = alpha
-        super.init()
-    }
-}
-
-final class PolylineArrowAnnotationView: MKAnnotationView {
-    static let reuseIdentifier = "PolylineArrowAnnotationView"
-
-    override var annotation: MKAnnotation? {
-        didSet { applyAnnotation() }
-    }
-
-    override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
-        super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        canShowCallout = false
-        isEnabled = false
-        // Decorative only — no title/subtitle. Same opt-out as
-        // BackgroundDotAnnotationView: unlabeled chevrons would flood the
-        // VoiceOver rotor (up to ~144 on a busy stop).
-        isAccessibilityElement = false
-        displayPriority = .defaultLow
-        collisionMode = .none
-        applyAnnotation()
-    }
-
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    private func applyAnnotation() {
-        guard let arrow = annotation as? PolylineArrowAnnotation else { return }
-
-        let configuration = UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)
-        image = UIImage(systemName: "chevron.up", withConfiguration: configuration)?
-            .withTintColor(arrow.tintColor, renderingMode: .alwaysOriginal)
-        transform = PolylineDirectionArrows.viewTransform(headingDegrees: arrow.headingDegrees)
-        alpha = arrow.alpha
-        centerOffset = .zero
     }
 }

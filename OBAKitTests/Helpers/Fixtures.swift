@@ -72,10 +72,27 @@ class Fixtures {
         return try JSONSerialization.data(withJSONObject: json)
     }
 
-    class func loadRESTAPIPayload<T>(type: T.Type, fileName: String) throws -> T where T: Decodable {
+    class func loadRESTAPIPayload<T>(type: T.Type, fileName: String) throws -> T where T: Decodable & Sendable {
         let data = loadData(file: fileName)
         let apiResponse = try JSONDecoder.RESTDecoder().decode(RESTAPIResponse<T>.self, from: data)
         return apiResponse.list
+    }
+
+    /// Loads a REST fixture after `rewrite` has changed its `data.entry`: a real
+    /// response that differs from the captured one in a field or two.
+    class func loadRESTAPIPayload<T>(
+        type: T.Type,
+        fileName: String,
+        rewritingEntry rewrite: (inout [String: Any]) -> Void
+    ) throws -> T where T: Decodable & Sendable {
+        var json = try JSONSerialization.jsonObject(with: loadData(file: fileName)) as? [String: Any] ?? [:]
+        var data = json["data"] as? [String: Any] ?? [:]
+        var entry = data["entry"] as? [String: Any] ?? [:]
+        rewrite(&entry)
+        data["entry"] = entry
+        json["data"] = data
+        let rewritten = try JSONSerialization.data(withJSONObject: json)
+        return try JSONDecoder.RESTDecoder().decode(RESTAPIResponse<T>.self, from: rewritten).list
     }
 
     /// Builds an `ArrivalDeparture` from timestamps, defaulting the ~15 keys of
@@ -220,6 +237,20 @@ class Fixtures {
         }
     }
 
+    /// Answers every `stop/{id}` request with `data`. An arrivals body of `null`
+    /// makes `getArrivalsAndDeparturesForStop` look the stop up (OneBusAway/maglev#2102).
+    class func stubStop(dataLoader: MockDataLoader, data: Data, statusCode: Int = 200) {
+        dataLoader.mock(data: data, statusCode: statusCode) { request in
+            request.url?.path.contains("/api/where/stop/") ?? false
+        }
+    }
+
+    /// Answers `stop/{id}` with `null`, the way these servers report a stop they
+    /// don't have, so a `null` arrivals body keeps the missing-stop outcome.
+    class func stubMissingStop(dataLoader: MockDataLoader) {
+        stubStop(dataLoader: dataLoader, data: Data("null".utf8))
+    }
+
     /// Answers the on-demand zones layer's `services-for-location` probe with
     /// one Alexandria zone. Needed by any suite that pushes a viewport through
     /// an `Application` whose `MapLayerRegistrar` has registered that layer:
@@ -260,5 +291,30 @@ class Fixtures {
             ]
         ]
         return try dictionaryToModel(type: Route.self, dictionary: dictionary)
+    }
+
+    /// Creates a decoded custom `Region` with empty `bounds` (`serviceRect == .null`) for testing.
+    class func makeEmptyBoundsRegion(
+        id: Int = 999,
+        baseURL: String = "https://example.com/api/"
+    ) throws -> Region {
+        try dictionaryToModel(type: Region.self, dictionary: [
+            "regionName": "Empty Bounds",
+            "id": id,
+            "custom": true,
+            "obaBaseUrl": baseURL,
+            "siriBaseUrl": "",
+            "bounds": [] as [[String: Double]],
+            "language": "en_US",
+            "contactEmail": "test@example.com",
+            "supportsObaDiscoveryApis": true,
+            "supportsObaRealtimeApis": true,
+            "supportsSiriRealtimeApis": false,
+            "supportsEmbeddedSocial": false,
+            "supportsOtpBikeshare": false,
+            "active": true,
+            "experimental": false,
+            "obaVersionInfo": "2.4.0|2|4|0"
+        ])
     }
 }

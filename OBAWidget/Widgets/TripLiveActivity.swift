@@ -21,6 +21,7 @@
  */
 
 import ActivityKit
+import AppIntents
 import WidgetKit
 import SwiftUI
 import OBAKitCore
@@ -30,23 +31,16 @@ struct TripLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TripAttributes.self) { context in
-            TripLiveActivityCardView(
-                staticData: context.attributes.staticData,
-                contentState: context.state,
-                isStale: context.isStale
-            )
-            .activityBackgroundTint(Color(UIColor.systemBackground))
-            .widgetURL(
-                URLSchemeRouter(scheme: Bundle.main.extensionURLScheme!)
-                    .encodeViewStop(stopID: context.attributes.staticData.stopID, regionID: context.attributes.staticData.regionID)
-            )
+            TripLiveActivityContentView(context: context)
+                .widgetURL(
+                    URLSchemeRouter(scheme: Bundle.main.extensionURLScheme!)
+                        .encodeViewStop(stopID: context.attributes.staticData.stopID, regionID: context.attributes.staticData.regionID)
+                )
         } dynamicIsland: { context in
-            let upcoming = context.state.upcomingArrivals()
-            let primary = upcoming.first
-            let unavailableText = primary == nil
-                ? presenter.unavailableArrivalText(for: context.attributes.staticData)
-                : nil
+            let now = Date()
+            let upcoming = context.state.upcomingArrivals(now: now)
             let staleOpacity = LiveActivityStaleChrome.contentOpacity(isStale: context.isStale)
+            let primaryColor = Color(presenter.primaryColor(for: context.state, now: now))
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 8) {
@@ -54,32 +48,41 @@ struct TripLiveActivity: Widget {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundColor(.orange)
-                                .accessibilityLabel(LiveActivityStaleChrome.warningText)
                         } else {
                             Image(systemName: "bus.fill")
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(Color(presenter.primaryColor(for: context.state)))
-                                .accessibilityHidden(true) // decorative; the route name follows
+                                .foregroundColor(primaryColor)
                         }
-                        Text(context.attributes.staticData.routeShortName)
+                        Text(context.attributes.staticData.routeDisplayName)
                             .font(.system(.title3, design: .rounded))
                             .fontWeight(.heavy)
                             .foregroundColor(.white)
                             .opacity(staleOpacity)
-                            .accessibilityLabel(routeLabel(context.attributes.staticData))
                     }
                     .padding(.leading, 6)
+                    // Spoken by the bottom region's combined label.
+                    .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let primary {
-                        TickingCountdownText(
-                            departure: primary.departureDate,
-                            font: .system(size: 32, weight: .bold, design: .rounded),
-                            color: Color(presenter.color(for: primary)),
-                            opacity: staleOpacity
-                        )
-                        .padding(.trailing, 6)
+                    Group {
+                        switch presenter.trailingState(for: context.state, staticData: context.attributes.staticData, now: now) {
+                        case .countdown(let primary):
+                            TickingCountdownText(
+                                departure: primary.departureDate,
+                                font: .system(size: 32, weight: .bold, design: .rounded),
+                                color: Color(presenter.color(for: primary)),
+                                opacity: staleOpacity
+                            )
+                        case .fallback(let text, _):
+                            Text(verbatim: text)
+                                .font(.system(size: 32, weight: .bold, design: .rounded))
+                                .foregroundColor(primaryColor)
+                                .opacity(staleOpacity)
+                        }
                     }
+                    .padding(.trailing, 6)
+                    // Spoken by the bottom region's combined label.
+                    .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 0) {
@@ -98,32 +101,39 @@ struct TripLiveActivity: Widget {
                                     .minimumScaleFactor(0.85)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 HStack(spacing: 6) {
-                                    Circle()
-                                        .fill(Color(presenter.primaryColor(for: context.state)))
-                                        .frame(width: 6, height: 6)
-                                    Text(primary.map { presenter.statusText(for: $0) }
-                                         ?? unavailableText
-                                         ?? NSLocalizedString("live_activity.no_upcoming_departures", value: "No upcoming departures", comment: "No upcoming departures"))
+                                    if presenter.shouldShowStatusDot(for: context.state, now: now) {
+                                        Circle()
+                                            .fill(primaryColor)
+                                            .frame(width: 6, height: 6)
+                                            .accessibilityHidden(true)
+                                    } else {
+                                        Image(systemName: "clock")
+                                            .font(.caption)
+                                            .foregroundColor(primaryColor)
+                                            .accessibilityHidden(true)
+                                    }
+                                    Text(presenter.statusText(for: context.state, staticData: context.attributes.staticData, now: now))
                                         .font(.caption)
                                         .fontWeight(.medium)
-                                        .foregroundColor(Color(presenter.primaryColor(for: context.state)))
+                                        .foregroundColor(primaryColor)
                                 }
                                 .padding(.top, 2)
                             }
-                            .padding(.leading, 6)
-                            Spacer(minLength: 12)
-                            VStack(alignment: .trailing, spacing: 4) {
-                                let nextDepartures = upcoming.dropFirst().prefix(2)
-                                ForEach(Array(nextDepartures.enumerated()), id: \.offset) { _, arrivalInfo in
-                                    TickingCountdownText(
-                                        departure: arrivalInfo.departureDate,
-                                        font: .system(.callout, design: .rounded, weight: .bold),
-                                        color: Color(presenter.color(for: arrivalInfo))
-                                    )
+                            let nextDepartures = upcoming.dropFirst().prefix(2)
+                            if !nextDepartures.isEmpty {
+                                Spacer(minLength: 12)
+                                VStack(alignment: .trailing, spacing: 4) {
+                                    ForEach(Array(nextDepartures.enumerated()), id: \.offset) { _, arrivalInfo in
+                                        TickingCountdownText(
+                                            departure: arrivalInfo.departureDate,
+                                            font: .system(.callout, design: .rounded, weight: .bold),
+                                            color: Color(presenter.color(for: arrivalInfo))
+                                        )
+                                    }
                                 }
                             }
-                            .padding(.trailing, 6)
                         }
+                        .padding(.horizontal, 6)
                         .opacity(staleOpacity)
 
                         if context.isStale {
@@ -135,6 +145,7 @@ struct TripLiveActivity: Widget {
                                 .padding(.top, 4)
                         }
                     }
+                    .modifier(ExpandedIslandAccessibility(context: context, presenter: presenter, now: now))
                 }
             } compactLeading: {
                 // MARK: - COMPACT LEADING
@@ -146,16 +157,17 @@ struct TripLiveActivity: Widget {
                             .foregroundColor(.orange)
                             .accessibilityLabel(LiveActivityStaleChrome.warningText)
                     } else {
-                        Text(context.attributes.staticData.routeShortName)
+                        Text(context.attributes.staticData.routeDisplayName)
                             .font(.system(.body, design: .rounded))
                             .fontWeight(.bold)
-                            .foregroundColor(Color(presenter.primaryColor(for: context.state)))
+                            .foregroundColor(primaryColor)
                             .accessibilityLabel(routeLabel(context.attributes.staticData))
                     }
                 }
                 .padding(.leading, 4)
             } compactTrailing: {
-                if let primary {
+                switch presenter.trailingState(for: context.state, staticData: context.attributes.staticData, now: now) {
+                case .countdown(let primary):
                     TickingCountdownText(
                         departure: primary.departureDate,
                         font: .system(.body, design: .rounded, weight: .bold),
@@ -163,27 +175,19 @@ struct TripLiveActivity: Widget {
                         opacity: staleOpacity
                     )
                     .frame(minWidth: 20)
-                } else {
-                    Group {
-                        if let unavailableText {
-                            Text("—")
-                                .accessibilityLabel(Text(verbatim: unavailableText))
-                        } else {
-                            Text("—")
-                        }
-                    }
-                    .font(.system(.body, design: .rounded))
-                    .fontWeight(.bold)
-                    .foregroundColor(.secondary)
-                    .frame(minWidth: 20)
+                case .fallback(let text, let accessibilityLabel):
+                    Text(verbatim: text)
+                        .font(.system(.body, design: .rounded, weight: .bold))
+                        .foregroundColor(primaryColor)
+                        .opacity(staleOpacity)
+                        .frame(minWidth: 20)
+                        .accessibilityLabel(accessibilityLabel)
                 }
             } minimal: {
-                // Keep the countdown when stale — minimal has no room for both
-                // a warning glyph and minutes, and minutes are the only ETA the
-                // rider gets here. Compact and minimal are mutually exclusive
-                // presentations, so there is no compact leading triangle to lean on.
-                if let primary {
-                    let minuteText = TripCountdownFormatStyle.spoken(departure: primary.departureDate).format(Date())
+                // Keep the countdown (or fallback) when stale — minimal has no room for both
+                // a warning glyph and minutes, and minimal has no compact leading triangle to lean on.
+                switch presenter.minimalState(for: context.state, staticData: context.attributes.staticData, isStale: context.isStale, now: now) {
+                case .countdown(let primary):
                     TickingCountdownText(
                         departure: primary.departureDate,
                         font: .system(.callout, design: .rounded, weight: .heavy),
@@ -191,38 +195,133 @@ struct TripLiveActivity: Widget {
                             ? .orange
                             : Color(presenter.color(for: primary)),
                         opacity: staleOpacity,
-                        accessibilityLabel: context.isStale
-                            ? "\(LiveActivityStaleChrome.warningText), \(minuteText)"
-                            : nil
+                        accessibilityLabel: presenter.minimalCountdownAccessibilityLabel(
+                            for: primary,
+                            isStale: context.isStale,
+                            now: now
+                        )
                     )
-                } else if unavailableText != nil {
-                    // Minimal has no route/headsign sibling, so speak the full
-                    // identity and unavailable state, including any stale warning.
-                    let label = TripActivityPresenter.spokenString(
-                        presenter.accessibilitySegments(
-                            staticData: context.attributes.staticData,
-                            contentState: context.state,
-                            isStale: context.isStale
-                        ),
-                        now: Date()
-                    )
-                    Text("—")
+                case .fallback(let text, let accessibilityLabel):
+                    Text(verbatim: text)
                         .font(.system(.callout, design: .rounded, weight: .heavy))
-                        .foregroundColor(.secondary)
-                        .accessibilityLabel(Text(verbatim: label))
-                } else {
-                    Image(systemName: "bus.fill")
-                        .font(.system(.callout, design: .rounded, weight: .heavy))
-                        .foregroundColor(Color(presenter.primaryColor(for: context.state)))
+                        .foregroundColor(context.isStale ? .orange : primaryColor)
+                        .opacity(staleOpacity)
+                        .accessibilityLabel(accessibilityLabel)
                 }
             }
         }
+        // Without `.small`, the Watch Smart Stack and CarPlay fall back to the
+        // compact Island pair: a bare route and minutes.
+        .supplementalActivityFamilies([.small])
     }
+}
 
-    /// "Route 8" rather than a bare "8", which VoiceOver reads as a number with
-    /// nothing to say what it counts.
-    private func routeLabel(_ staticData: TripAttributes.StaticData) -> String {
-        Formatters(locale: .autoupdatingCurrent, calendar: .autoupdatingCurrent, themeColors: ThemeColors.shared)
-            .accessibilityLabelForArrivalDeparture(routeAndHeadsign: staticData.routeShortName)
+/// The expanded Island as one VoiceOver element, read in the same order as the
+/// Lock Screen card. Read region by region it was the route, then the bare
+/// minutes, then the headsign, with nothing tying them together.
+private struct ExpandedIslandAccessibility: ViewModifier {
+    let context: ActivityViewContext<TripAttributes>
+    let presenter: TripActivityPresenter
+    let now: Date
+
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(TripActivityPresenter.spokenText(
+                presenter.dynamicIslandAccessibilitySegments(
+                    staticData: context.attributes.staticData,
+                    contentState: context.state,
+                    isStale: context.isStale,
+                    now: now
+                ),
+                isLuminanceReduced: isLuminanceReduced
+            ))
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/// "Route 8" rather than a bare "8", which VoiceOver reads as a number with
+/// nothing to say what it counts.
+private func routeLabel(_ staticData: TripAttributes.StaticData) -> String {
+    Formatters(locale: .autoupdatingCurrent, calendar: .autoupdatingCurrent, themeColors: ThemeColors.shared)
+        .accessibilityLabelForArrivalDeparture(routeAndHeadsign: staticData.routeDisplayName)
+}
+
+/// The Lock Screen card on iPhone; a smaller layout in the Watch Smart Stack
+/// and CarPlay, which ask for `.small`.
+private struct TripLiveActivityContentView: View {
+    let context: ActivityViewContext<TripAttributes>
+
+    @Environment(\.activityFamily) private var activityFamily
+
+    var body: some View {
+        switch activityFamily {
+        case .small:
+            // The phone resolves colors in its own appearance, so a light-mode
+            // phone tinted the Smart Stack card white while the watch drew the
+            // text for its dark face: illegible once the wrist was raised.
+            TripLiveActivitySmallCardView(
+                staticData: context.attributes.staticData,
+                contentState: context.state,
+                isStale: context.isStale
+            )
+                .environment(\.colorScheme, .dark)
+                .activityBackgroundTint(.black)
+        default:
+            TripLiveActivityCardView(
+                staticData: context.attributes.staticData,
+                contentState: context.state,
+                isStale: context.isStale,
+                showsDismissHint: context.attributes.showsDismissHint
+            ) {
+                TripLiveActivityControls(activityID: context.activityID)
+            }
+            .activityBackgroundTint(Color(UIColor.systemBackground))
+        }
+    }
+}
+
+/// Interactive Refresh and End controls shown on the Lock Screen Live Activity card.
+private struct TripLiveActivityControls: View {
+    let activityID: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button(intent: RefreshLiveActivityIntent(activityID: activityID)) {
+                HStack(spacing: 3) {
+                    Image(systemName: "arrow.clockwise")
+                    Text(LiveActivityControlHandler.refreshTitle)
+                }
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .foregroundStyle(Color(uiColor: ThemeColors.shared.brandAccent))
+                .background(Color(uiColor: ThemeColors.shared.brandAccent).opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel(LiveActivityControlHandler.refreshAccessibilityLabel)
+
+            Button(intent: EndLiveActivityIntent(activityID: activityID)) {
+                HStack(spacing: 3) {
+                    Image(systemName: "xmark")
+                    Text(LiveActivityControlHandler.endTitle)
+                }
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .foregroundStyle(.primary)
+                .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel(LiveActivityControlHandler.endAccessibilityLabel)
+        }
     }
 }

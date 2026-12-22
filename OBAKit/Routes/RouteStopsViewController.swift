@@ -7,27 +7,36 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import SwiftUI
 import UIKit
-import MapKit
-import Contacts
-import SafariServices
+import FloatingPanel
 import OBAKitCore
 
-class RouteStopsViewController: VisualEffectViewController,
-    AppContext,
-    OBAListViewDataSource,
-    AgencyAlertListViewConverters,
-    Scrollable {
+/// The classic layout's stop list for a searched route, in a panel over the map.
+/// The list is `RouteStopsView`, the one the map panel's sheet shows; this
+/// controller opens the stop page and the schedule, and closes the panel.
+class RouteStopsViewController: UIViewController, AppContext {
 
     /// The OBA application object
     let application: Application
 
     weak var delegate: ModalDelegate?
-    private let stopsForRoute: StopsForRoute
+    let stopsForRoute: StopsForRoute
 
-    private let titleView = FloatingPanelTitleView.autolayoutNew()
-    private let listView = OBAListView()
-    var scrollView: UIScrollView { listView }
+    private(set) lazy var hostingController = UIHostingController(rootView: RouteStopsView(
+        stopsForRoute: stopsForRoute,
+        application: application,
+        onClose: { [weak self] in
+            self?.close()
+        },
+        onSelectStop: { [weak self] row in
+            guard let self else { return }
+            self.application.viewRouter.navigateTo(stopID: row.stopID, from: self)
+        },
+        onShowSchedule: { [weak self] _ in
+            self?.showSchedule()
+        }
+    ))
 
     init(application: Application, stopsForRoute: StopsForRoute, delegate: ModalDelegate?) {
         self.application = application
@@ -39,63 +48,38 @@ class RouteStopsViewController: VisualEffectViewController,
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    @objc private func close() {
+    private func close() {
         delegate?.dismissModalController(self)
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        titleView.titleLabel.text = stopsForRoute.route?.shortName
-        titleView.subtitleLabel.text = stopsForRoute.route?.longName ?? stopsForRoute.route?.agency?.name
-        titleView.closeButton.addTarget(self, action: #selector(close), for: .touchUpInside)
+        // The grouped colour the UIKit list sat on, so its cards keep their edges.
+        view.backgroundColor = .systemGroupedBackground
 
-        listView.obaDataSource = self
-        listView.accessibilityIdentifier = "oba.route_stops_list"
-        listView.showsVerticalScrollIndicator = false
-        listView.backgroundColor = nil
-
-        let stack = UIStackView.verticalStack(arrangedSubviews: [titleView, listView])
-        visualEffectView.contentView.addSubview(stack)
-        stack.pinToSuperview(.edges)
+        hostingController.view.backgroundColor = .clear
+        addChild(hostingController)
+        view.addSubview(hostingController.view)
+        hostingController.view.pinToSuperview(.edges)
+        hostingController.didMove(toParent: self)
     }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        listView.applyData()
+    /// Lets the panel follow the list, so a flick at the half detent expands it, as
+    /// it did for the UIKit list. A SwiftUI `List` has no public handle on its scroll
+    /// view, so it is found by walking the hierarchy, as `StopSheetPresenter` does;
+    /// if none turns up, the panel still drags by its grabber and title bar.
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard let panel = parent as? FloatingPanelController,
+              let scrollView = hostingController.view.nearestDescendantScrollView() else { return }
+        panel.track(scrollView: scrollView)
     }
 
-    func items(for listView: OBAListView) -> [OBAListViewSection] {
-        var sections: [OBAListViewSection] = []
-        if !stopsForRoute.serviceAlerts.isEmpty {
-            sections.append(listSection(serviceAlerts: stopsForRoute.serviceAlerts, showSectionTitle: true))
-        }
-        if let notice = ServiceAlertNotice(status: stopsForRoute.serviceAlertsStatus) {
-            sections.append(OBAListViewSection(id: "service_alerts_status", contents: [FootnoteItem(text: notice.text)]))
-        }
-        let presentation = RouteStopsPresentation(stopsForRoute: stopsForRoute)
-        guard presentation == .loaded, let stops = stopsForRoute.stops else {
-            if !sections.isEmpty, let title = presentation.emptyTitle {
-                sections.append(OBAListViewSection(id: "stops_status", contents: [FootnoteItem(text: title)]))
-            }
-            return sections
-        }
-        let rows = stops.map { stop -> OBAListRowView.SubtitleViewModel in
-            let title = stop.name
-            let subtitle = Formatters.adjectiveFormOfCardinalDirection(stop.direction) ?? ""
-            let stopID = stop.id
-
-            return OBAListRowView.SubtitleViewModel(title: title, subtitle: subtitle, accessoryType: .disclosureIndicator) { _ in
-                self.application.viewRouter.navigateTo(stopID: stopID, from: self)
-            }
-        }
-
-        sections.append(OBAListViewSection(id: "stops", contents: rows))
-        return sections
-    }
-
-    func emptyData(for listView: OBAListView) -> OBAListView.EmptyData? {
-        guard let title = RouteStopsPresentation(stopsForRoute: stopsForRoute).emptyTitle else { return nil }
-        return .standard(.init(title: title, body: nil))
+    /// The row that calls this is hidden when the server has no schedule-for-route
+    /// (OBA 2.0.x): a route sheet has no stop to fall back to.
+    func showSchedule() {
+        let controller = ScheduleForRouteViewController(routeID: stopsForRoute.id, application: application)
+        application.viewRouter.present(controller, from: self)
     }
 }

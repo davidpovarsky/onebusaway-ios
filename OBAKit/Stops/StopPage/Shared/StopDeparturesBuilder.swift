@@ -34,9 +34,14 @@ struct StopDeparturesBuilder {
     /// duration so the tap has a visible result.
     let onRetry: () -> Void
 
-    @Binding var expandedRouteID: RouteID?
+    @Binding var expandedGroupID: String?
     @Binding var donationHidden: Bool
     @Binding var pastCollapsed: Bool
+
+    /// Whether the stale-arrivals notice repeats the "Updated: …" line. The
+    /// map sheet has no other freshness on screen; the pushed page shows it in
+    /// its header and toolbar already.
+    var showsFreshnessInStaleNotice = false
 
     /// - Parameter walkTime: passed in rather than re-read off the view model,
     ///   so the header chip, the chronological partition and the walk divider
@@ -45,7 +50,6 @@ struct StopDeparturesBuilder {
         StopDeparturesSections(
             content: content,
             survey: viewModel.currentSurvey,
-            stopID: viewModel.stopID,
             serviceAlerts: viewModel.stopArrivals?.serviceAlerts ?? [],
             serviceAlertsStatus: viewModel.stopArrivals?.serviceAlertsStatus,
             onDemandServices: viewModel.onDemandServices,
@@ -56,16 +60,18 @@ struct StopDeparturesBuilder {
             // so there's no snapshot-consistency reason to thread it through
             // the caller too.
             isBikeMode: viewModel.isBikeModeEnabled,
+            pillDirections: navigation.pillDirections,
             minutesAfter: viewModel.minutesAfter,
             isBrokenBookmark: viewModel.isBrokenBookmark,
             errorText: viewModel.operationErrorMessage,
+            staleNoticeStatusText: showsFreshnessInStaleNotice && !viewModel.statusText.isEmpty ? viewModel.statusText : nil,
             showsDonation: content.hasLoadedArrivals && viewModel.shouldRequestDonations && !donationHidden,
             isLoadMoreExhausted: viewModel.isLoadMoreExhausted,
             isLoading: viewModel.isLoading,
             pastCollapsed: pastCollapsed,
-            expandedRouteID: expandedRouteID,
-            highlightedTripID: TransferTripHighlight.tripID(from: viewModel.transferContext),
-            statusProvider: { DepartureStatus(arrivalDeparture: $0) },
+            expandedGroupID: expandedGroupID,
+            highlightedDepartureID: TransferTripHighlight.departureID(in: content.departures, context: viewModel.transferContext),
+            statusProvider: statusProvider,
             alarmLookup: { viewModel.alarm(for: $0) },
             alarmLeadTime: { viewModel.alarmLeadTimeMinutes($0) },
             canAlarm: { viewModel.canCreateAlarm(for: $0) },
@@ -79,7 +85,7 @@ struct StopDeparturesBuilder {
             onSelectOnDemandService: navigation.showOnDemandService,
             onChangeMode: change(sortType:),
             onTogglePast: togglePast,
-            onToggleRoute: toggleExpandedRoute(_:),
+            onToggleGroup: toggleExpandedGroup(_:),
             onSelectDeparture: navigation.showTrip,
             onAlarmToggle: toggleAlarm(for:),
             onRetry: onRetry,
@@ -109,7 +115,7 @@ struct StopDeparturesBuilder {
     /// as the app-wide "last used" seed.
     private func change(sortType: StopSort) {
         withAnimation {
-            expandedRouteID = nil
+            expandedGroupID = nil
             userDefaults.set(sortType.rawValue, forKey: StopPageLifecycleKeys.lastUsedStopSort)
             viewModel.updateSortType(sortType)
         }
@@ -119,15 +125,18 @@ struct StopDeparturesBuilder {
         withAnimation { pastCollapsed.toggle() }
     }
 
-    private func toggleExpandedRoute(_ routeID: RouteID) {
+    private func toggleExpandedGroup(_ groupID: String) {
         withAnimation(.snappy) {
-            expandedRouteID = expandedRouteID == routeID ? nil : routeID
+            expandedGroupID = expandedGroupID == groupID ? nil : groupID
         }
     }
 
     private func toggleAlarm(for departure: ArrivalDeparture) {
         if viewModel.alarm(for: departure) != nil {
-            Task { await viewModel.cancelAlarm(for: departure) }
+            Task {
+                guard await viewModel.cancelAlarm(for: departure) else { return }
+                AccessibilityNotification.Announcement(AlarmVisitIdentity.removedAnnouncement).post()
+            }
         } else {
             navigation.showAlarmPicker(departure)
         }
@@ -138,6 +147,13 @@ struct StopDeparturesBuilder {
     }
 
     // MARK: - Row plumbing
+
+    /// A saved prediction is no longer live, so offline rows don't get the
+    /// real-time treatment, as on the bookmark cards.
+    var statusProvider: (ArrivalDeparture) -> DepartureStatus {
+        guard viewModel.savedArrivals != nil else { return { DepartureStatus(arrivalDeparture: $0) } }
+        return { _ in DepartureStatus(isRealTime: false, scheduleStatus: .unknown, deviationMinutes: 0) }
+    }
 
     func makeActions(for departure: ArrivalDeparture) -> DepartureRowActions {
         DepartureRowActions(

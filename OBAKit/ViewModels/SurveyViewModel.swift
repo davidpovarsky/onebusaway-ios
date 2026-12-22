@@ -10,15 +10,18 @@
 import Combine
 import CoreLocation
 import Foundation
+import Observation
 import OBAKitCore
 
 /// Shared ViewModel for `SurveyViewController`.
 ///
 /// Owns survey answer state, validation, and the two-stage submission flow
 /// (hero question first, additional questions second). The VC keeps only
-/// alert presentation; `SurveyView` lays out the form.
+/// alert presentation; `SurveyView` lays out the form and shows the answers
+/// held here.
 @MainActor
-final class SurveyViewModel: ObservableObject {
+@Observable
+final class SurveyViewModel {
 
     enum SubmissionError: Error {
         /// User-recoverable: a required answer is missing.
@@ -56,7 +59,16 @@ final class SurveyViewModel: ObservableObject {
     /// `true` while a submit is in flight. `SurveyView` disables the submit button and
     /// retitles it from this; `submit()` also guards on it, so a second tap on a slow
     /// network is visibly unavailable rather than silently dropped.
-    @Published private(set) var isSubmitting: Bool = false
+    private(set) var isSubmitting: Bool = false {
+        didSet { isSubmittingSubject.send(isSubmitting) }
+    }
+
+    /// Emits `isSubmitting` each time it changes, for `SurveyViewController`, which
+    /// blocks dismissal while a submit is in flight.
+    var isSubmittingChanges: AnyPublisher<Bool, Never> {
+        isSubmittingSubject.eraseToAnyPublisher()
+    }
+    private let isSubmittingSubject = PassthroughSubject<Bool, Never>()
 
     // MARK: - Private State
 
@@ -65,11 +77,16 @@ final class SurveyViewModel: ObservableObject {
     private let stopID: String?
     private let stopLocation: CLLocationCoordinate2D?
 
+    // Ignored because `@Observable` can't track a lazy property.
+    @ObservationIgnored
     private lazy var externalSurveyLauncher = ExternalSurveyLauncher(surveyService: surveyService)
 
     private(set) var heroResponseID: String?
     private var responses: [SurveyQuestionResponse] = []
     private var checkboxSelections: [Int: Set<String>] = [:]
+    /// Text questions' text as typed, blank included: blank text isn't an
+    /// answer, so `responses` can't give the field back what the rider typed.
+    private var typedText: [Int: String] = [:]
 
     // MARK: - Init
 
@@ -89,12 +106,25 @@ final class SurveyViewModel: ObservableObject {
         self.heroResponseID = heroResponseID
     }
 
+    /// Whether edits to `question` must be blocked — either while any submission
+    /// is in flight, or for the hero question once it has already been submitted
+    /// on a previous partial attempt.
+    func isQuestionLocked(_ question: SurveyQuestion) -> Bool {
+        isSubmitting || (heroResponseID != nil && question.id == survey.heroQuestion?.id)
+    }
+
     // MARK: - Intent
 
-    /// Replaces any prior response for `question` with the given answer.
+    /// Replaces any prior response for `question` with the given answer, and for a
+    /// text question keeps the text as typed for its field.
     /// A blank or whitespace-only answer counts as no answer, so a required question
     /// the rider emptied fails validation instead of submitting nothing.
+    /// Checkbox questions go through `toggleCheckbox`, which keeps their selections.
     func updateAnswer(for question: SurveyQuestion, answer: String) {
+        guard !isQuestionLocked(question) else { return }
+        if question.content.type == .text {
+            typedText[question.id] = answer
+        }
         responses.removeAll { $0.questionId == question.id }
         guard !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         responses.append(SurveyService.createQuestionResponse(question: question, answer: answer))
@@ -108,31 +138,44 @@ final class SurveyViewModel: ObservableObject {
     /// answer never landed in `responses`, and the user would submit a half-empty survey
     /// without knowing.
     func toggleCheckbox(option: String, selected: Bool, for question: SurveyQuestion) {
+        guard !isQuestionLocked(question) else { return }
         if selected {
             checkboxSelections[question.id, default: []].insert(option)
         } else {
             checkboxSelections[question.id, default: []].remove(option)
         }
 
-        // Sort so identical selections always encode the same JSON (#1169).
-        let selections = checkboxSelections[question.id, default: []].sorted()
+        // In declared-option order, so identical selections always encode the same
+        // JSON (#1169), and the same JSON the stop page's `SurveyCard` sends.
+        let options = question.content.options ?? []
+        let selections = checkboxSelections[question.id, default: []].sorted {
+            (options.firstIndex(of: $0) ?? .max, $0) < (options.firstIndex(of: $1) ?? .max, $1)
+        }
         // swiftlint:disable:next force_try
         let jsonAnswer = try! SurveyService.formatCheckboxAnswer(selections)
         updateAnswer(for: question, answer: jsonAnswer)
     }
 
-    /// The currently stored answer string for `question`, if any.
-    ///
-    /// Exposed for unit tests that need to assert encoding (e.g. checkbox
-    /// JSON order) without going through a submit round-trip.
+    /// The text typed for a text question, blank or not.
+    func text(for question: SurveyQuestion) -> String {
+        typedText[question.id] ?? ""
+    }
+
+    /// Whether `option` is checked for a checkbox question.
+    func isChecked(_ option: String, for question: SurveyQuestion) -> Bool {
+        checkboxSelections[question.id]?.contains(option) == true
+    }
+
+    /// The currently stored answer string for `question`, if any. A radio
+    /// question's rows show it as their selection; tests read it to assert
+    /// encoding (e.g. checkbox JSON order) without a submit round-trip.
     func storedAnswer(for question: SurveyQuestion) -> String? {
         responses.first { $0.questionId == question.id }?.answer
     }
 
     /// User cancelled — reschedule the survey for later.
     func cancel() {
-        surveyService.markSurveyForLater(survey)
-        surveyService.setNextReminderDate()
+        surveyService.postpone(survey)
     }
 
     /// Builds the external-survey URL and attempts to open it. The launcher marks the
@@ -156,19 +199,20 @@ final class SurveyViewModel: ObservableObject {
             return
         }
 
+        let validatedResponses = responses
         isSubmitting = true
         defer { isSubmitting = false }
 
         do {
             if let heroResponseID = heroResponseID {
-                let additional = responses.filter { $0.questionId != survey.heroQuestion?.id }
+                let additional = validatedResponses.filter { $0.questionId != survey.heroQuestion?.id }
                 _ = try await surveyService.submitAdditionalQuestions(
                     responseID: heroResponseID,
                     additionalResponses: additional
                 )
             } else {
                 guard let heroQuestion = survey.heroQuestion,
-                      let heroResponse = responses.first(where: { $0.questionId == heroQuestion.id }) else {
+                      let heroResponse = validatedResponses.first(where: { $0.questionId == heroQuestion.id }) else {
                     submissionResultSubject.send(.failure(.malformedSurveyData))
                     return
                 }
@@ -183,7 +227,7 @@ final class SurveyViewModel: ObservableObject {
                 // Save so a retry skips the hero submit.
                 self.heroResponseID = submissionResponse.id
 
-                let remainingResponses = responses.filter { $0.questionId != heroQuestion.id }
+                let remainingResponses = validatedResponses.filter { $0.questionId != heroQuestion.id }
                 if !remainingResponses.isEmpty {
                     _ = try await surveyService.submitAdditionalQuestions(
                         responseID: submissionResponse.id,

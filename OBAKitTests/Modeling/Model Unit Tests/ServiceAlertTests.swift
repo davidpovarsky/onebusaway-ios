@@ -468,4 +468,74 @@ final class ServiceAlertTests: OBATestCase {
         #expect(alert.affectedStops.first?.id == "stop_1")
         #expect(alert.affectedTrips.first?.id == "trip_1")
     }
+
+    @Test func `Decode service alert with nil optional text fields and empty windows`() {
+        let minimalAlertData: [String: Any] = [
+            "id": "minimal_alert_456",
+            "creationTime": 1700000000,
+            "reason": "TECHNICAL_PROBLEM",
+            "severity": "NORMAL",
+            "activeWindows": [],
+            "publicationWindows": [],
+            "allAffects": [],
+            "consequences": []
+        ]
+
+        let alert = try! Fixtures.dictionaryToModel(type: ServiceAlert.self, dictionary: minimalAlertData)
+
+        #expect(alert.id == "minimal_alert_456")
+        #expect(alert.reason == "TECHNICAL_PROBLEM")
+        #expect(alert.severity == "NORMAL")
+        #expect(alert.summary == nil)
+        #expect(alert.situationDescription == nil)
+        #expect(alert.urlString == nil)
+        #expect(alert.activeWindows.isEmpty)
+        #expect(alert.publicationWindows.isEmpty)
+        #expect(alert.affectedEntities.isEmpty)
+        #expect(alert.consequences.isEmpty)
+    }
+
+    @Test func `Affected entity decodes cleanly when optional dimensions are omitted or null`() throws {
+        let routeOnlyData: [String: Any] = ["routeId": "1_44"]
+        let routeEntity = try Fixtures.dictionaryToModel(type: ServiceAlert.AffectedEntity.self, dictionary: routeOnlyData)
+
+        #expect(routeEntity.agencyID == nil)
+        #expect(routeEntity.applicationID == nil)
+        #expect(routeEntity.directionID == nil)
+        #expect(routeEntity.routeID == "1_44")
+        #expect(routeEntity.stopID == nil)
+        #expect(routeEntity.tripID == nil)
+
+        let nullData: [String: Any] = [
+            "agencyId": NSNull(),
+            "applicationId": NSNull(),
+            "directionId": NSNull(),
+            "routeId": NSNull(),
+            "stopId": "1_75403",
+            "tripId": NSNull()
+        ]
+        let stopEntity = try Fixtures.dictionaryToModel(type: ServiceAlert.AffectedEntity.self, dictionary: nullData)
+
+        #expect(stopEntity.agencyID == nil)
+        #expect(stopEntity.applicationID == nil)
+        #expect(stopEntity.directionID == nil)
+        #expect(stopEntity.routeID == nil)
+        #expect(stopEntity.stopID == "1_75403")
+        #expect(stopEntity.tripID == nil)
+
+        let alertData: [String: Any] = [
+            "id": "partial_affects_alert",
+            "creationTime": 1_700_000_000,
+            "reason": "DETOUR",
+            "severity": "WARNING",
+            "activeWindows": [],
+            "publicationWindows": [],
+            "allAffects": [routeOnlyData, [:]],
+            "consequences": []
+        ]
+        let alert = try Fixtures.dictionaryToModel(type: ServiceAlert.self, dictionary: alertData)
+        #expect(alert.affectedEntities.count == 2)
+        #expect(alert.affectedEntities[0].routeID == "1_44")
+        #expect(alert.affectedEntities[1].routeID == nil)
+    }
 }

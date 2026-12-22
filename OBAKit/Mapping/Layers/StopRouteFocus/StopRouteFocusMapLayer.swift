@@ -15,19 +15,20 @@ import UIKit
 /// Draws the routes serving the selected stop and the vehicles arriving on them.
 ///
 /// Selection-driven, not viewport-driven: it is activated when a stop sheet opens
-/// and torn down when it closes, so `viewportDidChange` is a no-op and there is
-/// no zoom gate — a trip shape spans far more than a stop-density viewport, and
-/// culling it by visible-rect height would hide the line exactly when it is most
-/// useful.
+/// and torn down when it closes, so `viewportDidChange` only lays the direction
+/// chevrons out again for the new zoom, and there is no zoom gate — a trip shape
+/// spans far more than a stop-density viewport, and culling it by visible-rect
+/// height would hide the line exactly when it is most useful.
 @MainActor
 final class StopRouteFocusMapLayer: NSObject, MapLayer {
 
     // MARK: - Styling
 
-    private enum Style {
-        static let coreWidth: CGFloat = 5
-        static let focusedCoreWidth: CGFloat = 7
-        static let casingExtraWidth: CGFloat = 4
+    enum Style {
+        /// At least `RouteArrowStyle.minimumLineWidth`, so every route's line keeps
+        /// its direction chevrons, not just the focused one's.
+        static let coreWidth: CGFloat = 6
+        static let focusedCoreWidth: CGFloat = 9
         static let dimmedAlpha: CGFloat = 0.32
         static let normalAlpha: CGFloat = 1.0
     }
@@ -66,7 +67,8 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
 
     private var overlays: [RouteShapeOverlay] = []
     private var annotations: [StopVehicleAnnotation] = []
-    private var directionArrowAnnotations: [PolylineArrowAnnotation] = []
+    /// What the direction chevrons keep clear of.
+    private let arrowContext = RouteArrowContext()
     private var model: StopRouteFocusModel = .empty
 
     /// Which vehicle the focused route is currently standing on — the one whose
@@ -77,6 +79,15 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
 
     /// Shapes already drawn, so a refresh doesn't redraw an unchanged line.
     private var drawnShapeIDsByRoute: [RouteID: String] = [:]
+
+    /// Each drawn route's shape as fetched, before it moves over for a shared street.
+    private var shapes: [RouteID: [CLLocationCoordinate2D]] = [:]
+    /// Where each drawn route sits across the streets it shares.
+    private var lanes = RouteLanes.empty
+    /// The screen points per map point the lines were last moved over for.
+    private var laneScale: CGFloat?
+    /// The routes drawn moved over for a shared street.
+    private var offsetRouteIDs = Set<RouteID>()
 
     /// Resolves a departure ID back to the live model object. Set by
     /// `MapViewController` (Task 11) BEFORE the first `update(model:)`, because
@@ -89,15 +100,27 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
     private var presentationToken = UUID()
     private var shapeTasks: [Task<Void, Never>] = []
 
-    init(mapView: MKMapView, shapeCache: ShapeCache, formatters: Formatters) {
+    // MARK: - Estimated positions
+
+    /// `nil` leaves every vehicle where the feed says.
+    private let vehicleEstimation: StopVehicleEstimation?
+    /// Vehicles whose marker follows an estimate, by `DrawnVehicle.id`.
+    private var estimates: [String: VehicleEstimate] { vehicleEstimation?.estimates ?? [:] }
+    /// The latest arrivals' server clock; see `StopVehicleEstimation.refresh`.
+    private var serverClock: ServerClockSample?
+
+    init(
+        mapView: MKMapView,
+        shapeCache: ShapeCache,
+        formatters: Formatters,
+        vehicleEstimation: StopVehicleEstimation? = nil
+    ) {
         self.mapView = mapView
         self.shapeCache = shapeCache
         self.formatters = formatters
+        self.vehicleEstimation = vehicleEstimation
         super.init()
-        mapView.register(
-            PolylineArrowAnnotationView.self,
-            forAnnotationViewWithReuseIdentifier: PolylineArrowAnnotationView.reuseIdentifier
-        )
+        vehicleEstimation?.onEstimates = { [weak self] in self?.apply(estimates: $0, previous: $1) }
     }
 
     /// Cancels and drops every cached shape. Called by `MapViewController` when
@@ -108,8 +131,12 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
     /// callers fire-and-forget.
     @discardableResult
     func invalidateShapeCache() -> Task<Void, Never> {
-        let shapeCache = shapeCache
-        return Task { await shapeCache.removeAll() }
+        let shapeCache = shapeCache, vehicleEstimation = vehicleEstimation
+        return Task {
+            await shapeCache.removeAll()
+            // Trip IDs are region-scoped too.
+            await vehicleEstimation?.removeAllSchedules()
+        }
     }
 
     // MARK: - Presentation lifecycle
@@ -153,6 +180,7 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
         presentationToken = UUID()
         for task in shapeTasks { task.cancel() }
         shapeTasks.removeAll()
+        vehicleEstimation?.stop()
         cancellables.removeAll()
         focus = nil
         focusedVehicleID = nil
@@ -176,10 +204,13 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
     /// first load — the previous value was nil, no departure resolved, and
     /// `syncVehicleAnnotations` skipped every one — and left every refresh after
     /// resolving a generation stale.
-    func apply(arrivals: StopArrivals?, isListFiltered: Bool, preferences: StopPreferences) {
+    func apply(arrivals: StopArrivals?, isListFiltered: Bool, preferences: StopPreferences, serverClock: ServerClockSample? = nil) {
+        self.serverClock = serverClock
         let all = arrivals?.arrivalsAndDepartures ?? []
         // Assigned before `update`, which consults it for every vehicle.
-        departureProvider = { departureID in all.first { $0.id == departureID } }
+        // Asked once per vehicle, twice a poll: a lookup, not a scan.
+        let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        departureProvider = { byID[$0] }
 
         let visible = StopRouteFocusModel.visibleDepartures(
             all,
@@ -207,6 +238,7 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
 
         syncVehicleAnnotations()
         syncRouteOverlays()
+        refreshEstimationInputs()
     }
 
     /// Whether this layer is standing down so another can have the map.
@@ -222,6 +254,7 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
         isSuppressed = suppressed
 
         guard !suppressed else {
+            vehicleEstimation?.stop()
             removeAllContent()
             // Shapes are pinned by route so a refresh doesn't redraw an unchanged
             // line. Clearing the pins is what lets them be drawn again on the way
@@ -233,6 +266,7 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
 
         syncVehicleAnnotations()
         syncRouteOverlays()
+        refreshEstimationInputs()
     }
 
     /// A vehicle marker tap. `MapViewController` calls this from
@@ -313,10 +347,12 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
 
             if let existing = survivors[vehicle.id] {
                 let routeColor = model.routes.first { $0.routeID == vehicle.routeID }?.color ?? tintColor
-                existing.update(tripStatus: tripStatus, coordinate: vehicle.coordinate, routeColor: routeColor)
+                let estimate = estimates[vehicle.id]
+                existing.update(tripStatus: tripStatus, coordinate: vehicle.coordinate, routeColor: routeColor, movesMarker: estimate == nil)
                 if let view = mapView.view(for: existing) as? PulsingVehicleAnnotationView {
                     view.realTimeAnnotationColor = routeColor
                     view.applyTripStatus(tripStatus)
+                    view.applyEstimate(estimate)
                 }
                 next.append(existing)
             } else {
@@ -326,7 +362,7 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
                     routeColor: model.routes.first { $0.routeID == vehicle.routeID }?.color ?? tintColor,
                     departureID: vehicle.departureID,
                     tripStatus: tripStatus,
-                    coordinate: vehicle.coordinate
+                    coordinate: estimates[vehicle.id]?.coordinate ?? vehicle.coordinate
                 )
                 next.append(annotation)
                 toAdd.append(annotation)
@@ -338,17 +374,41 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
         if !toAdd.isEmpty { mapView.addAnnotations(toAdd) }
         annotations = next
 
-        applyVehicleZPriority()
+        applyVehicleZPriority(focusedRouteID: focus?.focusedRouteID)
     }
 
     /// Raises the focused route's marker above the rest. Applied both here
     /// (so a vehicle added or updated mid-refresh gets the right priority
     /// immediately) and from `restyleOverlays()` (so a chip/marker tap re-styles
-    /// markers already on the map).
-    private func applyVehicleZPriority() {
+    /// markers already on the map). `focusedRouteID` is passed in, as for
+    /// `apply(style:to:focusedRouteID:)`: the restyle runs before `focus` holds it.
+    private func applyVehicleZPriority(focusedRouteID: RouteID?) {
         for annotation in annotations {
             guard let view = mapView.view(for: annotation) as? PulsingVehicleAnnotationView else { continue }
-            view.zPriority = (annotation.routeID == focus?.focusedRouteID) ? .max : .defaultUnselected
+            view.zPriority = (annotation.routeID == focusedRouteID) ? .max : .defaultUnselected
+        }
+    }
+
+    // MARK: - Estimation
+
+    private func refreshEstimationInputs() {
+        vehicleEstimation?.refresh(vehicles: model.vehicles, serverClock: serverClock) { departureProvider?($0) }
+    }
+
+    private func apply(estimates: [String: VehicleEstimate], previous: [String: VehicleEstimate]) {
+        for annotation in annotations {
+            let view = mapView.view(for: annotation) as? PulsingVehicleAnnotationView
+            if let estimate = estimates[annotation.id] {
+                VehicleCoordinateUpdate.follow(
+                    annotation, to: estimate.coordinate, snap: estimate.shouldSnap,
+                    duration: VehicleEstimationDriver.glideDuration(for: estimate), in: mapView
+                )
+                view?.applyEstimate(estimate)
+            } else if previous[annotation.id] != nil {
+                // Back to the feed; the next arrivals poll moves it there.
+                if let status = annotation.tripStatus { view?.applyTripStatus(status) }
+                view?.applyEstimate(nil)
+            }
         }
     }
 
@@ -357,22 +417,11 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
     private func syncRouteOverlays() {
         let wantedRouteIDs = Set(model.routes.map(\.routeID))
 
-        // Drop lines for routes that have left the arrival set.
-        let stale = overlays.filter { !wantedRouteIDs.contains($0.routeID) }
-        if !stale.isEmpty {
-            mapView.removeOverlays(stale)
-            overlays.removeAll { !wantedRouteIDs.contains($0.routeID) }
-        }
-        let staleArrows = directionArrowAnnotations.filter {
-            guard let routeID = $0.routeID else { return true }
-            return !wantedRouteIDs.contains(routeID)
-        }
-        if !staleArrows.isEmpty {
-            mapView.removeAnnotations(staleArrows)
-            directionArrowAnnotations.removeAll {
-                guard let routeID = $0.routeID else { return true }
-                return !wantedRouteIDs.contains(routeID)
-            }
+        // Drop lines for routes that have left the arrival set. The rest are
+        // drawn again, since a route leaving a shared street gives it back.
+        if shapes.keys.contains(where: { !wantedRouteIDs.contains($0) }) {
+            shapes = shapes.filter { wantedRouteIDs.contains($0.key) }
+            drawShapes()
         }
         drawnShapeIDsByRoute = drawnShapeIDsByRoute.filter { wantedRouteIDs.contains($0.key) }
 
@@ -405,7 +454,11 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
                 }
                 return
             }
-            self.addShape(coordinates: coordinates, routeID: route.routeID)
+            // Suppressed since the fetch began: drawing now would put the line over
+            // the trip that has the map. Unsuppressing clears the pins and refetches.
+            guard !self.isSuppressed else { return }
+            self.shapes[route.routeID] = coordinates
+            self.drawShapes()
         }
         shapeTasks.append(task)
     }
@@ -418,20 +471,75 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
         for task in shapeTasks { await task.value }
     }
 
-    private func addShape(coordinates: [CLLocationCoordinate2D], routeID: RouteID) {
-        // Casing first so the colored core draws above it.
-        let casing = RouteShapeOverlay.make(coordinates: coordinates, routeID: routeID, isCasing: true)
-        let core = RouteShapeOverlay.make(coordinates: coordinates, routeID: routeID, isCasing: false)
-        overlays.append(contentsOf: [casing, core])
-        mapView.addOverlays([casing, core], level: .aboveRoads)
+    /// Lays the routes out across the streets they share, then draws them.
+    ///
+    /// Every route, not just one that changed: a route arriving on a street moves
+    /// the ones already on it over, and one leaving lets them back.
+    private func drawShapes() {
+        // In a fixed order, not the model's: that follows the soonest arrival, which
+        // rolls over as buses depart, and would swap the lines' sides on a redraw.
+        let routeIDs = Set(model.routes.map(\.routeID))
+        lanes = RouteLanes(shapes: shapes.filter { routeIDs.contains($0.key) })
+        redrawLanes()
+    }
 
-        let color = model.routes.first { $0.routeID == routeID }?.color ?? tintColor
-        let arrows = PolylineDirectionArrows.placements(along: coordinates).map {
-            PolylineArrowAnnotation(placement: $0, tintColor: color, routeID: routeID)
+    /// Draws the routes that share a street a lane apart at the map's zoom; see
+    /// `RouteLaneLayout`. A line already drawn down the middle of its street, and
+    /// staying there, is left as it is: it doesn't depend on the zoom.
+    ///
+    /// The offset goes into the overlay's coordinates rather than into a renderer
+    /// that draws for itself, so the line stays a plain `MKPolylineRenderer`; see
+    /// `RouteLinePart`. That ties it to a zoom, so `viewportDidChange` comes back
+    /// here when the zoom moves far enough.
+    private func redrawLanes() {
+        let scale = screenScale
+        laneScale = scale
+
+        let drawn = Dictionary(grouping: overlays, by: \.routeID)
+        var added: [RouteShapeOverlay] = []
+        overlays = model.routes.flatMap { route -> [RouteShapeOverlay] in
+            let isShared = lanes.sharedRouteIDs.contains(route.routeID)
+            if !isShared, !offsetRouteIDs.contains(route.routeID), let lines = drawn[route.routeID] {
+                return lines
+            }
+            guard let coordinates = lanes.coordinates(for: route.routeID, screenScale: scale) else { return [] }
+            // Bottom to top: casing, the colored core above it, then its chevrons.
+            let parts = [RouteLinePart.casing, .core, .arrows].map {
+                RouteShapeOverlay.make(coordinates: coordinates, routeID: route.routeID, part: $0)
+            }
+            added += parts
+            return parts
         }
-        directionArrowAnnotations.append(contentsOf: arrows)
-        mapView.addAnnotations(arrows)
-        restyleDirectionArrows(focusedRouteID: focus?.focusedRouteID)
+        offsetRouteIDs = lanes.sharedRouteIDs
+
+        let kept = Set(overlays.map(ObjectIdentifier.init))
+        let replaced = drawn.values.joined().filter { !kept.contains(ObjectIdentifier($0)) }
+        // Before the overlays, so the arrows' first draw already knows where the stops are.
+        refreshArrowMarkers()
+        // Added before the old lines go, so there's no frame without either.
+        mapView.addOverlays(added, level: .aboveRoads)
+        mapView.removeOverlays(Array(replaced))
+    }
+
+    /// Lanes stay put within a quarter of a zoom level, where they are still about
+    /// a line's width apart; past that they are drawn again for the new zoom.
+    ///
+    /// - Returns: Whether they were drawn again.
+    private func redrawLanesIfZoomMoved() -> Bool {
+        guard !offsetRouteIDs.isEmpty, let scale = screenScale,
+              RouteLanes.needsRedraw(drawnAt: laneScale, now: scale) else { return false }
+        redrawLanes()
+        return true
+    }
+
+    /// Screen points per map point, or nil while the map has no size.
+    private var screenScale: CGFloat? {
+        let scale = RouteArrowContext.screenScale(of: mapView)
+        return scale.isFinite && scale > 0 ? scale : nil
+    }
+
+    private func refreshArrowMarkers() {
+        arrowContext.refresh(from: mapView, redrawing: overlays)
     }
 
     // MARK: - Focus restyling
@@ -452,68 +560,61 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
             }
         }
         if !routesNeedingReadd.isEmpty {
-            // Re-add a route's casing AND core together, in their original
-            // casing-first order — even when only one half actually needed a
-            // fresh `rendererFor` round trip. Re-adding just one half would move
-            // only it to the top of the overlay stack and invert the pair's
-            // z-order.
+            // Re-add all of a route's parts together, in their original
+            // casing-first order — even when only one actually needed a fresh
+            // `rendererFor` round trip. Re-adding just one would move only it
+            // to the top of the overlay stack and invert the route's z-order.
             let needsReadd = overlays.filter { routesNeedingReadd.contains($0.routeID) }
             mapView.removeOverlays(needsReadd)
             mapView.addOverlays(needsReadd, level: .aboveRoads)
         }
-        restyleDirectionArrows(focusedRouteID: focusedRouteID)
-        applyVehicleZPriority()
+        applyVehicleZPriority(focusedRouteID: focusedRouteID)
     }
 
-    private func restyleDirectionArrows(focusedRouteID: RouteID?) {
-        for annotation in directionArrowAnnotations {
-            annotation.alpha = (focusedRouteID == nil || annotation.routeID == focusedRouteID)
-                ? Style.normalAlpha
-                : Style.dimmedAlpha
-            mapView.view(for: annotation)?.alpha = annotation.alpha
-        }
-    }
-
-    private func apply(style overlay: RouteShapeOverlay, to renderer: MKPolylineRenderer, focusedRouteID: RouteID? = nil) {
-        let focusedRouteID = focusedRouteID ?? focus?.focusedRouteID
+    /// `focusedRouteID` has no default, and `nil` means no route is focused. The
+    /// focus sink runs in `willSet`, while `focus.focusedRouteID` still holds the
+    /// route being cleared, so falling back to it kept every line styled for
+    /// that route after the rider cleared focus.
+    private func apply(style overlay: RouteShapeOverlay, to renderer: MKPolylineRenderer, focusedRouteID: RouteID?) {
         let isFocused = overlay.routeID == focusedRouteID
-        let color = model.routes.first { $0.routeID == overlay.routeID }?.color ?? tintColor
+        let color = routeColor(for: overlay.routeID)
 
         let coreWidth = isFocused ? Style.focusedCoreWidth : Style.coreWidth
-        renderer.lineWidth = overlay.isCasing ? coreWidth + Style.casingExtraWidth : coreWidth
+        renderer.lineWidth = overlay.isCasing ? coreWidth + RouteArrowStyle.casingExtraWidth : coreWidth
         // The casing is what keeps a route-colored line legible over the basemap.
-        renderer.strokeColor = overlay.isCasing ? .white : color
+        renderer.strokeColor = overlay.isCasing ? RouteArrowStyle.casingColor(for: color) : color
         renderer.lineCap = .round
         renderer.lineJoin = .round
         renderer.alpha = (focusedRouteID == nil || isFocused) ? Style.normalAlpha : Style.dimmedAlpha
     }
 
+    private func routeColor(for routeID: RouteID) -> UIColor {
+        model.routes.first { $0.routeID == routeID }?.color ?? tintColor
+    }
+
     private func removeAllContent() {
         mapView.removeOverlays(overlays)
         mapView.removeAnnotations(annotations)
-        mapView.removeAnnotations(directionArrowAnnotations)
         overlays.removeAll()
         annotations.removeAll()
-        directionArrowAnnotations.removeAll()
+        shapes.removeAll()
+        lanes = .empty
+        laneScale = nil
+        offsetRouteIDs.removeAll()
     }
 
     // MARK: - MapLayer conformance
 
     func renderer(for overlay: MKOverlay, in mapView: MKMapView) -> MKOverlayRenderer? {
         guard let overlay = overlay as? RouteShapeOverlay else { return nil }
-        let renderer = MKPolylineRenderer(polyline: overlay)
-        apply(style: overlay, to: renderer)
+        let renderer = overlay.part == .arrows
+            ? RouteArrowRenderer(polyline: overlay, routeColor: routeColor(for: overlay.routeID), context: arrowContext)
+            : MKPolylineRenderer(polyline: overlay)
+        apply(style: overlay, to: renderer, focusedRouteID: focus?.focusedRouteID)
         return renderer
     }
 
     func annotationView(for annotation: MKAnnotation, in mapView: MKMapView) -> MKAnnotationView? {
-        if annotation is PolylineArrowAnnotation {
-            return mapView.dequeueReusableAnnotationView(
-                withIdentifier: PolylineArrowAnnotationView.reuseIdentifier,
-                for: annotation
-            )
-        }
-
         guard let annotation = annotation as? StopVehicleAnnotation else { return nil }
         let view = mapView.dequeueReusableAnnotationView(
             withIdentifier: MKMapView.reuseIdentifier(for: PulsingVehicleAnnotationView.self),
@@ -569,16 +670,6 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
         return [formatters.accessibilityLabelForArrivalDeparture(routeAndHeadsign: routeAndHeadsign), vehicle].joined(separator: ", ")
     }
 
-    /// Relative-time formatter for "position updated 12s ago". Held statically —
-    /// constructing one per callout is measurably wasteful and they are stateless.
-    private static let updatedFormatter: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        // `.abbreviated` ("12s ago"), not `.short` ("12 sec. ago") — the design's
-        // freshness line, and short enough not to wrap under the countdown.
-        formatter.unitsStyle = .abbreviated
-        return formatter
-    }()
-
     /// "Vehicle NNNN" — see the spec's callout content list.
     private static let vehicleLabelFormat = OBALoc(
         "vehicle_callout.vehicle_label_fmt",
@@ -606,7 +697,7 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
             statusColor: status.color,
             // There is no `Formatters.formattedLastUpdated`. `ArrivalDeparture`
             // carries `lastUpdated: Date` (:35); format it here.
-            updatedText: Self.updatedFormatter.localizedString(for: departure.lastUpdated, relativeTo: Date()),
+            updatedText: RelativeDateTimeFormatter.vehiclePositionAge.localizedString(for: departure.lastUpdated, relativeTo: Date()),
             routeColor: annotation.routeColor,
             onFollow: { [weak self] in self?.onFollowTrip?(departure) }
         )
@@ -618,12 +709,24 @@ final class StopRouteFocusMapLayer: NSObject, MapLayer {
 
     func deactivate() { end() }
 
-    /// Selection-driven, not viewport-driven.
-    func viewportDidChange(_ mapRect: MKMapRect?) { }
+    /// Selection-driven, not viewport-driven. A new zoom only lays the arrows and
+    /// the lanes of shared streets out again: they are sized and spaced in screen points.
+    func viewportDidChange(_ mapRect: MKMapRect?) {
+        guard focus != nil else { return }
+        // Lines drawn again come with fresh arrows.
+        if !redrawLanesIfZoomMoved() {
+            arrowContext.refreshScale(from: mapView, redrawing: overlays)
+        }
+    }
+
+    func stopMarkersDidChange() {
+        guard focus != nil else { return }
+        refreshArrowMarkers()
+    }
 
     func mapAnnotationsWereCleared() {
         guard focus != nil else { return }
-        mapView.addAnnotations(annotations + directionArrowAnnotations)
+        mapView.addAnnotations(annotations)
     }
 
     func mapOverlaysWereCleared() {

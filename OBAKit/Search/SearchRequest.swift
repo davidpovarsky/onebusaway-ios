@@ -25,6 +25,18 @@ public enum SearchError: Error, LocalizedError, Equatable {
     }
 }
 
+extension DecodingError {
+    /// True when a vehicle response is missing `tripId` on its own entry: the
+    /// vehicle is in the region but isn't on any trip right now.
+    ///
+    /// Checks the coding path, so a `tripId` missing from some other object in
+    /// the payload still surfaces as the decode failure it is.
+    var isVehicleEntryMissingTripID: Bool {
+        guard case let .keyNotFound(key, context) = self else { return false }
+        return key.stringValue == "tripId" && context.codingPath.map(\.stringValue) == ["data", "entry"]
+    }
+}
+
 // MARK: - SearchType
 
 /// Describes what kind of search the user is performing.
@@ -79,6 +91,7 @@ public class SearchResponse: NSObject {
 
 public class SearchManager: NSObject {
     private let application: Application
+    private var searchGeneration: UInt64 = 0
 
     public init(application: Application) {
         self.application = application
@@ -101,24 +114,30 @@ public class SearchManager: NSObject {
     /// double alert the `.vehicleID` rule above exists to avoid. It now propagates
     /// like every other failure and lands in the same branch.
     public func search(request: SearchRequest) async {
-        if request.searchType == .vehicleID {
-            ProgressHUD.show()
-        }
+        guard !Task.isCancelled else { return }
+
+        searchGeneration &+= 1
+        let generation = searchGeneration
+
+        let loadingToken = request.searchType == .vehicleID ? LoadingOverlayPresenter.show() : nil
         defer {
-            if request.searchType == .vehicleID {
-                ProgressHUD.dismiss()
+            if let loadingToken {
+                LoadingOverlayPresenter.dismiss(token: loadingToken)
             }
         }
 
         do {
             guard let response = try await fetchResults(for: request) else { return }
+            guard !Task.isCancelled, generation == searchGeneration else { return }
             application.mapRegionManager.searchResponse = response
         } catch {
+            guard !Task.isCancelled, !error.isCancellation, generation == searchGeneration else { return }
             switch request.searchType {
             case .address:
                 application.mapRegionManager.searchResponse = SearchResponse(request: request, results: [], boundingRegion: nil, error: error)
             case .stopNumber:
                 await application.displayError(error)
+                guard !Task.isCancelled, generation == searchGeneration else { return }
                 application.mapRegionManager.searchResponse = SearchResponse(request: request, results: [], boundingRegion: nil, error: error)
             case .route, .vehicleID:
                 await application.displayError(error)
@@ -145,7 +164,7 @@ public class SearchManager: NSObject {
     private func fetchAddress(request: SearchRequest) async throws -> SearchResponse? {
         guard
             let apiService = application.apiService,
-            let mapRect = application.mapRegionManager.lastVisibleMapRect
+            let mapRect = LaunchMapCamera.validMapRect(application.mapRegionManager.lastVisibleMapRect)
         else { return nil }
 
         let results = try await apiService.getPlacemarks(query: request.query, region: MKCoordinateRegion(mapRect))
@@ -160,9 +179,9 @@ public class SearchManager: NSObject {
 
         // Fall back to the current region's service rect or coordinate if the visible map rect is not yet recorded.
         let circularRegion: CLCircularRegion
-        if let mapRect = application.mapRegionManager.lastVisibleMapRect {
+        if let mapRect = LaunchMapCamera.validMapRect(application.mapRegionManager.lastVisibleMapRect) {
             circularRegion = CLCircularRegion(mapRect: mapRect)
-        } else if let serviceRect = application.regionsService.currentRegion?.serviceRect {
+        } else if let serviceRect = LaunchMapCamera.validServiceRect(for: application.regionsService.currentRegion) {
             circularRegion = CLCircularRegion(mapRect: serviceRect)
         } else if let currentRegion = application.regionsService.currentRegion {
             circularRegion = CLCircularRegion(
@@ -182,18 +201,45 @@ public class SearchManager: NSObject {
     }
 
     private func fetchStopNumber(request: SearchRequest) async throws -> SearchResponse? {
-        guard
-            let apiService = application.apiService,
-            let serviceRect = application.regionsService.currentRegion?.serviceRect
-        else { return nil }
+        let region = application.regionsService.currentRegion
+        let searchRect = LaunchMapCamera.validServiceRect(for: region)
+            ?? LaunchMapCamera.validMapRect(application.mapRegionManager.lastVisibleMapRect)
+        if let apiService = application.apiService, let searchRect {
+            do {
+                // Span over the region's full service rect — not a 15 km radius bubble.
+                // Same stop codes at distant agencies otherwise never reach disambiguation (#1432).
+                let stops = try await apiService.getStops(
+                    region: MKCoordinateRegion(searchRect),
+                    query: request.query
+                ).list
+                return SearchResponse(request: request, results: stops, boundingRegion: nil, error: nil)
+            } catch {
+                if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                    throw error
+                }
+                let category = ErrorClassifier.category(for: error)
+                guard category == .offline || category == .timeout else {
+                    throw error
+                }
+                let cachedStops = await cachedStops(matchingCode: request.query, regionId: region?.regionIdentifier)
+                if !cachedStops.isEmpty {
+                    return SearchResponse(request: request, results: cachedStops, boundingRegion: nil, error: nil)
+                }
+                throw error
+            }
+        }
 
-        // Span over the region's full service rect — not a 15 km radius bubble.
-        // Same stop codes at distant agencies otherwise never reach disambiguation (#1432).
-        let stops = try await apiService.getStops(
-            region: MKCoordinateRegion(serviceRect),
-            query: request.query
-        ).list
-        return SearchResponse(request: request, results: stops, boundingRegion: nil, error: nil)
+        let cachedStops = await cachedStops(matchingCode: request.query, regionId: region?.regionIdentifier)
+        return cachedStops.isEmpty ? nil : SearchResponse(request: request, results: cachedStops, boundingRegion: nil, error: nil)
+    }
+
+    private func cachedStops(matchingCode query: String, regionId: Int?) async -> [Stop] {
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedQuery.isEmpty, let regionId, let repository = application.stopCacheRepository else { return [] }
+        return await Task.detached(priority: .userInitiated) {
+            repository.stops(codePrefix: trimmedQuery, regionId: regionId)
+                .filter { $0.code.caseInsensitiveCompare(trimmedQuery) == .orderedSame }
+        }.value
     }
 
     private func fetchVehicleID(request: SearchRequest) async throws -> SearchResponse? {
@@ -219,7 +265,13 @@ public class SearchManager: NSObject {
         // throw sends it to the `.vehicleID` branch of `search(request:)`, which is
         // where every other vehicle-search failure is already alerted, and lets the
         // SwiftUI sheet report it as the error it is.
-        let vehicle = try await apiService.getVehicle(vehicleID: vehicleID).entry
-        return SearchResponse(request: request, results: [vehicle], boundingRegion: nil, error: nil)
+        do {
+            let vehicle = try await apiService.getVehicle(vehicleID: vehicleID).entry
+            return SearchResponse(request: request, results: [vehicle], boundingRegion: nil, error: nil)
+        } catch let error as DecodingError where error.isVehicleEntryMissingTripID {
+            // VehicleStatus requires `tripId`; when absent the vehicle exists in the
+            // region but isn't assigned to any trip. Match `SearchViewModel.selectVehicle`.
+            throw SearchError.noTripsAvailable
+        }
     }
 }

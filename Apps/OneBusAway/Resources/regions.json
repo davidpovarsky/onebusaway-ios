@@ -8,7 +8,11 @@
         "id": 0,
         "regionName": "Tampa Bay",
         "sidecarBaseUrl": "https://sidecar.onebusaway.org",
-        "plausibleAnalyticsServerUrl": "https://analytics.tampa.onebusawaycloud.com/api",
+        "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": {
+          "url": "https://analytics.onebusawaycloud.com",
+          "id": "34c436d4-9df1-49ca-81a5-6a0dc0e2bfb1"
+        },
         "obaBaseUrl": "https://api.tampa.onebusawaycloud.com/",
         "siriBaseUrl": null,
         "bounds": [
@@ -62,6 +66,10 @@
         "regionName": "Puget Sound",
         "sidecarBaseUrl": "https://sidecar.onebusaway.org",
         "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": {
+          "url": "https://analytics.onebusawaycloud.com",
+          "id": "1678b0f2-e7e7-46bf-9027-d609895f8d58"
+        },
         "obaBaseUrl": "https://api.pugetsound.onebusaway.org/",
         "siriBaseUrl": "https://pugetsound.onebusaway.org/onebusaway-api-webapp/siri/",
         "bounds": [
@@ -151,6 +159,7 @@
         "regionName": "MTA New York",
         "sidecarBaseUrl": "https://sidecar.onebusaway.org",
         "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": null,
         "obaBaseUrl": "https://bustime.mta.info/",
         "siriBaseUrl": "https://bustime.mta.info/api/",
         "bounds": [
@@ -173,7 +182,7 @@
         "supportsObaRealtimeApis": false,
         "supportsSiriRealtimeApis": true,
         "active": true,
-        "obaVersionInfo": "",
+        "obaVersionInfo": "2.x",
         "twitterUrl": "https://mobile.twitter.com/nyctbusstop",
         "facebookUrl": "https://www.facebook.com/pages/MTA-New-York-City-Transit/232635164606",
         "experimental": false,
@@ -198,6 +207,7 @@
         "regionName": "Washington, D.C.",
         "sidecarBaseUrl": "https://sidecar.onebusaway.org",
         "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": null,
         "obaBaseUrl": "https://buseta.wmata.com/onebusaway-api-webapp/",
         "siriBaseUrl": "https://buseta.wmata.com/onebusaway-api-webapp/siri/",
         "bounds": [
@@ -239,6 +249,10 @@
         "regionName": "San Diego",
         "sidecarBaseUrl": "https://sidecar.onebusaway.org",
         "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": {
+          "url": "https://analytics.onebusawaycloud.com",
+          "id": "0f8e9d22-7ba2-4a3d-babf-796f4c9ed8d4"
+        },
         "obaBaseUrl": "https://realtime.sdmts.com/api/",
         "siriBaseUrl": null,
         "bounds": [
@@ -292,6 +306,7 @@
         "regionName": "Adelaide Metro",
         "sidecarBaseUrl": "https://sidecar.onebusaway.org",
         "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": null,
         "obaBaseUrl": "https://transit.nautilus-tech.com.au/onebusaway-api-webapp/",
         "siriBaseUrl": null,
         "bounds": [
@@ -380,7 +395,11 @@
         "id": 16,
         "regionName": "Davis, CA",
         "sidecarBaseUrl": "https://sidecar.onebusaway.org",
-        "plausibleAnalyticsServerUrl": "https://analytics.unitrans.onebusawaycloud.com/api",
+        "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": {
+          "url": "https://analytics.onebusawaycloud.com",
+          "id": "f934d27d-f349-4308-8917-6b4e35d340b4"
+        },
         "obaBaseUrl": "https://api.unitrans.onebusawaycloud.com",
         "siriBaseUrl": null,
         "bounds": [
@@ -406,6 +425,96 @@
         "otpBaseUrl": null,
         "otpBaseGraphqlUrl": null,
         "otpContactEmail": null,
+        "supportsEmbeddedSocial": false,
+        "supportsOtpBikeshare": false,
+        "supportsOtpGraphqlBikeshare": false,
+        "paymentAndroidAppId": null,
+        "paymentWarningTitle": null,
+        "paymentWarningBody": null,
+        "paymentiOSAppStoreIdentifier": null,
+        "paymentiOSAppUrlScheme": null,
+        "travelBehaviorDataCollectionEnabled": false,
+        "enrollParticipantsInStudy": false
+      },
+      {
+        "id": 21,
+        "regionName": "Huntsville",
+        "sidecarBaseUrl": "https://sidecar.onebusaway.org",
+        "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": null,
+        "obaBaseUrl": "https://api.onebusawayhsv.com/al_huntsville/",
+        "siriBaseUrl": null,
+        "bounds": [
+          {
+            "lat": 34.73839442,
+            "lon": -86.5922261,
+            "latSpan": 0.054063221,
+            "lonSpan": 0.032373385
+          }
+        ],
+        "language": "en_US",
+        "contactEmail": "admin@onebusawayhsv.com",
+        "supportsObaDiscoveryApis": true,
+        "supportsObaRealtimeApis": true,
+        "supportsSiriRealtimeApis": false,
+        "active": true,
+        "obaVersionInfo": "2.7.1",
+        "twitterUrl": "",
+        "facebookUrl": "",
+        "experimental": true,
+        "stopInfoUrl": null,
+        "open311Servers": [],
+        "otpBaseUrl": null,
+        "otpBaseGraphqlUrl": "https://otp.onebusawayhsv.com/",
+        "otpContactEmail": "admin@onebusawayhsv.com",
+        "supportsEmbeddedSocial": false,
+        "supportsOtpBikeshare": false,
+        "supportsOtpGraphqlBikeshare": false,
+        "paymentAndroidAppId": null,
+        "paymentWarningTitle": null,
+        "paymentWarningBody": null,
+        "paymentiOSAppStoreIdentifier": null,
+        "paymentiOSAppUrlScheme": null,
+        "travelBehaviorDataCollectionEnabled": false,
+        "enrollParticipantsInStudy": false
+      },
+      {
+        "id": 22,
+        "regionName": "Boston",
+        "sidecarBaseUrl": "https://sidecar.onebusaway.org",
+        "plausibleAnalyticsServerUrl": null,
+        "umamiAnalytics": null,
+        "obaBaseUrl": "https://mbta.merrimackcomputer.club/",
+        "siriBaseUrl": null,
+        "bounds": [
+          {
+            "lat": 42.189466499999995,
+            "lon": -71.23758000000001,
+            "latSpan": 1.216738999999997,
+            "lonSpan": 1.221819999999994
+          },
+          {
+            "lat": 42.3568,
+            "lon": -71.081069,
+            "latSpan": 1.5606,
+            "lonSpan": 1.62
+          }
+        ],
+        "language": "en_US",
+        "contactEmail": "luis1944alex@gmail.com",
+        "supportsObaDiscoveryApis": true,
+        "supportsObaRealtimeApis": true,
+        "supportsSiriRealtimeApis": false,
+        "active": true,
+        "obaVersionInfo": "2.7.3|2|7|3||4e80802c99797042de7b861ee1889333e480fa21",
+        "twitterUrl": "",
+        "facebookUrl": "",
+        "experimental": true,
+        "stopInfoUrl": null,
+        "open311Servers": [],
+        "otpBaseUrl": null,
+        "otpBaseGraphqlUrl": "https://mbta-otp.merrimackcomputer.club/otp",
+        "otpContactEmail": "luis1944alex@gmail.com",
         "supportsEmbeddedSocial": false,
         "supportsOtpBikeshare": false,
         "supportsOtpGraphqlBikeshare": false,

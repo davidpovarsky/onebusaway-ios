@@ -24,6 +24,15 @@ nonisolated public final class IsraelMapStressProbe: @unchecked Sendable {
         ProcessInfo.processInfo.environment["ISRAEL_MAP_STRESS_TEST"] == "1"
     }
 
+    /// Where a stress run opens the map.
+    static var testCenter: CLLocationCoordinate2D {
+        let environment = ProcessInfo.processInfo.environment
+        return CLLocationCoordinate2D(
+            latitude: Double(environment["ISRAEL_MAP_TEST_LAT"] ?? "") ?? 31.790,
+            longitude: Double(environment["ISRAEL_MAP_TEST_LON"] ?? "") ?? 35.210
+        )
+    }
+
     private let lock = NSRecursiveLock()
     public private(set) var mapMode: String = "unknown"
     public private(set) var regionID: Int = 0

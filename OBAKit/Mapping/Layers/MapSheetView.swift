@@ -19,13 +19,52 @@ struct MapLayerTile: Identifiable, Equatable {
     let iconName: String
     let isEnabled: Bool
     let unavailableReason: String?
+    let isTapEnabled: Bool
 
-    /// Unavailable blocks turning a layer on; an enabled layer is always switchable off.
-    var isTapEnabled: Bool { unavailableReason == nil || isEnabled }
+    init(
+        id: String,
+        title: String,
+        iconName: String,
+        isEnabled: Bool,
+        unavailableReason: String?,
+        isTapEnabled: Bool? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.iconName = iconName
+        self.isEnabled = isEnabled
+        self.unavailableReason = unavailableReason
+        self.isTapEnabled = isTapEnabled ?? (unavailableReason == nil || isEnabled)
+    }
 
     var subtitle: String {
         if let unavailableReason { return unavailableReason }
         return isEnabled ? Strings.mapLayersStateOn : Strings.mapLayersStateOff
+    }
+
+    /// `layer` as `mapRegionManager` has it now. The Map sheet's tiles and the
+    /// switches in Settings are both built here, so they agree on an
+    /// unavailable layer: it says why, and can be switched off but not on.
+    init(layer: MapLayer, mapRegionManager: MapRegionManager) {
+        let reason: String? = {
+            if case .unavailable(let reason) = layer.availability { return reason }
+            return nil
+        }()
+        self.init(
+            id: layer.id,
+            title: layer.title,
+            iconName: layer.iconName,
+            isEnabled: mapRegionManager.isMapLayerEnabled(id: layer.id),
+            unavailableReason: reason,
+            isTapEnabled: mapRegionManager.canToggleMapLayer(id: layer.id)
+        )
+    }
+
+    /// Whether `layer` gets a tile, or a switch in Settings. Unsupported layers
+    /// get neither: a row for something that can never load isn't a feature,
+    /// it's a bug report.
+    static func isShown(_ layer: MapLayer) -> Bool {
+        layer.availability != .unsupported
     }
 }
 
@@ -51,17 +90,23 @@ struct MapLayerTile: Identifiable, Equatable {
 
     private var cancellables = Set<AnyCancellable>()
 
+    /// Where the Trip Suggestions switch is stored, when this map offers suggestions.
+    /// Only the panel does, so the classic map leaves it `nil` and the row is hidden.
+    private let tripSuggestionDefaults: UserDefaults?
+    /// The stops the hosting map has loaded, when they aren't the manager's own.
     private let stopsProvider: (() -> [Stop])?
 
     init(
         mapRegionManager: MapRegionManager,
         mapViewModel: MapViewModel,
         stopsProvider: (() -> [Stop])? = nil,
+        tripSuggestionDefaults: UserDefaults? = nil,
         onSelectRoute: @escaping (Route) -> Void
     ) {
         self.mapRegionManager = mapRegionManager
         self.mapViewModel = mapViewModel
         self.stopsProvider = stopsProvider
+        self.tripSuggestionDefaults = tripSuggestionDefaults
         self.onSelectRoute = onSelectRoute
         super.init()
 
@@ -114,10 +159,9 @@ struct MapLayerTile: Identifiable, Equatable {
 
     // MARK: - Layers
 
-    /// Layers to show for a group. Unsupported layers are hidden entirely —
-    /// a row for something that can never load isn't a feature, it's a bug report.
+    /// Layers to show for a group; see `MapLayerTile.isShown(_:)`.
     func visibleLayers(in group: MapLayerGroup) -> [MapLayer] {
-        mapRegionManager.mapLayers.filter { $0.group == group && $0.availability != .unsupported }
+        mapRegionManager.mapLayers.filter { $0.group == group && MapLayerTile.isShown($0) }
     }
 
     func isEnabled(_ layer: MapLayer) -> Bool {
@@ -130,17 +174,12 @@ struct MapLayerTile: Identifiable, Equatable {
     }
 
     func tiles(in group: MapLayerGroup) -> [MapLayerTile] {
-        visibleLayers(in: group).map { layer in
-            let reason: String? = {
-                if case .unavailable(let reason) = layer.availability { return reason }
-                return nil
-            }()
-            return MapLayerTile(id: layer.id, title: layer.title, iconName: layer.iconName, isEnabled: isEnabled(layer), unavailableReason: reason)
-        }
+        visibleLayers(in: group).map { MapLayerTile(layer: $0, mapRegionManager: mapRegionManager) }
     }
 
     func toggle(_ tile: MapLayerTile) {
-        guard let layer = mapRegionManager.mapLayer(id: tile.id) else { return }
+        guard mapRegionManager.canToggleMapLayer(id: tile.id),
+              let layer = mapRegionManager.mapLayer(id: tile.id) else { return }
         setEnabled(!tile.isEnabled, layer: layer)
     }
 
@@ -191,6 +230,24 @@ struct MapLayerTile: Identifiable, Equatable {
         mapRegionManager.mapViewShowsPointsOfInterest = shows
     }
 
+    // MARK: - Trip Suggestions
+
+    var showsTripSuggestionsSetting: Bool { tripSuggestionDefaults != nil }
+
+    var tripSuggestionsEnabled: Bool {
+        guard let tripSuggestionDefaults else { return false }
+        return TripSuggestionSettings.isEnabled(userDefaults: tripSuggestionDefaults)
+    }
+
+    func setTripSuggestionsEnabled(_ enabled: Bool) {
+        guard let tripSuggestionDefaults else { return }
+        objectWillChange.send()
+        TripSuggestionSettings.setEnabled(enabled, userDefaults: tripSuggestionDefaults)
+        if enabled {
+            mapViewModel.requestFullAccuracyForTripSuggestions()
+        }
+    }
+
     // MARK: - Routes on Map
 
     /// `showZoomWarning` rather than `mapRegionManager.zoomInStatus`: the panel
@@ -231,7 +288,6 @@ struct MapSheetView: View {
         _model = StateObject(wrappedValue: model())
     }
 
-    private static let sheetBackground = Color(uiColor: .systemGroupedBackground)
     private static let gridSpacing: CGFloat = 12
 
     var body: some View {
@@ -247,23 +303,29 @@ struct MapSheetView: View {
                     if model.showsRangeChips {
                         RentalRangeChipRow(presets: model.rangeFilterPresets, selectedID: model.selectedRangePresetID) { model.selectRangePreset(id: $0) }
                     }
+                    if model.showsTripSuggestionsSetting {
+                        tripSuggestionsCard
+                    }
                     pointsOfInterestCard
                 }
                 .padding(16)
             }
-            .background(Self.sheetBackground)
+            .mapSheetBackground()
             .navigationTitle(OBALoc("map_sheet.title", value: "Map", comment: "Title of the Map sheet"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if model.showsResetButton {
-                        Button(OBALoc("map_sheet.reset", value: "Reset", comment: "Button restoring the default map layer configuration")) {
+                        Button {
                             model.resetToDefaults()
+                        } label: {
+                            // The icon lets the item join a vertical bar (iPhone Duo).
+                            Label(OBALoc("map_sheet.reset", value: "Reset", comment: "Button restoring the default map layer configuration"), systemImage: "arrow.counterclockwise")
                         }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(Strings.done) { dismiss() }
+                    SheetDismissButton(.done) { dismiss() }
                 }
             }
         }
@@ -293,6 +355,7 @@ struct MapSheetView: View {
         VStack(alignment: .leading, spacing: 6) {
             NavigationLink {
                 RoutesOnMapView(model: model)
+                    .mapSheetBackground()
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
@@ -338,6 +401,30 @@ struct MapSheetView: View {
         }
     }
 
+    // MARK: - Trip Suggestions
+
+    /// Under the transit layers because it's about riding transit, with a footer
+    /// saying what it does, as the Routes on Map card has.
+    private var tripSuggestionsCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(get: { model.tripSuggestionsEnabled }, set: { model.setTripSuggestionsEnabled($0) })) {
+                Label(
+                    OBALoc("map_sheet.trip_suggestions", value: "Trip Suggestions", comment: "Map sheet switch that lets the app offer to track the trip the rider seems to be riding."),
+                    systemImage: "bus"
+                )
+            }
+            .mapSheetCard()
+            Text(OBALoc(
+                "map_sheet.trip_suggestions_footer",
+                value: "Offer to track your trip when you’re riding a bus. Requires Precise Location.",
+                comment: "Footer under the Trip Suggestions switch in the Map sheet."
+            ))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 16)
+        }
+    }
+
     // MARK: - Points of Interest
 
     private var pointsOfInterestCard: some View {
@@ -352,6 +439,13 @@ struct MapSheetView: View {
 }
 
 private extension View {
+    /// Every screen in the sheet's stack wears this, root and pushed alike: left
+    /// to the sheet's Liquid Glass, a pushed screen washes out to mid-grey over a
+    /// dark map, too light for white text.
+    func mapSheetBackground() -> some View {
+        containerBackground(Color(uiColor: .systemGroupedBackground), for: .navigation)
+    }
+
     /// The sheet's full-width cards share the layer tiles' fill and corners, so
     /// they stand out from the grouped background in dark mode too.
     func mapSheetCard() -> some View {

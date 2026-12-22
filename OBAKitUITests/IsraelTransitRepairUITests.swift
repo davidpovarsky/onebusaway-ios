@@ -51,7 +51,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
             app.searchFields["oba.search_bar"],
             app.otherElements["oba.search_bar"].searchFields.firstMatch,
             app.searchFields.firstMatch,
-            app.buttons["oba.search_pill"],
+            app.buttons["home_search_button"],
             app.buttons["חפש קו או תחנה"],
             app.buttons["Search routes and stops"]
         ]
@@ -138,7 +138,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertTrue(map.exists, "SwiftUI Map must be present on launch")
 
         let searchPill = [
-            app.buttons["oba.search_pill"],
+            app.buttons["home_search_button"],
             app.buttons["oba.search_bar"],
             app.buttons["לאן תרצה לנסוע?"],
             app.buttons["חפש קו או תחנה"],
@@ -216,7 +216,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
         XCTAssertTrue(try locateAndVerifyMap().exists)
 
         let search = try XCTUnwrap([
-            app.buttons["oba.search_pill"], app.buttons["oba.search_bar"],
+            app.buttons["home_search_button"], app.buttons["oba.search_bar"],
             app.buttons["לאן תרצה לנסוע?"], app.buttons["חפש קו או תחנה"],
             app.buttons["Search routes and stops"], app.searchFields.firstMatch
         ].first(where: { $0.waitForExistence(timeout: 5) }))
@@ -478,7 +478,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
                   useRouteFixture: true)
         XCTAssertTrue(try locateAndVerifyMap().exists)
         let search = try XCTUnwrap([
-            app.buttons["oba.search_pill"], app.searchFields["oba.search_field"],
+            app.buttons["home_search_button"], app.searchFields["oba.search_field"],
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
         ].first(where: { $0.waitForExistence(timeout: 3) }))
         XCTAssertTrue(search.isEnabled)
@@ -566,7 +566,7 @@ final class IsraelTransitRepairUITests: XCTestCase {
         )
         XCTAssertTrue(try locateAndVerifyMap().exists)
         let search = try XCTUnwrap([
-            app.buttons["oba.search_pill"], app.searchFields["oba.search_field"],
+            app.buttons["home_search_button"], app.searchFields["oba.search_field"],
             app.searchFields["oba.search_bar"], app.buttons["oba.search_bar"]
         ].first(where: { $0.waitForExistence(timeout: 3) }))
         if useMapPanel {

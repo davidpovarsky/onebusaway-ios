@@ -24,7 +24,7 @@ enum StopPageLifecycleKeys {
 /// FloatingPanel sheet offer pull-to-refresh, the map sheet refreshes from its
 /// toolbar button only, so that one modifier stays with each caller.
 private struct StopPageLifecycleModifier: ViewModifier {
-    @ObservedObject var viewModel: StopViewModel
+    let viewModel: StopViewModel
     let userDefaults: UserDefaults
     /// The confirmation to show, or `nil` for none. The text arrives already
     /// localized: the occasions that raise it — a Live Activity starting, a
@@ -34,11 +34,24 @@ private struct StopPageLifecycleModifier: ViewModifier {
 
     @State private var didSeedMode = false
 
+    /// Set on the map panel's stop sheet. Always false where the page is pushed,
+    /// which disappears when covered.
+    @Environment(\.isCoveredBySheet) private var isCoveredBySheet
+
     func body(content: Content) -> some View {
         content
             .task { await viewModel.start() }
             .onAppear(perform: seedLastUsedModeIfNeeded)
             .onDisappear { viewModel.deactivate() }
+            // A sheet over this one hides it without making it disappear. Stop
+            // polling under it, and refresh on the way back.
+            .onChange(of: isCoveredBySheet) { _, isCovered in
+                if isCovered {
+                    viewModel.deactivate()
+                } else {
+                    Task { await viewModel.start() }
+                }
+            }
             .overlay(alignment: .bottom) {
                 if let transientToast {
                     Text(transientToast)

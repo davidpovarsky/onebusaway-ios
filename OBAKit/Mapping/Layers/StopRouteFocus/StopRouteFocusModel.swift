@@ -58,6 +58,11 @@ struct StopRouteFocusModel {
         /// snapshotting one here — the annotation REQUIRES a non-nil
         /// `TripStatus`, see Task 7.
         let departureID: String
+        /// This vehicle's own trip and shape, for estimating where it is: the
+        /// route's line is drawn from one departure's shape, which another trip
+        /// on the route need not share. `nil` leaves the vehicle unestimated.
+        var tripID: String?
+        var shapeID: String?
     }
 
     let routes: [DrawnRoute]
@@ -125,18 +130,26 @@ struct StopRouteFocusModel {
                 routeID: departure.routeID,
                 coordinate: coordinate,
                 orientation: departure.orientation,
-                departureID: departure.id
+                departureID: departure.id,
+                tripID: departure.tripID,
+                shapeID: departure.shapeID
             ))
             routesWithVehicles.insert(departure.routeID)
         }
 
         let routes = drawnRouteIDs.compactMap { routeID -> DrawnRoute? in
             guard let soonest = soonestByRoute[routeID] else { return nil }
+            // The soonest departure's trip may be unresolved, leaving its
+            // shape nil even though a later departure on the same route has
+            // one. Fall back to the first resolved shape on the route so the
+            // line still draws; the route's line is drawn from a single
+            // departure's shape by design.
+            let shapeID = soonest.shapeID ?? upcoming.first { $0.routeID == routeID && $0.shapeID != nil }?.shapeID
             return DrawnRoute(
                 routeID: routeID,
                 shortName: soonest.routeShortName,
                 color: soonest.routeColor,
-                shapeID: soonest.shapeID,
+                shapeID: shapeID,
                 hasLiveVehicle: routesWithVehicles.contains(routeID)
             )
         }
@@ -147,9 +160,9 @@ struct StopRouteFocusModel {
 
 extension ArrivalDeparture: MapDepartureEntry {
 
-    var routeColor: UIColor { route.color ?? ThemeColors.shared.brand }
+    var routeColor: UIColor { route?.color ?? ThemeColors.shared.brand }
 
-    var shapeID: String? { trip.shapeID }
+    var shapeID: String? { trip?.shapeID }
 
     /// `position` is the extrapolated current location and is what the map should
     /// draw; `lastKnownLocation` is the raw last report. Prefer the former.

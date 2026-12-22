@@ -27,11 +27,16 @@ struct OnboardingFlowView: View {
         self.steps = steps
         self.store = store
         self.onFinished = onFinished
-        self._regionPickerCoordinator = StateObject(wrappedValue: RegionPickerCoordinator(regionsService: application.regionsService))
+        self._regionPickerCoordinator = StateObject(
+            wrappedValue: RegionPickerCoordinator(
+                regionsService: application.regionsService,
+                userDataStore: application.userDataStore
+            )
+        )
     }
 
     /// Single-step mode: no progress bar; step views may adapt further
-    /// (see `OnboardingNotificationsView`'s NEW badge and "Maybe Later" copy).
+    /// (see `OnboardingNotificationsView`'s NEW badge).
     private var isSingleStep: Bool { steps.count == 1 }
 
     private var progress: (index: Int, total: Int)? {
@@ -61,6 +66,8 @@ struct OnboardingFlowView: View {
             OnboardingRegionView(progress: progress, regionProvider: regionPickerCoordinator, advance: { advance() })
         case .notifications:
             OnboardingNotificationsView(progress: progress, advance: { advance() })
+        case .mapPanelIntro:
+            OnboardingMapPanelIntroView(progress: progress, advance: { advance() })
         case .done:
             OnboardingDoneView(
                 progress: progress,

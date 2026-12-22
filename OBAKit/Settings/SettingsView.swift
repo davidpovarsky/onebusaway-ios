@@ -8,12 +8,15 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 import OBAKitCore
 
 /// The Settings form. Every switch writes through `SettingsViewModel` as it
-/// changes; the Done button, toasts and the share sheet belong to `SettingsViewController`.
+/// changes; the Done button, toasts and the share sheet belong to the hosting
+/// surface (`SettingsSheetView` or `SettingsViewController`).
 struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
+    var usesNativeShareLink = false
 
     /// Optional regional content supplied by the hosting controller.
     var additionalSection: AnyView? = nil
@@ -24,7 +27,9 @@ struct SettingsView: View {
                 additionalSection
             }
             mapSection
+            weatherSection
             arrivalDisplaySection
+            layoutSection
             experimentalSection
             accessibilitySection
             walkingSpeedSection
@@ -45,26 +50,71 @@ struct SettingsView: View {
                 }
             }
             Section {
-                Button(Strings.exportData, action: viewModel.exportData)
+                if usesNativeShareLink {
+                    ShareLink(
+                        item: ExportedSettingsFile { try viewModel.exportDefaultsFile() },
+                        preview: SharePreview("userdefaults.xml")
+                    ) {
+                        Text(Strings.exportData)
+                    }
+                } else {
+                    Button(Strings.exportData, action: viewModel.exportData)
+                }
             }
         }
-        .tint(Color(ThemeColors.shared.brand))
+        .tint(Color(ThemeColors.shared.brandTint))
     }
 
     // MARK: - Map
 
     private var mapSection: some View {
         Section(OBALoc("settings_controller.map_section.title", value: "Map", comment: "Settings > Map section title")) {
+            Picker(OBALoc("settings_controller.walking_directions.title", value: "Walking directions", comment: "Settings picker for the default external walking directions provider"), selection: $viewModel.walkingDirectionsProvider) {
+                ForEach(WalkingDirectionsProvider.allCases, id: \.self) { provider in
+                    Text(provider.localizedTitle).tag(provider)
+                }
+            }
             Toggle(OBALoc("settings_controller.map_section.shows_scale", value: "Shows scale", comment: "Settings > Map section > Shows scale"), isOn: $viewModel.mapShowsScale)
             Toggle(OBALoc("settings_controller.map_section.shows_traffic", value: "Shows traffic", comment: "Settings > Map section > Shows traffic"), isOn: $viewModel.mapShowsTraffic)
             Toggle(OBALoc("settings_controller.map_section.shows_heading", value: "Show my current heading", comment: "Settings > Map section > Show my current heading"), isOn: $viewModel.mapShowsHeading)
             Toggle(OBALoc("settings_controller.map_section.shows_points_of_interest", value: "Points of Interest", comment: "Settings > Map section > Show Apple MapKit Points of Interest"), isOn: $viewModel.mapShowsPointsOfInterest)
-            ForEach(viewModel.mapLayers, id: \.id) { layer in
-                Toggle(layer.title, isOn: Binding(
-                    get: { viewModel.mapLayerEnabled[layer.id] ?? false },
+            ForEach(viewModel.mapLayers) { layer in
+                Toggle(isOn: Binding(
+                    get: { layer.isEnabled },
                     set: { viewModel.setMapLayer(layer.id, enabled: $0) }
-                ))
+                )) {
+                    Text(layer.title)
+                    if let reason = layer.unavailableReason {
+                        Text(reason)
+                    }
+                }
+                .disabled(!layer.isTapEnabled)
             }
+        }
+    }
+
+    // MARK: - Weather
+
+    private var weatherSection: some View {
+        Section {
+            Picker(
+                OBALoc(
+                    "settings_controller.weather_section.temperature_unit",
+                    value: "Temperature",
+                    comment: "Settings > Weather section > Temperature unit picker"
+                ),
+                selection: $viewModel.temperatureUnitPreference
+            ) {
+                ForEach(TemperatureUnitPreference.allCases, id: \.self) { preference in
+                    Text(preference.localizedTitle).tag(preference)
+                }
+            }
+        } header: {
+            Text(OBALoc(
+                "settings_controller.weather_section.title",
+                value: "Weather",
+                comment: "Settings > Weather section title"
+            ))
         }
     }
 
@@ -78,21 +128,45 @@ struct SettingsView: View {
                 }
             }
             Toggle(
-                OBALoc("settings_controller.arrival_display_section.transfer_banner", value: "Show transfer arrival banner", comment: "Settings > Arrival & Departure Display > Toggle that shows the Arriving at XX:XX via route banner when opening a stop from a trip"),
-                isOn: $viewModel.showsTransferArrivalBanner
+                OBALoc("settings_controller.arrival_display_section.highlight_trip", value: "Highlight your trip on stop pages", comment: "Settings > Arrival & Departure Display > Toggle that highlights the rider's trip in a stop's departures when they open that stop from the trip"),
+                isOn: $viewModel.highlightsTransferTrip
             )
             Toggle(
                 OBALoc("settings_controller.arrival_display_section.region_time_zone", value: "Show times in region time zone", comment: "Settings > Arrival & Departure Display > Opt-in toggle for displaying arrival clocks in the transit region's time zone"),
                 isOn: $viewModel.showsRegionTimeZone
             )
+            Stepper(value: $viewModel.yellowDelayMinutes, in: 1...(viewModel.redDelayMinutes - 1)) {
+                Text(String.localizedStringWithFormat(
+                    OBALoc("settings_controller.trip_delay.yellow", value: "Yellow on map from %d min late", comment: "Minimum delay for a yellow trip line"),
+                    viewModel.yellowDelayMinutes
+                ))
+            }
+            Stepper(value: $viewModel.redDelayMinutes, in: (viewModel.yellowDelayMinutes + 1)...60) {
+                Text(String.localizedStringWithFormat(
+                    OBALoc("settings_controller.trip_delay.red", value: "Red on map from %d min late", comment: "Minimum delay for a red trip line"),
+                    viewModel.redDelayMinutes
+                ))
+            }
         } header: {
             Text(OBALoc("settings_controller.arrival_display_section.title", value: "Arrival & Departure Display", comment: "Settings section title for controlling which arrivals/departures are shown"))
         } footer: {
             Text(OBALoc(
                 "settings_controller.arrival_display_section.footer",
-                value: "Transfer banner: opening a stop from a trip shows times relative to when you arrive. Region time zone: clock times use the transit region's zone, with a short badge when your phone differs. Both are independent.",
-                comment: "Settings > Arrival & Departure Display > Footer describing the transfer banner and region time zone toggles"
+                value: "Trip highlight: when you open a stop from a trip, that trip's departure is highlighted on the stop page. Region time zone: clock times use the transit region's zone, with a short badge when your phone differs. Both are independent.",
+                comment: "Settings > Arrival & Departure Display > Footer describing the trip highlight and region time zone toggles"
             ))
+        }
+    }
+
+    // MARK: - Layout
+
+    private var layoutSection: some View {
+        Section {
+            Toggle(OBALoc("settings_controller.layout_section.classic_tab_bar", value: "Classic tab bar layout", comment: "Settings > Layout section > Toggle that replaces the full-screen map and sliding panel with the tab bar layout from earlier versions of the app"), isOn: $viewModel.usesClassicTabBarLayout)
+        } header: {
+            Text(OBALoc("settings_controller.layout_section.title", value: "Layout", comment: "Settings > Layout section title. The section chooses how the app's main screen is arranged."))
+        } footer: {
+            Text(OBALoc("settings_controller.layout_section.footer", value: "Uses the tab bar from earlier versions instead of the full-screen map with a sliding panel.", comment: "Settings > Layout section footer explaining the Classic tab bar layout toggle"))
         }
     }
 
@@ -100,12 +174,13 @@ struct SettingsView: View {
 
     private var experimentalSection: some View {
         Section {
-            Toggle(OBALoc("settings_controller.experimental_section.map_panel", value: "Use map panel experience", comment: "Settings > Experimental section > Map panel toggle"), isOn: $viewModel.usesMapPanelExperience)
-            Toggle(OBALoc("settings_controller.experimental_section.new_stop_page", value: "Use new stop page", comment: "Settings > Experimental section > New stop page toggle"), isOn: $viewModel.usesNewStopPage)
+            // Only the classic layout's map clusters stops; the panel's ignores this.
+            if viewModel.usesClassicTabBarLayout {
+                Toggle(OBALoc("settings_controller.experimental_section.cluster_stops", value: "Group nearby stops on the map", comment: "Settings > Experimental section > Toggle that merges overlapping stop pins on the map into a single numbered pin"), isOn: $viewModel.clustersStops)
+            }
+            Toggle(OBALoc("settings_controller.experimental_section.estimate_vehicle_positions", value: "Estimate where vehicles are now", comment: "Settings > Experimental section > Toggle that moves a followed trip's vehicle along its route between real-time updates, instead of showing it where it last reported"), isOn: $viewModel.estimatesVehiclePositions)
         } header: {
             Text(OBALoc("settings_controller.experimental_section.title", value: "Experimental", comment: "Settings > Experimental section title"))
-        } footer: {
-            Text(OBALoc("settings_controller.experimental_section.map_panel.footer", value: "Restart the app to apply.", comment: "Settings > Experimental section > Footer indicating changes apply on relaunch"))
         }
     }
 
@@ -124,15 +199,34 @@ struct SettingsView: View {
     // MARK: - Walking Speed
 
     private var walkingSpeedSection: some View {
-        Section(OBALoc("settings_controller.walking_speed_section.title", value: "Walking Speed", comment: "Settings > Walking Speed section title")) {
+        Section {
             Picker(OBALoc("settings_controller.walking_speed.title", value: "Walking speed", comment: "Settings > Walking Speed section > Speed picker"), selection: $viewModel.walkingSpeed) {
                 ForEach(WalkingSpeedPreset.allCases, id: \.self) { preset in
                     Text(preset.localizedTitle).tag(preset)
                 }
             }
-            .disabled(viewModel.isHealthKitAvailable && viewModel.walkingSpeedUsesHealthKit)
-            if viewModel.isHealthKitAvailable {
-                Toggle(OBALoc("settings_controller.walking_speed.use_healthkit", value: "Use Health app data", comment: "Settings > Walking Speed section > HealthKit toggle"), isOn: $viewModel.walkingSpeedUsesHealthKit)
+            .disabled(viewModel.speedSyncText != nil && viewModel.walkingSpeedIsSynced)
+            if let text = viewModel.speedSyncText {
+                speedSyncToggle(text.toggleTitle, isOn: $viewModel.walkingSpeedIsSynced)
+            }
+        } header: {
+            Text(OBALoc("settings_controller.walking_speed_section.title", value: "Walking Speed", comment: "Settings > Walking Speed section title"))
+        } footer: {
+            if let text = viewModel.speedSyncText {
+                Text(text.walkingFooter)
+            }
+        }
+    }
+
+    /// A switch that turns on speed sync, marked with a glyph so the integration is
+    /// identifiable at a glance.
+    private func speedSyncToggle(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: "heart.fill")
+                    .foregroundStyle(.pink)
             }
         }
     }
@@ -142,13 +236,18 @@ struct SettingsView: View {
     private var bikeModeSection: some View {
         Section {
             Toggle(OBALoc("settings_controller.bike_mode.title", value: "Bike Mode", comment: "Settings > Bike Mode > on/off toggle"), isOn: $viewModel.bikeModeEnabled)
-            if viewModel.isHealthKitAvailable {
-                Toggle(OBALoc("settings_controller.bike_mode.use_healthkit", value: "Use Health app data", comment: "Settings > Bike Mode section > HealthKit toggle"), isOn: $viewModel.bikeSpeedUsesHealthKit)
+            if let text = viewModel.speedSyncText {
+                speedSyncToggle(text.toggleTitle, isOn: $viewModel.bikeSpeedIsSynced)
             }
         } header: {
             Text(OBALoc("settings_controller.bike_mode_section.title", value: "Bike Mode", comment: "Settings > Bike Mode section title"))
         } footer: {
-            Text(OBALoc("settings_controller.bike_mode_section.footer", value: "Uses a faster travel speed for walk-time estimates, arrival ETAs, and the Stop page.", comment: "Settings > Bike Mode section footer"))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(OBALoc("settings_controller.bike_mode_section.footer", value: "Uses a faster travel speed for walk-time estimates, arrival ETAs, and the Stop page.", comment: "Settings > Bike Mode section footer"))
+                if let text = viewModel.speedSyncText {
+                    Text(text.bikeFooter)
+                }
+            }
         }
     }
 
@@ -192,6 +291,8 @@ struct SettingsView: View {
             if viewModel.debugMode {
                 Toggle(OBALoc("settings_controller.debug_section.always_refresh_regions", value: "Refresh regions on every launch", comment: "Settings > Debug section > Refresh regions on every launch"), isOn: $viewModel.alwaysRefreshesRegionsOnLaunch)
 
+                Toggle(OBALoc("settings_controller.debug_section.show_raw_vehicle_fix", value: "Show reported vehicle positions", comment: "Settings > Debug section > Toggle that draws a vehicle's last reported GPS position and the server's position beside its estimated marker"), isOn: $viewModel.showsRawVehicleFix)
+
                 if viewModel.canCrash {
                     Button(action: viewModel.crashApp) {
                         HStack {
@@ -223,6 +324,18 @@ struct SettingsView: View {
                 Toggle(OBALoc("settings_controller.alerts_section.display_test_alerts", value: "Display test alerts", comment: "Settings > Debug section > Display test alerts"), isOn: $viewModel.displaysTestAlerts)
                     .disabled(!viewModel.hasTestDeviceName)
             }
+        }
+    }
+}
+
+/// Transfers `userdefaults.xml` lazily when the native SwiftUI share sheet is presented.
+private nonisolated struct ExportedSettingsFile: Transferable, Sendable {
+    let exportURL: @MainActor @Sendable () throws -> URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .xml) { item in
+            let url = try await item.exportURL()
+            return SentTransferredFile(url)
         }
     }
 }

@@ -9,7 +9,7 @@
 
 import CoreLocation
 import UIKit
-import OBAKitCore
+@testable import OBAKitCore
 @testable import OBAKit
 
 /// The trip values shared by the suites that draw one: `TripFocusMapLayerTests`
@@ -51,16 +51,19 @@ enum TripMapFocusFixture {
         shape: [CLLocationCoordinate2D],
         progress: Double?,
         stops: [TripStopListModel.Row] = [],
-        vehicle: TripStatus? = nil
+        vehicle: TripStatus? = nil,
+        showsReportedPositions: Bool = false
     ) -> TripMapFocus.Content {
         TripMapFocus.Content(
             tripID: tripID,
-            routeColor: .systemRed,
+            routeColor: .systemBlue,
             routeType: .bus,
             shape: shape,
             progress: progress,
             stops: stops,
-            vehicle: vehicle
+            vehicle: vehicle,
+            delay: TripDelay(status: vehicle, thresholds: TripDelayThresholds()),
+            showsReportedPositions: showsReportedPositions
         )
     }
 
@@ -72,5 +75,47 @@ enum TripMapFocusFixture {
             type: VehicleStatus.self,
             fileName: "api_where_vehicle_1_4351.json"
         ).tripStatus
+    }
+
+    /// A real `TripStatus` whose `lastKnownLocation` is absent (so `coordinate` is null island).
+    static func vehicleWithoutLocation() throws -> TripStatus {
+        let data = Fixtures.loadData(file: "api_where_vehicle_1_4351.json")
+        guard var json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              var payload = json["data"] as? [String: Any],
+              var entry = payload["entry"] as? [String: Any],
+              var tripStatus = entry["tripStatus"] as? [String: Any] else {
+            throw FixtureError.malformedPayload
+        }
+        tripStatus.removeValue(forKey: "lastKnownLocation")
+        entry["tripStatus"] = tripStatus
+        payload["entry"] = entry
+        json["data"] = payload
+        let modified = try JSONSerialization.data(withJSONObject: json)
+        return try JSONDecoder.RESTDecoder().decode(RESTAPIResponse<VehicleStatus>.self, from: modified).list.tripStatus
+    }
+
+    private enum FixtureError: Error {
+        case malformedPayload
+    }
+
+    /// An estimate at `coordinate`, as `VehicleTrack` would publish it.
+    static func estimate(
+        at coordinate: CLLocationCoordinate2D,
+        progress: Double? = 0.5,
+        bearing: Double? = 90,
+        fixAge: TimeInterval = 10,
+        mode: VehicleEstimate.Mode = .estimated,
+        shouldSnap: Bool = true
+    ) -> VehicleEstimate {
+        VehicleEstimate(
+            coordinate: coordinate,
+            distanceAlongShape: progress.map { $0 * 1000 },
+            progress: progress,
+            bearingDegrees: bearing,
+            fixTime: Date(),
+            fixAge: fixAge,
+            mode: mode,
+            shouldSnap: shouldSnap
+        )
     }
 }

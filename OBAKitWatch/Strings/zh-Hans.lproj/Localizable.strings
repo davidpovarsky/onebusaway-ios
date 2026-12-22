@@ -4,9 +4,6 @@
 /* Progress text */
 "arrivals.loading" = "正在加载班次……";
 
-/* Arrivals cannot load without a region */
-"arrivals.no_service" = "未选择公交地区。";
-
 /* VoiceOver: route, headsign, time until departure */
 "arrivals.row.a11y_fmt" = "%1$@ 开往 %2$@，%3$@";
 
@@ -22,16 +19,13 @@
 /* Progress text */
 "nearby.locating" = "正在查找您的位置……";
 
-/* Shown when a location fix fails or times out */
-"nearby.location_failed" = "无法找到您的位置。请重试。";
-
 /* Shown when location is denied or restricted */
 "nearby.location_denied" = "位置访问已关闭。查看附近的车站需要您的位置。";
 
 /* The fix is outside every supported region */
 "nearby.no_region" = "此处没有公交地区。";
 
-/* Screen title before a transit region is known */
+/* Nearby screen title */
 "nearby.title" = "附近";
 
 /* Progress text while nearby stops' departures load */
@@ -48,3 +42,147 @@
 
 /* Button: show the same route heading the other way */
 "route.switch_direction" = "切换方向";
+
+/* Section title for ungrouped bookmarks */
+"bookmarks.title" = "书签";
+
+/* Bookmarks tab bar item title */
+"bookmarks.tab" = "书签";
+
+/* Nearby tab bar item title */
+"nearby.tab" = "附近";
+
+/* Empty state message when no bookmarks have been saved */
+"bookmarks.empty" = "暂无书签。在 iPhone 上添加书签即可在此查看。";
+
+/* Loading indicator text while bookmarks load */
+"bookmarks.loading" = "正在加载书签……";
+
+/* Warning shown when nearby departures could not be refreshed and may be out of date */
+"nearby.stale" = "此数据可能已过期。";
+
+/* %@ is the time the departure was saved, e.g. 8:42 AM */
+"bookmarks.offline_saved_fmt" = "离线，保存于 %@";
+
+/* The saved departures have left; the time is from the saved timetable */
+"bookmarks.offline_timetable" = "离线，按时刻表";
+
+/* Banner title shown on watch bookmarks when showing stale cached arrivals offline */
+"bookmarks.offline_banner_title" = "连接不可用";
+
+/* Banner subtitle explaining that cached departures are shown while offline */
+"bookmarks.offline_banner_subtitle" = "正在显示已保存的班次。";
+
+/* Progress text while downloading available transit regions */
+"region.picker.loading" = "正在加载区域…";
+
+/* Shown in the watch region picker when no transit regions are loaded */
+"region.picker.empty" = "没有可用的区域。";
+
+/* Automatic location-based region selection row title */
+"region.picker.automatic" = "自动";
+
+/* Subtitle explaining automatic region selection */
+"region.picker.automatic_subtitle" = "使用当前位置";
+
+/* Section header above the list of selectable transit regions */
+"region.picker.regions_header" = "交通区域";
+
+/* Navigation title for the standalone watch region picker sheet */
+"region.picker.title" = "选择区域";
+
+/* Dismiss button in the watch region picker sheet */
+"region.picker.done" = "完成";
+
+/* Button title opening the manual region picker */
+"region.picker.select_button" = "选择区域";
+
+/* Toolbar button label to switch transit region */
+"region.picker.change" = "区域";
+
+/* Toggle to reveal experimental transit regions in the watch region picker */
+"region.picker.show_experimental" = "显示实验性区域";
+
+/* Search tab bar item title */
+"search.tab" = "搜索";
+
+/* Watch search screen title */
+"search.title" = "搜索";
+
+/* Search field placeholder for stop number or route name on Apple Watch */
+"search.prompt" = "站点编号或线路";
+
+/* Progress text while searching stops and routes on Apple Watch */
+"search.searching" = "正在搜索…";
+
+/* Hint shown on the watch search screen before any query is entered */
+"search.idle_hint" = "按站点编号或线路名称搜索。";
+
+/* Empty state when a watch search returns no stops or routes. %@ is the search query. */
+"search.empty_fmt" = "未找到与“%@”相关的站点或线路。";
+
+/* Section header for an exact stop-number search match on Apple Watch */
+"search.exact_stop_section" = "精确匹配的站点";
+
+/* Section header for matching bus/rail stops in watch search */
+"search.stops_section" = "站点";
+
+/* Section header for matching transit routes in watch search */
+"search.routes_section" = "线路";
+
+/* Subtitle displaying a transit stop's rider-facing stop code. %@ is the stop code. */
+"search.stop_code_fmt" = "站点 #%@";
+
+/* Button to clear the watch search query */
+"search.clear" = "清除";
+
+/* Progress text while loading stops for a selected route on Apple Watch */
+"search.route_stops.loading" = "正在加载线路站点…";
+
+/* Empty state when a route has no listed stops on Apple Watch */
+"search.route_stops.empty" = "未找到该线路的站点。";
+
+/* Trip screen: the server has no stop list for this trip */
+"trip.unavailable" = "此行程的车站信息不可用。";
+
+/* Trip screen status: the vehicle is live on this trip and has gone beyond the rider's stop */
+"trip.passed_your_stop" = "已过您的车站";
+
+/* Trip screen status: the vehicle has moved on to its next trip */
+"trip.ended" = "此行程已结束。";
+
+/* Trip screen: marks the rider's own stop, on screen and to VoiceOver */
+"trip.your_stop" = "您的车站";
+
+/* A folded run of stops the vehicle has passed. %d is how many */
+"trip.run_passed_fmt" = "已过%d站";
+
+/* A folded run of stops between the vehicle and the rider's stop. %d is how many */
+"trip.run_approaching_fmt" = "您的车站前有%d站";
+
+/* VoiceOver clause on the stop the vehicle is currently at */
+"trip.a11y_vehicle_here" = "车辆已到站";
+
+/* VoiceOver clause on a stop the vehicle has already served */
+"trip.a11y_passed" = "已过站";
+
+/* VoiceOver clause on the final stop of the trip */
+"trip.a11y_last_stop" = "终点站";
+
+/* VoiceOver value of a folded run of stops whose stops are showing */
+"trip.a11y_expanded" = "已展开";
+
+/* VoiceOver value of a folded run of stops whose stops are hidden */
+"trip.a11y_collapsed" = "已折叠";
+
+/* Trip screen: the button that opens the trip's map, and that screen's title */
+"trip.map" = "地图";
+
+/* VoiceOver label of the trip's vehicle on the trip map */
+"trip.map.vehicle" = "车辆";
+
+/* Trip map: the vehicle's position hasn't been updated for a while. %@ is a short time, e.g. 3:42 PM */
+"trip.map.last_reported_fmt" = "车辆最后报告位置于 %@";
+
+/* Button that clears the stops recently opened on Apple Watch */
+"search.clear_recent_stops" = "清除最近浏览过的车站";

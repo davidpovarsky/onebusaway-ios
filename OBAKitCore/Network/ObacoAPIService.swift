@@ -107,7 +107,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
         testMode: Bool
     ) async throws -> PaymentIntentResponse {
         let url = await buildURL(path: "/api/v1/payment_intents")
-        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 10)
+        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         urlRequest.httpMethod = "POST"
 
         let params: [String: Any] = [
@@ -135,7 +135,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
         userPushID: String
     ) async throws -> Alarm {
         let url = await buildURL(path: String(format: "/api/v2/regions/%d/alarms", regionID))
-        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 10)
+        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         urlRequest.httpMethod = "POST"
 
         var params: [String: Any] = [
@@ -161,7 +161,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
     }
 
     @discardableResult public nonisolated func deleteAlarm(url: URL) async throws -> (Data, URLResponse) {
-        let request = NSMutableURLRequest(url: url)
+        let request = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         request.httpMethod = "DELETE"
 
         return try await data(for: request as URLRequest)
@@ -175,7 +175,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
     /// - parameter userID: The app's anonymous, persisted user UUID.
     public nonisolated func postGhostBusReport(_ draft: GhostBusReportDraft, userID: String) async throws -> GhostBusReport {
         let url = await buildURL(path: String(format: "/api/v2/regions/%d/ghost_bus_reports", regionID))
-        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 10)
+        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         urlRequest.httpMethod = "POST"
 
         var params: [String: Any] = [
@@ -189,6 +189,19 @@ public actor ObacoAPIService: @preconcurrency APIService {
         if let stopID = draft.stopID { params["stop_identifier"] = stopID }
         if let vehicleID = draft.vehicleID { params["vehicle_identifier"] = vehicleID }
         if let stopSequence = draft.stopSequence { params["stop_sequence"] = stopSequence }
+        Self.addGhostBusPredictionParams(from: draft, to: &params)
+        if let comment = draft.comment, !comment.isEmpty { params["comment"] = comment }
+        if let lat = draft.userLatitude { params["user_latitude"] = lat }
+        if let lon = draft.userLongitude { params["user_longitude"] = lon }
+
+        urlRequest.httpBody = NetworkHelpers.dictionary(toHTTPBodyData: params)
+
+        let (data, _) = try await data(for: urlRequest as URLRequest)
+        return try JSONDecoder.obacoServiceDecoder.decode(GhostBusReport.self, from: data)
+    }
+
+    /// The real-time prediction the rider was looking at, if there was one.
+    private static func addGhostBusPredictionParams(from draft: GhostBusReportDraft, to params: inout [String: Any]) {
         if let predicted = draft.predicted { params["predicted"] = predicted ? "1" : "0" }
         if let scheduled = draft.scheduledArrivalAt {
             params["scheduled_arrival_at"] = Int64(scheduled.timeIntervalSince1970 * 1000)
@@ -200,14 +213,6 @@ public actor ObacoAPIService: @preconcurrency APIService {
         if let lastUpdated = draft.predictionLastUpdatedAt {
             params["prediction_last_updated_at"] = Int64(lastUpdated.timeIntervalSince1970 * 1000)
         }
-        if let comment = draft.comment, !comment.isEmpty { params["comment"] = comment }
-        if let lat = draft.userLatitude { params["user_latitude"] = lat }
-        if let lon = draft.userLongitude { params["user_longitude"] = lon }
-
-        urlRequest.httpBody = NetworkHelpers.dictionary(toHTTPBodyData: params)
-
-        let (data, _) = try await data(for: urlRequest as URLRequest)
-        return try JSONDecoder.obacoServiceDecoder.decode(GhostBusReport.self, from: data)
     }
 
     // MARK: - APNs Environment
@@ -256,7 +261,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
     ///     Sent only when non-nil and non-empty.
     public nonisolated func postPushRegistration(token: String, locale: String, testDevice: Bool, description: String?) async throws {
         let url = await buildURL(path: String(format: "/api/v2/regions/%d/push_registrations", regionID))
-        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 10)
+        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         urlRequest.httpMethod = "POST"
 
         var params: [String: Any] = [
@@ -289,7 +294,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
         let url = await buildURL(
             path: String(format: "/api/v2/regions/%d/push_registrations", regionID),
             queryItems: [URLQueryItem(name: "token", value: token)])
-        let request = NSMutableURLRequest(url: url)
+        let request = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         request.httpMethod = "DELETE"
         return try await data(for: request as URLRequest)
     }
@@ -315,7 +320,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
         stopSequence: Int?
     ) async throws -> URL {
         let url = await buildURL(path: String(format: "/api/v2/regions/%d/live_activities", regionID))
-        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 10)
+        let urlRequest = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         urlRequest.httpMethod = "POST"
 
         var params: [String: Any] = [
@@ -344,7 +349,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
     /// Unregisters a Live Activity subscription (the server sends no push; the
     /// activity already ended on-device).
     @discardableResult public nonisolated func deleteLiveActivity(url: URL) async throws -> (Data, URLResponse) {
-        let request = NSMutableURLRequest(url: url)
+        let request = NSMutableURLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: RequestTimeoutPolicy.submission.interval)
         request.httpMethod = "DELETE"
         return try await data(for: request as URLRequest)
     }
@@ -364,7 +369,7 @@ public actor ObacoAPIService: @preconcurrency APIService {
         let url = await buildURL(path: apiPath, queryItems: queryItems)
 
         let (data, _) = try await getData(for: url)
-        let message = try TransitRealtime_FeedMessage(serializedBytes: data)
+        let message = try GTFSRealtimeFeedParser.standard.parse(data: data)
         let entities = message.entity
 
         var qualifiedEntities: [TransitRealtime_FeedEntity] = []

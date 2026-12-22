@@ -44,7 +44,9 @@ struct RouteScheduleContentView: View {
 
     var body: some View {
         content
-            .task(id: viewModel.selectedDate) {
+            // The generation is part of the identity so a formatter time
+            // zone change refetches the schedule in the new zone (#1978).
+            .task(id: ScheduleFetchIdentity(selectedDate: viewModel.selectedDate, formattersTimeZoneGeneration: viewModel.formattersTimeZoneGeneration)) {
                 await viewModel.fetchSchedule()
             }
     }
@@ -53,17 +55,18 @@ struct RouteScheduleContentView: View {
 
     @ViewBuilder
     private var content: some View {
-        if viewModel.isLoading && viewModel.scheduleData == nil {
+        switch viewModel.contentState {
+        case .loading:
             ProgressView()
-        } else if let error = viewModel.error {
+        case .failed(let error):
             ErrorView(headline: ScheduleStrings.unableToLoad, error: error, regionName: regionName) {
                 Task {
                     await viewModel.fetchSchedule()
                 }
             }
-        } else if viewModel.scheduleData != nil {
+        case .content:
             scheduleContent
-        } else {
+        case .empty:
             Text(ScheduleStrings.noScheduleData)
                 .foregroundStyle(.secondary)
         }
@@ -94,6 +97,7 @@ struct RouteScheduleContentView: View {
                         displayedComponents: [.date]
                     )
                     .labelsHidden()
+                    .environment(\.timeZone, viewModel.application.formatters.timeZone)
                 }
                 .padding(.horizontal)
                 .padding(.top, 8)
@@ -161,7 +165,7 @@ struct ScheduleForRouteView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(Strings.close) {
+                        SheetDismissButton(.close) {
                             dismiss()
                         }
                     }

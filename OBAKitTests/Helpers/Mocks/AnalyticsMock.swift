@@ -7,6 +7,7 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import OBAKitCore
 import Foundation
 import OBAKit
 
@@ -31,8 +32,10 @@ class AnalyticsMock: NSObject, Analytics {
         lastReportedStopDistance = stopDistance
     }
     
+    public private(set) var reportedRegionNames = [String]()
+
     func reportSetRegion(_ name: String) {
-        //
+        reportedRegionNames.append(name)
     }
     
     func setUserProperty(key: String, value: String?) {
@@ -51,6 +54,13 @@ class AnalyticsMock: NSObject, Analytics {
 
     func reportingEnabled() -> Bool {
         return isReportingEnabled
+    }
+
+    /// What `Application.displayError(_:)` reported.
+    public private(set) var reportedErrors = [Error]()
+
+    func reportError(_ error: Error) {
+        reportedErrors.append(error)
     }
 
     public private(set) var reportedEvents = [ReportedEvent]()

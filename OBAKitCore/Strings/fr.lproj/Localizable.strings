@@ -5,7 +5,7 @@
 "api_error.cellular_data_restricted_fmt" = "L'app %1$@ n'est actuellement pas autorisée à accéder aux données cellulaires. Pour corriger cela, allez dans Réglages > Données cellulaires et activez les données cellulaires pour %2$@, ou connectez-vous à un réseau Wi-Fi.";
 
 /* An error shown when the server returns data the app can't understand, indicating a likely server-side issue. */
-"api_error.decoding_failure" = "Le serveur a renvoyé des données inattendues. Cela signifie généralement qu'il rencontre des problèmes. Veuillez réessayer dans quelques instants.";
+"api_error.decoding_failure" = "Le serveur a renvoyé des données que cette app ne peut pas lire. Il s'agit généralement d'un problème lié à l'arrêt ou au flux de l'agence. Réessayez dans quelques instants.";
 
 /* An error message that informs the user that the wrong kind of content was received from the server. */
 "api_error.invalid_content_type_fmt" = "Nous attendions des données %1$@ du serveur, mais nous avons reçu %2$@ à la place.";
@@ -31,10 +31,19 @@
 "api_error.server_error_fmt" = "Le serveur de %@ a rencontré une erreur en traitant votre requête. Veuillez réessayer.";
 
 /* An error shown when the regional transit server is unavailable. The first substituted value is the region name, the second is the app name. */
-"api_error.server_unavailable_fmt" = "Le serveur de la région %1$@ semble hors service pour le moment ; %2$@ ne peut donc pas afficher les informations de transport pour cette région. L'app devrait de nouveau fonctionner une fois le serveur rétabli.";
+"api_error.server_unavailable_fmt" = "Impossible de joindre le serveur de la région %1$@. %2$@ ne peut pas afficher les informations de transport pour cette région pour le moment. Le serveur est peut-être hors service, ou bloqué par un VPN ou un pare-feu.";
 
 /* An error message that tells the user that surveys are not available. */
 "api_error.survey_service_not_configured" = "Le service d'enquêtes n'est pas disponible dans cette région.";
+
+/* Arrivals cannot load without a region */
+"arrivals.no_service" = "Aucune région de transport sélectionnée.";
+
+/* Shown when a location fix fails or times out */
+"nearby.location_failed" = "Impossible de trouver votre position. Réessayez.";
+
+/* Shown when offline */
+"nearby.offline" = "Vous êtes hors ligne. Impossible de trouver les lignes à proximité.";
 
 /* This will appear on a button or as a title, and indicates that this UI will create a new bookmark. */
 "common.add_alarm" = "Ajouter un rappel";
@@ -119,9 +128,6 @@
 
 /* This is button text that tells the user they can tap on it to learn more about the topic at hand. */
 "common.learn_more" = "En savoir plus";
-
-/* Fallback title for the stop arrivals screen when the stop name is not yet available. */
-"common.live_arrivals" = "Arrivées en temps réel";
 
 /* Used to indicate that content is loading. */
 "common.loading" = "Chargement…";
@@ -343,6 +349,9 @@
 /* Describes an on-time departure. e.g. departed on time. */
 "formatters.deviation.departure_past_on_time" = "parti à l'heure";
 
+/* Last segment of a stop's route label on the map, counting the routes that didn't fit. The argument is the number of hidden routes. e.g. '+2' after '65 | 75 | 372' */
+"formatters.map_route_pill_overflow_fmt" = "+%d";
+
 /* Overflowing map-pin route list. The argument is the visible names; U+2026 marks that more routes exist. e.g. '10, 12, 49…' */
 "formatters.map_routes_overflow_fmt" = "%@…";
 
@@ -382,23 +391,17 @@
 /* Formatted time text for arrivals/departures. Used for accessibility labels, so be sure to spell out the word for 'minute'. Example: 7 minutes means that this event happens 7 minutes in the future. -7 minutes means 7 minutes in the past. */
 "formatters.time_fmt" = "%d minutes";
 
-/* Transfer arrival banner. First parameter is the arrival time, second is the route name and headsign. e.g. 'Arriving at 4:10 PM via 10 - Capitol Hill' */
-"formatters.transfer.arrival_banner_fmt" = "Arrivée à %1$@ avec %2$@";
+/* Said about a transit stop where a rider in a wheelchair can board (GTFS wheelchair_boarding 1: some vehicles at the stop can be boarded in a wheelchair). Read by VoiceOver. */
+"formatters.wheelchair_boarding.accessible" = "Accessible en fauteuil roulant";
 
-/* Short text shown when a departure occurs at the same time as the rider's transfer arrival. */
-"formatters.transfer.on_arrival" = "MAINT.";
+/* Said about a transit stop where a rider in a wheelchair cannot board (GTFS wheelchair_boarding 2). Shown next to the wheelchair symbol on the stop page, and read by VoiceOver. */
+"formatters.wheelchair_boarding.not_accessible" = "Non accessible en fauteuil roulant";
 
 /* The body of the tip pointing at the map toolbar's basemap button, which opens the Map sheet where the rental layers are turned on and off */
 "map_layers_tip.message" = "Appuyez ici pour afficher les vélos et trottinettes sur la carte.";
 
 /* Title for the tip pointing at the map toolbar's basemap button when a region gains bike and scooter rental map layers */
 "map_layers_tip.title" = "Nouveau : vélos et trottinettes";
-
-/* Error when a route has no real-time vehicle tracking data. */
-"nearby_trip_matcher.error.no_realtime" = "Aucune donnée de suivi en temps réel n'est disponible pour cette ligne.";
-
-/* Error when no transit stops are found near the user's location. */
-"nearby_trip_matcher.error.no_stops" = "Aucun arrêt trouvé à proximité.";
 
 /* Bus. Used for short- and long-distance bus routes. */
 "route_type.bus" = "Bus";
@@ -435,6 +438,12 @@
 
 /* Shown on a Live Activity when ActivityKit marks it stale (no recent update). */
 "live_activity.stale_warning" = "Ces données peuvent être obsolètes.";
+
+/* Shown under the arrivals on a rider's first Live Activity on the Lock Screen, explaining how to remove it. The direction is the Lock Screen's swipe; in right-to-left languages it is mirrored. */
+"live_activity.dismiss_hint" = "Balayez vers la gauche pour fermer";
+
+/* Shown on a Live Activity Dynamic Island when all tracked departures have passed and no upcoming departure is available yet. */
+"live_activity.no_upcoming_departures" = "Aucun départ à venir";
 
 /* Error shown when a location request is made without authorization */
 "location_service.error.not_authorized" = "L'accès à la position n'est pas autorisé.";
@@ -510,7 +519,6 @@
 
 /* Accessibility label  that toggles the selection state of a survey option. */
 "surveys.accessibility_tap_toggle_selection" = "Touchez pour modifier la sélection";
-
 
 /* Clock time with a timezone badge, e.g. 4:00 PM (PST). First argument is the clock. Second is the badge. */
 "timezone.clock_with_badge_fmt" = "%1$@ (%2$@)";
@@ -599,6 +607,16 @@
 /* Weather condition label for windy conditions. */
 "weather.condition.wind" = "Venteux";
 
+/* Label of the bookmark control in Control Center before a bookmark is picked for it, or after its bookmark was deleted. */
+"widget.control.choose_bookmark" = "Choisir un favori";
+
+/* Subtitle of the Primary Bookmark Control Center control prompting the rider to add a bookmark. */
+"widget.control.next_bus.empty_subtitle" = "Ajouter un favori";
+
+/* Title of the Primary Bookmark Control Center control when no bookmarks are saved. */
+"widget.control.next_bus.empty_title" = "Favori principal";
+
+
 /* Widget empty state. Quotes the bookmark editor's switch title (edit_bookmark_controller.show_in_today_view_switch_title); keep the two identical. */
 "widget.empty_state" = "Activez « Afficher dans le widget Aujourd'hui » pour un favori afin de le voir ici.";
 
@@ -614,5 +632,194 @@
 /* Widget row subtitle when a bookmark has no departures soon. %d is a number of minutes (currently always 60); the abbreviation avoids plural agreement. */
 "widget.no_departures_in_next_minutes_fmt" = "Aucun départ dans les %d prochaines min";
 
+/* Home screen widget header when the device is offline and the departures shown are the last ones the widget saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"widget.offline_saved_fmt" = "Hors ligne, enregistré à %@";
+
+/* VoiceOver accessibility label for the button that shows the next page of bookmarks in the home screen widget. */
+"widget.pagination.next_page" = "Page suivante";
+
+/* VoiceOver accessibility label for the current bookmark page in the home screen widget, e.g. 'Page 1 of 3'. */
+"widget.pagination.page_indicator_fmt" = "Page %d sur %d";
+
+/* VoiceOver accessibility label for the button that shows the previous page of bookmarks in the home screen widget. */
+"widget.pagination.previous_page" = "Page précédente";
+
 /* Widget row subtitle when departures for a bookmark are not loaded yet. Tapping opens the stop in the app. */
 "widget.tap_for_more_information" = "Touchez pour en savoir plus";
+
+/* An error shown when the server answers HTTP 429 Too Many Requests. The substituted value is the app name. */
+"api_error.rate_limited_fmt" = "%@ reçoit plus de requêtes qu'il ne peut en traiter pour le moment. Veuillez réessayer dans une minute.";
+
+/* Explanation of an error where a Wi-Fi network requires signing in on a login page. */
+"error_report.explanation.captive_portal" = "Le réseau Wi-Fi auquel vous êtes connecté exige que vous vous identifiiez avant d'accéder à Internet. Identifiez-vous ou passez aux données cellulaires.";
+
+/* Explanation of an error where cellular data is turned off for the app. The substituted value is the app name. */
+"error_report.explanation.cellular_data_restricted_fmt" = "%@ n'est pas autorisé à utiliser les données cellulaires. Allez dans Réglages › Données cellulaires pour les activer, ou connectez-vous au Wi-Fi.";
+
+/* Explanation of an error the app doesn't recognize. 'These details' are the support details shown below it. */
+"error_report.explanation.fallback" = "Un problème inattendu est survenu. Il peut s'agir d'un incident passager. Réessayez et, si cela se reproduit, envoyez ces détails à l'assistance pour que nous puissions corriger le problème.";
+
+/* Explanation of an error where the server's response couldn't be read. */
+"error_report.explanation.invalid_response_data" = "Le serveur a répondu, mais les données étaient incomplètes ou dans un format que nous ne savons pas lire. C'est généralement un problème lié au flux de l'agence, pas à votre téléphone.";
+
+/* Explanation of an error where no transit region is selected. The substituted value is the app name. */
+"error_report.explanation.no_region_selected_fmt" = "%@ a besoin de savoir dans quelle région de transport vous vous trouvez.";
+
+/* Explanation of a 404 Not Found error for something other than a stop or trip. */
+"error_report.explanation.not_found" = "Le serveur ne dispose pas de l'élément demandé. Il a peut-être été supprimé ou renommé.";
+
+/* Explanation of an error where the device has no internet connection. */
+"error_report.explanation.offline" = "Votre téléphone n'est pas connecté à Internet. Les informations seront de nouveau mises à jour dès le retour de la connexion.";
+
+/* Explanation of an error caused by the server being overloaded with requests (HTTP 429). The substituted value is the app name. */
+"error_report.explanation.rate_limited_fmt" = "%@ reçoit plus de requêtes qu'il ne peut en traiter pour le moment. Cela se règle généralement de lui-même en une minute.";
+
+/* Explanation of an internal server error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_error_fmt" = "Le serveur de %@ a rencontré un problème en traitant cette requête. Il fonctionne toujours, donc réessayer suffit généralement.";
+
+/* Explanation of an error where the regional server can't be reached. Mentions VPNs because riders often hit this on a filtered network. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_unavailable_fmt" = "Le serveur de %@ ne répond pas. Il est peut-être hors service, ou bloqué par un VPN, un pare-feu ou un bloqueur de contenu.";
+
+/* Explanation of an error where the server no longer has the requested stop. */
+"error_report.explanation.stop_not_found" = "L'agence ne répertorie plus cet arrêt. Il a peut-être été déplacé ou fermé.";
+
+/* Explanation of an error where the server no longer has the requested trip. */
+"error_report.explanation.trip_not_found" = "Ce trajet est terminé ou a été retiré du service du jour ; il n'y a donc aucune position en direct à afficher.";
+
+/* One-line toast text under a title saying the Wi-Fi network needs the rider to sign in. */
+"error_report.summary.captive_portal" = "Ouvrez la page de connexion du réseau pour continuer.";
+
+/* One-line toast text under a title saying cellular data is off for the app. */
+"error_report.summary.cellular_data_restricted" = "Activez-les dans Réglages ou utilisez le Wi-Fi.";
+
+/* One-line toast text for an error the app doesn't recognize. */
+"error_report.summary.fallback" = "Un problème est survenu.";
+
+/* One-line toast text: the server answered with data the app can't read. */
+"error_report.summary.invalid_response_data" = "Le serveur a envoyé des données illisibles.";
+
+/* One-line toast text: no transit region has been selected. */
+"error_report.summary.no_region_selected" = "Choisissez votre région pour voir les infos de transport.";
+
+/* One-line toast text: the server has no record of the thing that was requested. */
+"error_report.summary.not_found" = "Le serveur ne l'a pas.";
+
+/* One-line toast text: the device has no internet connection. */
+"error_report.summary.offline" = "Vérifiez votre connexion et réessayez.";
+
+/* One-line toast text: the server is getting too many requests. The substituted value is the app name. */
+"error_report.summary.rate_limited_fmt" = "%@ est surchargé.";
+
+/* One-line toast text: the regional server returned an internal error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_error_fmt" = "Le serveur de %@ a rencontré un problème.";
+
+/* One-line toast text: the regional server is down or unreachable. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_unavailable_fmt" = "Impossible de joindre le serveur de %@.";
+
+/* One-line toast text: the agency no longer lists this stop. */
+"error_report.summary.stop_not_found" = "Cet arrêt n'est pas en service.";
+
+/* One-line toast text: the trip has finished or was removed from today's service. */
+"error_report.summary.trip_not_found" = "Ce trajet est terminé.";
+/* One-line toast text: server TLS certificate is untrusted. */
+"error_report.summary.tls_untrusted_cert" = "Le certificat de sécurité n'est pas approuvé.";
+
+/* One-line toast text: server TLS certificate is expired or device clock is wrong. */
+"error_report.summary.tls_expired_cert" = "Vérifiez la date et l'heure de votre appareil.";
+
+/* One-line toast text: TLS handshake failed. */
+"error_report.summary.tls_handshake_failed" = "Impossible d'établir une connexion sécurisée.";
+
+
+/* Title of an error about a failed request for a stop's arrival times. */
+"error_report.title.arrival_times" = "Impossible de charger les heures d'arrivée";
+
+/* Title of an error about a failed request for bike and scooter share data. */
+"error_report.title.bike_share" = "Impossible de charger les vélos en libre-service";
+
+/* Title of an error shown when the Wi-Fi network requires the rider to sign in on a login page before it connects to the internet. */
+"error_report.title.captive_portal" = "Ce Wi-Fi exige une connexion";
+
+/* Title of an error shown when cellular data is turned off for this app in Settings. The substituted value is the app name. */
+"error_report.title.cellular_data_restricted_fmt" = "Données cellulaires désactivées pour %@";
+
+/* Title of an error about a ghost bus report (a scheduled bus that never came) that failed to send. */
+"error_report.title.ghost_bus_report" = "Impossible d'envoyer votre signalement";
+
+/* Title of an error about a failed request for a vehicle's live position. */
+"error_report.title.live_position" = "Impossible de charger la position en direct";
+
+/* Title of an error about a failed request for the stops near the rider. */
+"error_report.title.nearby_stops" = "Impossible de charger les arrêts à proximité";
+
+/* Title of an error shown when no transit region has been selected. */
+"error_report.title.no_region_selected" = "Choisissez votre région";
+
+/* Title of an error shown when the device has no internet connection. */
+"error_report.title.offline" = "Vous êtes hors ligne";
+
+/* Title of an error about a failed request for a route's line on the map. */
+"error_report.title.route_map" = "Impossible de charger le tracé de la ligne";
+
+/* Title of an error about a failed request for a schedule. */
+"error_report.title.schedule" = "Impossible de charger les horaires";
+
+/* Title of an error about a failed search. */
+"error_report.title.search_results" = "Impossible de charger les résultats de recherche";
+
+/* Title of an error about a failed request for transit service alerts. */
+"error_report.title.service_alerts" = "Impossible de charger les alertes de service";
+
+/* Title of an error about a failed request when the app can't tell what the request was for. */
+"error_report.title.unknown" = "Impossible de charger ces informations";
+
+/* Explanation of an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.explanation.authentication" = "Le serveur n'a pas accepté la requête de cette app. Contactez l'assistance si le problème persiste.";
+
+/* One-line toast text for an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.summary.authentication" = "Le serveur n'a pas accepté la requête de cette app.";
+
+/* Error message when feed payload contains zero bytes. */
+"gtfs_realtime.error.empty_data" = "GTFS-Realtime feed payload is empty.";
+
+/* Error message when feed timestamp exceeds allowable future clock skew. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.future_feed_fmt" = "GTFS-Realtime feed timestamp is too far in the future (timestamp: %1$@, ahead by: %2$@).";
+
+/* Error message when feed payload cannot be decoded as protobuf. %@ is the error description. */
+"gtfs_realtime.error.malformed_data_fmt" = "Failed to parse GTFS-Realtime Protobuf message: %@";
+
+/* Error message when feed timestamp is older than allowed staleness threshold. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.stale_feed_fmt" = "GTFS-Realtime feed is stale (timestamp: %1$@, age: %2$@).";
+
+/* Error message when feed uses unsupported incrementality like differential. %@ is the mode name. */
+"gtfs_realtime.error.unsupported_incrementality_fmt" = "Unsupported GTFS-Realtime incrementality mode: %@.";
+
+/* An error shown when an SSL/TLS connection fails due to an untrusted certificate. */
+"api_error.tls_untrusted_cert" = "Impossible d'établir une connexion sécurisée car le certificat de sécurité du serveur n'est pas approuvé. Si vous êtes connecté à un réseau Wi-Fi public, essayez de vous connecter ou de basculer vers les données cellulaires.";
+
+/* An error shown when an SSL/TLS connection fails due to an expired or invalid-date certificate. */
+"api_error.tls_expired_cert" = "Impossible d'établir une connexion sécurisée car le certificat de sécurité du serveur a expiré ou n'est pas encore valide. Veuillez vérifier que la date et l'heure de votre appareil sont correctes dans Réglages, ou réessayez plus tard.";
+
+/* An error shown when an SSL/TLS handshake or secure connection fails. */
+"api_error.tls_handshake_failed" = "Une connexion sécurisée n'a pas pu être établie avec le serveur. Veuillez vérifier votre connexion réseau, désactiver tout VPN ou proxy actif et réessayer.";
+
+/* Button on a Live Activity Lock Screen card that stops tracking and dismisses the Live Activity. */
+"live_activity.end" = "Terminer";
+
+/* VoiceOver accessibility label for the Refresh button on a Live Activity card. */
+"live_activity.a11y_refresh" = "Actualiser les arrivées";
+
+/* VoiceOver accessibility label for the End button on a Live Activity card. */
+"live_activity.a11y_end" = "Terminer l’activité en direct";
+
+/* Title of the Track Trip Control Center toggle when no trip bookmarks are saved. */
+"widget.control.track_trip.empty_title" = "Suivre le trajet";
+
+/* On-state value label for the Track Trip Control Center toggle while a Live Activity is running. */
+"widget.control.track_trip.tracking_value" = "Suivi actif";
+
+/* Off-state value label for the Track Trip Control Center toggle when no Live Activity is running. */
+"widget.control.track_trip.idle_value" = "Désactivé";
+
+/* Error message shown when toggling Live Activity trip tracking with no trip bookmarks in the current region. */
+"widget.control.track_trip.no_bookmarks_error" = "Ajoutez un trajet favori dans l'app pour démarrer le suivi en direct.";

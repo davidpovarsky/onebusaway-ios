@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SCENEE/FloatingPanel.git",
       "state" : {
-        "revision" : "7efcc769e0ffe62f530e9276ab26309f758b7cc3",
-        "version" : "3.2.2"
+        "revision" : "3db567a19ff81d2d3ce00399021ee87a4fccf7e0",
+        "version" : "3.2.4"
       }
     },
     {
@@ -24,7 +24,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/davidpovarsky/otpkit.git",
       "state" : {
-        "revision" : "0385c88cdc5a5435a1101de96316362c8c1cc00b"
+        "revision" : "a76b9a5543f363e6c37702bb2f887b2cfe6c7f86"
       }
     },
     {

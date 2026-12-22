@@ -44,7 +44,7 @@ final class HomeSectionModelTests: OBATestCase {
         let locationService = LocationService(userDefaults: userDefaults, locationManager: locManager)
         locationService.startUpdates()
 
-        let config = AppConfig(
+        let config = makeAppConfig(
             regionsBaseURL: regionsURL,
             apiKey: apiKey,
             appVersion: appVersion,
@@ -52,7 +52,7 @@ final class HomeSectionModelTests: OBATestCase {
             analytics: AnalyticsMock(),
             queue: queue,
             locationService: locationService,
-            bundledRegionsFilePath: bundledRegionsPath,
+            bundledRegionsFilePath: Fixtures.path(to: "regions-v3.json"),
             regionsAPIPath: regionsAPIPath,
             dataLoader: dataLoader,
             fixedRegionName: Fixtures.pugetSoundRegion.name
@@ -68,7 +68,6 @@ final class HomeSectionModelTests: OBATestCase {
     func `Nearby section publishes the nearest stops up to the limit`() async throws {
         let dataLoader = MockDataLoader(testName: name)
         let application = buildApplication(queue: queue, dataLoader: dataLoader)
-        clearStopCache(for: application)
 
         dataLoader.mock(data: Fixtures.loadData(file: "stops_for_location_seattle.json")) { request in
             request.url?.path.contains("/api/where/stops-for-location.json") ?? false
@@ -95,7 +94,6 @@ final class HomeSectionModelTests: OBATestCase {
     func `Nearby section empties when the observer resets`() async throws {
         let dataLoader = MockDataLoader(testName: name)
         let application = buildApplication(queue: queue, dataLoader: dataLoader)
-        clearStopCache(for: application)
 
         dataLoader.mock(data: Fixtures.loadData(file: "stops_for_location_seattle.json")) { request in
             request.url?.path.contains("/api/where/stops-for-location.json") ?? false
@@ -124,7 +122,6 @@ final class HomeSectionModelTests: OBATestCase {
     func `Nearby section falls back to observer order before the first settle`() async throws {
         let dataLoader = MockDataLoader(testName: name)
         let application = buildApplication(queue: queue, dataLoader: dataLoader)
-        clearStopCache(for: application)
 
         dataLoader.mock(data: Fixtures.loadData(file: "stops_for_location_seattle.json")) { request in
             request.url?.path.contains("/api/where/stops-for-location.json") ?? false
@@ -450,7 +447,8 @@ final class HomeSectionModelTests: OBATestCase {
         #expect(model.loadIfNeeded(now: start.addingTimeInterval(31), staleAfter: 30))
     }
 
-    /// A failed batch reopens the staleness gate, so the next activation retries.
+    /// A failed batch reopens the staleness gate after a short backoff, so a
+    /// later activation retries but one straight after the failure doesn't.
     ///
     /// `loadIfNeeded()` has to stamp `lastFetchDate` before the batch resolves —
     /// otherwise two activations in the same run loop would both fetch. That
@@ -459,7 +457,7 @@ final class HomeSectionModelTests: OBATestCase {
     /// the 30-second window, and this section has neither the polling timer nor
     /// the pull-to-refresh that rescue the Bookmarks tab.
     @Test @MainActor
-    func `Bookmarks section retries inside the staleness window after a failed batch`() async throws {
+    func `Bookmarks section retries a failed batch after a short backoff inside the staleness window`() async throws {
         let dataLoader = MockDataLoader(testName: name)
         let application = buildApplicationWithRegion(queue: queue, dataLoader: dataLoader)
         _ = try makeTripBookmarks(count: 1, application: application)
@@ -469,17 +467,24 @@ final class HomeSectionModelTests: OBATestCase {
         }
 
         try #require(application.currentRegion != nil)
-        let model = HomeBookmarksSectionModel(application: application, limit: 4)
         let start = Date()
+        var clock = start
+        let model = HomeBookmarksSectionModel(application: application, limit: 4, currentDate: { clock })
         try #require(model.loadIfNeeded(now: start, staleAfter: 30))
 
-        // Drive a batch to completion so the loader reports its outcome.
+        // The batch takes ten seconds to fail, as a slow server's would, so the
+        // backoff has to count from the failure, not from when the batch began.
+        clock = start.addingTimeInterval(10)
         await model.loader.loadDataAndWait()
         try #require(model.loader.lastBatchHadError, "Precondition: the batch must have failed")
 
         #expect(
-            model.loadIfNeeded(now: start.addingTimeInterval(1), staleAfter: 30),
-            "A failed batch must not gate out the next activation"
+            model.loadIfNeeded(now: start.addingTimeInterval(11), staleAfter: 30) == false,
+            "A retry straight after a failed batch must wait out the backoff"
+        )
+        #expect(
+            model.loadIfNeeded(now: start.addingTimeInterval(16), staleAfter: 30),
+            "A failed batch must not gate out an activation after the backoff"
         )
     }
 
@@ -691,5 +696,81 @@ final class HomeSectionModelTests: OBATestCase {
         // Selection is still empty, so only the region branch can carry this.
         #expect(model.selection.isEmpty)
         #expect(model.loadIfNeeded(now: start.addingTimeInterval(2), staleAfter: 30))
+    }
+
+    /// Home only fetches the bookmarks it shows. A Live Activity for another
+    /// bookmark must be left alone rather than told it has no departures.
+    @Test @MainActor
+    func `Bookmarks section has no arrivals to give for a bookmark it hasn't loaded`() throws {
+        let application = buildApplication(queue: queue, dataLoader: MockDataLoader(testName: name))
+        let stop = try #require(try Fixtures.loadSomeStops().first)
+        let bookmark = Bookmark(name: "Bookmark", regionIdentifier: Fixtures.pugetSoundRegion.regionIdentifier, stop: stop)
+
+        let model = HomeBookmarksSectionModel(application: application)
+
+        #expect(model.loadedArrivals(for: bookmark) == nil)
+    }
+
+    /// Fresh arrivals delivered to the home bookmarks section reload widget timelines
+    /// through the production default reload path.
+    @Test @MainActor
+    func `Home bookmarks section arrivals refresh widget timelines`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplicationWithRegion(queue: queue, dataLoader: dataLoader)
+        _ = try makeTripBookmarks(count: 1, application: application)
+        await drainMainActor()
+
+        let originalReload = BookmarkWidgetRefresher.defaultReloadKind
+        defer { BookmarkWidgetRefresher.defaultReloadKind = originalReload }
+
+        var reloadedKinds: [String] = []
+        BookmarkWidgetRefresher.defaultReloadKind = { reloadedKinds.append($0) }
+
+        dataLoader.mock(data: Fixtures.loadData(file: "arrivals-and-departures-for-stop-1_75414.json")) { request in
+            request.url?.path.contains("/api/where/arrivals-and-departures-for-stop") ?? false
+        }
+
+        try #require(application.currentRegion != nil)
+
+        let model = HomeBookmarksSectionModel(application: application, limit: 4)
+
+        let start = Date()
+        try #require(model.loadIfNeeded(now: start, staleAfter: 30))
+
+        await model.loader.loadDataAndWait()
+        try #require(model.loader.lastBatchHadError == false, "Precondition: the batch must have succeeded")
+
+        #expect(reloadedKinds == WidgetKinds.timelineKinds)
+    }
+
+    /// When a batch fails or delivers no arrivals, widget timelines must not be reloaded.
+    @Test @MainActor
+    func `Home bookmarks section failed batch does not reload widgets`() async throws {
+        let dataLoader = MockDataLoader(testName: name)
+        let application = buildApplicationWithRegion(queue: queue, dataLoader: dataLoader)
+        _ = try makeTripBookmarks(count: 1, application: application)
+        await drainMainActor()
+
+        let originalReload = BookmarkWidgetRefresher.defaultReloadKind
+        defer { BookmarkWidgetRefresher.defaultReloadKind = originalReload }
+
+        var reloadedCount = 0
+        BookmarkWidgetRefresher.defaultReloadKind = { _ in reloadedCount += 1 }
+
+        dataLoader.mock(data: Data(), statusCode: 500) { request in
+            request.url?.path.contains("/api/where/arrivals-and-departures-for-stop") ?? false
+        }
+
+        try #require(application.currentRegion != nil)
+
+        let model = HomeBookmarksSectionModel(application: application, limit: 4)
+
+        let start = Date()
+        try #require(model.loadIfNeeded(now: start, staleAfter: 30))
+
+        await model.loader.loadDataAndWait()
+        try #require(model.loader.lastBatchHadError, "Precondition: the batch must have failed")
+
+        #expect(reloadedCount == 0)
     }
 }

@@ -3,7 +3,11 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: "."
+      - path: .
+        # Added by analytics_fx_config.yml only when the app enables analytics.
+        excludes:
+          - Analytics/UmamiAnalyticsTests.swift
+          - Analytics/AnalyticsOrchestratorTests.swift
       - path: ../OBAKit/IsraelMOT/Tests
         type: group
     # No settings overrides: this target inherits the Swift 6 language mode,
@@ -23,6 +27,24 @@ targets:
     # See docs/swift6-migration-plan.md, "Phase 4".
     dependencies:
       - target: App
+      # The test bundle links these itself: a package product is not reachable
+      # through the host app the way an embedded framework was. It must not
+      # embed them, though. The host app already carries each one, and a second
+      # copy would load a second OBAKitCore with its own singletons.
+      - package: OBAKit
+        product: OBAKitCore
+        embed: false
+      - package: OBAKit
+        product: OBAKit
+        embed: false
+      - package: FloatingPanel
+        embed: false
+      - package: OTPKit
+        embed: false
+      - package: GRDB
+        embed: false
+      - package: SwiftProtobuf
+        embed: false
     info:
       path: "Info.plist"
       properties: {}

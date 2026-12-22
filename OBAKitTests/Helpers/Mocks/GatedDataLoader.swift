@@ -37,7 +37,11 @@ nonisolated final class GatedDataLoader: NSObject, URLDataLoader, @unchecked Sen
     private var arrivalContinuation: CheckedContinuation<Void, Never>?
 
     private var isReleased = false
-    private var releaseContinuation: CheckedContinuation<Void, Never>?
+    /// Every gated request held at the gate. A single slot dropped the first
+    /// continuation when a second gated request arrived while one was held
+    /// (the region-change test on PR #2083 hung on exactly that), so hold all
+    /// of them and resume every one on release.
+    private var releaseContinuations: [CheckedContinuation<Void, Never>] = []
 
     init(
         _ inner: MockDataLoader,
@@ -64,14 +68,14 @@ nonisolated final class GatedDataLoader: NSObject, URLDataLoader, @unchecked Sen
         }
     }
 
-    /// Lets the held request run to completion.
+    /// Lets every held request run to completion.
     func releaseRequest() {
-        let continuation = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+        let continuations = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
             isReleased = true
-            defer { releaseContinuation = nil }
-            return releaseContinuation
+            defer { releaseContinuations = [] }
+            return releaseContinuations
         }
-        continuation?.resume()
+        for continuation in continuations { continuation.resume() }
     }
 
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
@@ -83,7 +87,16 @@ nonisolated final class GatedDataLoader: NSObject, URLDataLoader, @unchecked Sen
             return try await inner.data(for: request)
         }
 
-        let earlyResponse = holdsAfterResponse ? try await inner.data(for: request) : nil
+        let earlyOutcome: Result<(Data, URLResponse), any Error>?
+        if holdsAfterResponse {
+            do {
+                earlyOutcome = .success(try await inner.data(for: request))
+            } catch {
+                earlyOutcome = .failure(error)
+            }
+        } else {
+            earlyOutcome = nil
+        }
 
         let arrival = lock.withLock { () -> CheckedContinuation<Void, Never>? in
             hasArrived = true
@@ -95,13 +108,13 @@ nonisolated final class GatedDataLoader: NSObject, URLDataLoader, @unchecked Sen
         await withCheckedContinuation { continuation in
             let alreadyReleased = lock.withLock { () -> Bool in
                 if isReleased { return true }
-                releaseContinuation = continuation
+                releaseContinuations.append(continuation)
                 return false
             }
             if alreadyReleased { continuation.resume() }
         }
 
-        if let earlyResponse { return earlyResponse }
+        if let earlyOutcome { return try earlyOutcome.get() }
         return try await inner.data(for: request)
     }
 }

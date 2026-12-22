@@ -65,6 +65,28 @@ final class URLSchemeRouterTests {
             Issue.record("Expected viewStop URLType")
         }
     }
+
+    @Test func `Decode URL type stop host decodes stop ID with optional region`() throws {
+        let stopOnlyURL = try #require(URL(string: "onebusaway://stop?id=12345"))
+        let stopOnlyResult = router.decodeURLType(from: stopOnlyURL)
+        switch stopOnlyResult {
+        case .viewStop(let data):
+            #expect(data.stopID == "12345")
+            #expect(data.regionID == nil)
+        default:
+            Issue.record("Expected viewStop URLType for stop host")
+        }
+
+        let stopWithRegionURL = try #require(URL(string: "onebusaway://stop?id=67890&region=2"))
+        let stopWithRegionResult = router.decodeURLType(from: stopWithRegionURL)
+        switch stopWithRegionResult {
+        case .viewStop(let data):
+            #expect(data.stopID == "67890")
+            #expect(data.regionID == 2)
+        default:
+            Issue.record("Expected viewStop URLType for stop host with region")
+        }
+    }
     
     @Test func `Decode URL type view stop returns nil for missing stop ID`() {
         var components = URLComponents()
@@ -431,7 +453,7 @@ final class URLSchemeRouterTests {
     // MARK: - Edge Cases
     
     @Test func `Encode view stop handles special characters in stop ID`() {
-        let stopID = "stop+with/special&chars=123"
+        let stopID = "stop+with/special&chars=123#gate:2"
         let regionID = 1
         
         let url = router.encodeViewStop(stopID: stopID, regionID: regionID)
@@ -482,17 +504,71 @@ final class URLSchemeRouterTests {
             URLQueryItem(name: "stopID", value: ""),
             URLQueryItem(name: "regionID", value: "1")
         ]
-        
+
         guard let url = components.url else {
             Issue.record("Failed to create URL")
             return
         }
-        
+
         let result = router.decodeURLType(from: url)
-        
+
+        // An empty stop ID is not a stop link: the decoder returns nil and
+        // the app ignores it, like an unknown host.
+        switch result {
+        case nil:
+            break
+        case .viewStop(let data):
+            Issue.record("Expected empty stopID to be rejected, got stopID \(data.stopID)")
+        default:
+            Issue.record("Expected viewStop link with empty stopID to be rejected")
+        }
+    }
+
+    @Test func `Decode URL type rejects whitespace-only stopID`() {
+        var components = URLComponents()
+        components.scheme = "onebusaway"
+        components.host = "view-stop"
+        components.queryItems = [
+            URLQueryItem(name: "stopID", value: "   "),
+            URLQueryItem(name: "regionID", value: "1")
+        ]
+
+        guard let url = components.url else {
+            Issue.record("Failed to create URL")
+            return
+        }
+
+        let result = router.decodeURLType(from: url)
+
+        switch result {
+        case nil:
+            break
+        case .viewStop(let data):
+            Issue.record("Expected whitespace-only stopID to be rejected, got stopID \(data.stopID)")
+        default:
+            Issue.record("Expected viewStop link with whitespace-only stopID to be rejected")
+        }
+    }
+
+    @Test func `Decode URL type strips padded stopID and regionID`() {
+        var components = URLComponents()
+        components.scheme = "onebusaway"
+        components.host = "view-stop"
+        components.queryItems = [
+            URLQueryItem(name: "stopID", value: "  1_12345 "),
+            URLQueryItem(name: "regionID", value: " 1 ")
+        ]
+
+        guard let url = components.url else {
+            Issue.record("Failed to create URL")
+            return
+        }
+
+        let result = router.decodeURLType(from: url)
+
         switch result {
         case .viewStop(let data):
-            #expect(data.stopID == "")
+            #expect(data.stopID == "1_12345")
             #expect(data.regionID == 1)
         default:
             Issue.record("Expected viewStop URLType")
@@ -549,6 +625,55 @@ final class URLSchemeRouterTests {
         }
     }
     
+    @Test func `Decode URL type add region rejects whitespace-only name`() {
+        var components = URLComponents()
+        components.scheme = "onebusaway"
+        components.host = "add-region"
+        components.queryItems = [
+            URLQueryItem(name: "name", value: "   "),
+            URLQueryItem(name: "oba-url", value: "https://oba.example.com")
+        ]
+
+        guard let url = components.url else {
+            Issue.record("Failed to create URL")
+            return
+        }
+
+        let result = router.decodeURLType(from: url)
+
+        switch result {
+        case .addRegion(let data):
+            #expect(data == nil)
+        default:
+            Issue.record("Expected addRegion URLType with nil data")
+        }
+    }
+
+    @Test func `Decode URL type add region strips padded name`() {
+        var components = URLComponents()
+        components.scheme = "onebusaway"
+        components.host = "add-region"
+        components.queryItems = [
+            URLQueryItem(name: "name", value: "  Test Region "),
+            URLQueryItem(name: "oba-url", value: "https://oba.example.com")
+        ]
+
+        guard let url = components.url else {
+            Issue.record("Failed to create URL")
+            return
+        }
+
+        let result = router.decodeURLType(from: url)
+
+        switch result {
+        case .addRegion(let data):
+            #expect(data != nil)
+            #expect(data?.name == "Test Region")
+        default:
+            Issue.record("Expected addRegion URLType")
+        }
+    }
+
     @Test func `Decode URL type add region rejects invalid OTPURL`() {
         var components = URLComponents()
         components.scheme = "onebusaway"
@@ -800,12 +925,20 @@ final class URLSchemeRouterTests {
     }
 
     /// Boundary values are on the globe and must decode.
-    @Test func `Decode URL type view rentals accepts the poles and antimeridian`() {
-        let url = URL(string: "onebusaway://rentals?lat=-90&lon=180")!
-        guard case .viewRentals? = router.decodeURLType(from: url) else {
+    @Test(arguments: [
+        (-90.0, -180.0),
+        (-90.0, 180.0),
+        (90.0, -180.0),
+        (90.0, 180.0)
+    ])
+    func `Decode URL type view rentals accepts the poles and antimeridian`(lat: Double, lon: Double) throws {
+        let url = try #require(URL(string: "onebusaway://rentals?lat=\(lat)&lon=\(lon)"))
+        guard case .viewRentals(let coordinate)? = router.decodeURLType(from: url) else {
             Issue.record("Expected viewRentals URLType")
             return
         }
+        #expect(coordinate.latitude == lat)
+        #expect(coordinate.longitude == lon)
     }
 
     /// A malformed link is not a rentals link: nil, so the app ignores it instead
@@ -838,6 +971,77 @@ final class URLSchemeRouterTests {
         // The unencoded `&` ends the sidecar-url value; `b=2` parses as a separate
         // (ignored) query item. This is documented behavior, not a bug.
         #expect(data?.sidecarURL?.absoluteString == "https://obaco.example.com/api?a=1")
+    }
+
+    // MARK: - Edge Cases & Robustness
+
+    @Test func `Decode URL type dispatches on host regardless of URL scheme`() throws {
+        let url = try #require(URL(string: "different-scheme://view-stop?stopID=123&regionID=1"))
+        guard case .viewStop(let data)? = router.decodeURLType(from: url) else {
+            Issue.record("Expected viewStop URLType from host dispatch")
+            return
+        }
+        #expect(data.stopID == "123")
+        #expect(data.regionID == 1)
+    }
+
+    @Test func `Decode incoming stop URL supports scheme and universal links while rejecting foreign schemes`() throws {
+        let schemeURL = try #require(URL(string: "onebusaway://stop?stop_id=1_1121&region_id=1"))
+        #expect(router.decodeIncomingStopURL(from: schemeURL) == StopURLData(stopID: "1_1121", regionID: 1))
+
+        let universalPathURL = try #require(URL(string: "https://onebusaway.co/regions/3/stops/1_29261"))
+        #expect(router.decodeIncomingStopURL(from: universalPathURL) == StopURLData(stopID: "1_29261", regionID: 3))
+
+        let universalQueryURL = try #require(URL(string: "https://onebusaway.co/stop?stop_id=1_1121"))
+        #expect(router.decodeIncomingStopURL(from: universalQueryURL) == StopURLData(stopID: "1_1121", regionID: nil))
+
+        let foreignSchemeURL = try #require(URL(string: "otherapp://stop?stop_id=1_1121&region_id=1"))
+        #expect(router.decodeIncomingStopURL(from: foreignSchemeURL) == nil)
+
+        let invalidUniversalURL = try #require(URL(string: "https://onebusaway.co/regions/notanint/stops/1_1121"))
+        #expect(router.decodeIncomingStopURL(from: invalidUniversalURL) == nil)
+    }
+
+    @Test func `Decode URL type add region trims padded required and optional URLs`() throws {
+        var components = URLComponents()
+        components.scheme = "onebusaway"
+        components.host = "add-region"
+        components.queryItems = [
+            URLQueryItem(name: "name", value: "Test Region"),
+            URLQueryItem(name: "oba-url", value: "  https://oba.example.com  "),
+            URLQueryItem(name: "otp-url", value: "\thttps://otp.example.com\n"),
+            URLQueryItem(name: "sidecar-url", value: " https://obaco.example.com "),
+            URLQueryItem(name: "umami-url", value: "  https://analytics.example.com  ")
+        ]
+
+        let url = try #require(components.url)
+        guard case .addRegion(let data)? = router.decodeURLType(from: url), let data else {
+            Issue.record("Expected non-nil addRegion payload")
+            return
+        }
+
+        #expect(data.obaURL.absoluteString == "https://oba.example.com")
+        #expect(data.otpURL?.absoluteString == "https://otp.example.com")
+        #expect(data.sidecarURL?.absoluteString == "https://obaco.example.com")
+        #expect(data.umamiURL?.absoluteString == "https://analytics.example.com")
+    }
+
+    @Test func `Decode URL type add region trims padded path OBAURL`() throws {
+        var components = URLComponents()
+        components.scheme = "onebusaway"
+        components.host = "add-region"
+        components.queryItems = [
+            URLQueryItem(name: "name", value: "Test Region"),
+            URLQueryItem(name: "oba-url", value: "  /api/oba  ")
+        ]
+
+        let url = try #require(components.url)
+        guard case .addRegion(let data)? = router.decodeURLType(from: url), let data else {
+            Issue.record("Expected non-nil addRegion payload")
+            return
+        }
+
+        #expect(data.obaURL.absoluteString == "/api/oba")
     }
 }
 

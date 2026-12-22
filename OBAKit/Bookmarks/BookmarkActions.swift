@@ -53,6 +53,18 @@ final class BookmarkActions {
                 stopID: bookmark.stopID))
     }
 
+    // MARK: - Pinning
+
+    /// Toggles the pinned state of `bookmark` in the user data store.
+    func togglePin(for bookmark: Bookmark) {
+        setPinned(!bookmark.isPinned, for: bookmark)
+    }
+
+    /// Sets the pinned state of `bookmark` in the user data store.
+    func setPinned(_ isPinned: Bool, for bookmark: Bookmark) {
+        application.userDataStore.setPinned(isPinned, for: bookmark)
+    }
+
     // MARK: - Bookmark Editor
 
     /// Builds the bookmark editor inside a navigation controller. Presentation
@@ -69,16 +81,6 @@ final class BookmarkActions {
 
     // MARK: - Live Activities
 
-    /// The route name/headsign pair stored in a Live Activity's `StaticData`.
-    /// Creation and reconciliation must apply the same fallbacks — comparing
-    /// raw optionals against these stored values would never match a bookmark
-    /// whose route name or headsign is missing.
-    static func liveActivityKeys(for bookmark: Bookmark) -> (routeShortName: String, routeHeadsign: String) {
-        // Use structured properties directly from the Bookmark model instead of parsing
-        // the display name, which would break on hyphenated route names like "A-Line".
-        (bookmark.routeShortName ?? bookmark.name, bookmark.tripHeadsign ?? "")
-    }
-
     /// The `StaticData` stored when Track is tapped on a bookmark row.
     ///
     /// Bookmark identity is stop + route + headsign only. `tripID` is left empty
@@ -90,12 +92,12 @@ final class BookmarkActions {
         regionID: Int,
         arrivalDepartures: [ArrivalDeparture]
     ) -> TripAttributes.StaticData {
-        let (routeShortName, routeHeadsign) = liveActivityKeys(for: bookmark)
+        let (routeShortName, routeHeadsign) = TripAttributes.StaticData.bookmarkKeys(for: bookmark)
         return TripAttributes.StaticData(
             routeShortName: routeShortName,
             routeHeadsign: routeHeadsign,
             stopID: bookmark.stopID,
-            routeColorHex: arrivalDepartures.first?.route.color?.toHex(),
+            routeColorHex: arrivalDepartures.first?.route?.color?.toHex(),
             regionID: regionID,
             tripID: ""
         )
@@ -112,11 +114,7 @@ final class BookmarkActions {
         for staticData: TripAttributes.StaticData,
         arrivalDepartures: [ArrivalDeparture]
     ) -> ArrivalDeparture? {
-        if !staticData.tripID.isEmpty,
-           let tracked = arrivalDepartures.first(where: { $0.tripID == staticData.tripID }) {
-            return tracked
-        }
-        return arrivalDepartures.first
+        TripActivityContentBuilder.primaryArrival(for: staticData, in: arrivalDepartures)
     }
 
     /// Builds refreshed content for a running bookmark Live Activity.
@@ -130,22 +128,14 @@ final class BookmarkActions {
         for staticData: TripAttributes.StaticData,
         arrivalDepartures: [ArrivalDeparture]
     ) -> TripAttributes.ContentState? {
-        guard !arrivalDepartures.isEmpty else { return nil }
-        if !staticData.tripID.isEmpty,
-           let tracked = arrivalDepartures.first(where: { $0.tripID == staticData.tripID }) {
-            return buildContentState(from: arrivalDepartures, matching: tracked)
-        }
-        return buildContentState(from: arrivalDepartures)
+        TripActivityContentBuilder.buildRefreshContentState(for: staticData, arrivalDepartures: arrivalDepartures)
     }
 
     /// Builds content from whatever arrivals a bookmark row has loaded, or `nil`
     /// when it has none — the bookmark paths have no single departure to fall
     /// back on, so an empty list really is a failure for them.
     static func buildContentState(from arrivalDepartures: [ArrivalDeparture]) -> TripAttributes.ContentState? {
-        guard !arrivalDepartures.isEmpty else {
-            return nil
-        }
-        return contentState(from: arrivalDepartures)
+        TripActivityContentBuilder.buildContentState(from: arrivalDepartures)
     }
 
     /// Builds content for the trip the rider actually tracked.
@@ -182,19 +172,9 @@ final class BookmarkActions {
     ///   departure, or by passing that departure directly — which is why only the
     ///   guarding one returns an `Optional`.
     static func contentState(from arrivalDepartures: [ArrivalDeparture]) -> TripAttributes.ContentState {
-        guard !arrivalDepartures.isEmpty else {
-            return TripAttributes.ContentState(arrivals: [])
-        }
-
-        let arrivals = arrivalDepartures.prefix(3).map { arrDep in
-            TripAttributes.ContentState.ArrivalInfo(
-                departureTime: Int(arrDep.arrivalDepartureDate.timeIntervalSince1970),
-                scheduleStatus: .init(arrDep.scheduleStatus),
-                scheduleDeviation: arrDep.deviationFromScheduleInMinutes * 60,
-                isArrival: arrDep.arrivalDepartureStatus == .arriving
-            )
-        }
-        return TripAttributes.ContentState(arrivals: Array(arrivals))
+        // An empty array yields a card with no arrivals; Israel shows it as
+        // "arrival information unavailable".
+        TripActivityContentBuilder.buildContentState(from: arrivalDepartures) ?? TripAttributes.ContentState(arrivals: [])
     }
 
     @discardableResult
@@ -245,11 +225,11 @@ final class BookmarkActions {
             return .failed
         }
 
-        let attributes = TripAttributes(staticData: staticData)
         do {
             let activity = try Activity<TripAttributes>.requestProminent(
-                attributes: attributes,
-                state: contentState
+                staticData: staticData,
+                state: contentState,
+                userDefaults: application.userDefaults
             )
             trackLiveActivity(activity, arrivalDepartures: arrivalDepartures)
             Logger.info("Started Live Activity with ID: \(activity.id)")
@@ -266,7 +246,7 @@ final class BookmarkActions {
     /// appearing to do nothing.
     private func showLiveActivityStartedToast() {
         let message = OBALoc("live_activity.started.title", value: "Tracking on Lock Screen", comment: "Toast shown when a Live Activity starts on the Lock Screen")
-        ProgressHUD.showSuccessAndDismiss(message: message)
+        LoadingOverlayPresenter.showSuccessAndDismiss(message: message)
     }
 
     /// Hands `activity` to the app-scoped tracker, which owns the push-token and lifecycle

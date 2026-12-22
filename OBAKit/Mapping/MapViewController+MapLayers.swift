@@ -67,7 +67,16 @@ extension MapViewController {
             return try await apiService.getShape(id: shapeID).entry.points
         }
         mapRegionManager.registerMapLayer(
-            StopRouteFocusMapLayer(mapView: mapRegionManager.mapView, shapeCache: shapeCache, formatters: application.formatters)
+            StopRouteFocusMapLayer(
+                mapView: mapRegionManager.mapView,
+                shapeCache: shapeCache,
+                formatters: application.formatters,
+                vehicleEstimation: StopVehicleEstimation(
+                    userDefaults: application.userDefaults,
+                    shapeCache: shapeCache,
+                    apiService: { [weak apiService] in apiService }
+                )
+            )
         )
 
         // Registered alongside, and torn down on the same region change: the trip
@@ -106,6 +115,8 @@ extension MapViewController {
         registrar.onDemandLayer?.mapView = mapRegionManager.mapView
         registrar.onDemandLayer?.setHighlightedService(onDemandProbeController.highlightedServiceID)
         syncOnDemandLayerEnabled()
+
+        rentalAnnotationSyncer?.removeAll()
 
         guard let coordinator = registrar.rentalCoordinator else {
             rentalAnnotationSyncer = nil
@@ -165,6 +176,9 @@ extension MapViewController {
     func showExternallyRequestedContent() {
         showLaunchRouteIfNeeded()
         showPendingRentalsIfNeeded()
+        #if DEBUG
+        showScreenshotStopIfNeeded()
+        #endif
     }
 
     /// Applies an `onebusaway://rentals` link: `Application` has already switched
@@ -205,19 +219,11 @@ extension MapViewController {
     /// - Parameter mapType: Passed explicitly by `bindMapType`, whose `@Published`
     ///   sink fires before `viewModel.mapType` takes the new value.
     func updateMapTypeButton(mapType: MapBaseType? = nil) {
-        let mapType = mapType ?? viewModel.mapType
-        toggleMapTypeButton.setImage(UIImage(systemName: MapTypeButtonPresentation.symbolName(for: mapType)), for: .normal)
-        toggleMapTypeButton.accessibilityValue = MapTypeButtonPresentation.accessibilityValue(
-            mapType: mapType,
-            layerCount: mapRegionManager.enabledMapLayerCount
-        )
+        toolbarCoordinator.updateMapTypeButton(mapType: mapType)
     }
 
     func updateMapLayerBadge() {
-        let count = mapRegionManager.enabledMapLayerCount
-        mapLayerBadge.text = String(count)
-        mapLayerBadge.isHidden = count == 0
-        updateMapTypeButton()
+        toolbarCoordinator.updateMapLayerBadge()
     }
 
     // MARK: - Map Sheet
@@ -252,7 +258,8 @@ extension MapViewController {
     func showMapLayersTipIfNeeded() {
         guard viewIfLoaded?.window != nil, rentalLayerCoordinator != nil else { return }
 
-        mapLayersTipPresenter.showIfNeeded(in: self, sourceItem: toggleMapTypeButton)
+        let sourceItem: any UIPopoverPresentationControllerSourceItem = presentsBarsVertically ? verticalBarItems.mapLayers : toggleMapTypeButton
+        mapLayersTipPresenter.showIfNeeded(in: self, sourceItem: sourceItem)
     }
 }
 
@@ -273,9 +280,18 @@ extension MapViewController: RegionsServiceDelegate {
         configureStopRouteFocusLayer()
         configureIsraelNearbyRoutesLayer()
 
+        // Switching via a region pin keeps the map onscreen. When it's offscreen,
+        // viewDidAppear will refresh the forecast on return.
+        if viewIfLoaded?.window != nil {
+            Task { [weak viewModel] in await viewModel?.loadWeather() }
+        }
+
         // A first launch has no region when the map appears; the region picker
         // supplies one here. `apiService` was rebuilt in `willUpdateToRegion`.
         showLaunchRouteIfNeeded()
+        #if DEBUG
+        showScreenshotStopIfNeeded()
+        #endif
     }
 
     public func regionsService(_ service: RegionsService, updatedRegionsList regions: [Region]) {

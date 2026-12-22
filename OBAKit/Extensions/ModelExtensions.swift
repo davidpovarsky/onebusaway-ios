@@ -13,7 +13,7 @@ import OBAKitCore
 
 // MARK: - Bookmark/MKAnnotation
 
-nonisolated extension Bookmark: @retroactive MKAnnotation {
+nonisolated extension Bookmark: MKAnnotation {
     public var coordinate: CLLocationCoordinate2D {
         stop.coordinate
     }
@@ -25,7 +25,7 @@ nonisolated extension Bookmark: @retroactive MKAnnotation {
 
 // MARK: - Region/MKAnnotation
 
-nonisolated extension Region: @retroactive MKAnnotation {
+nonisolated extension Region: MKAnnotation {
     public var coordinate: CLLocationCoordinate2D {
         centerCoordinate
     }
@@ -41,7 +41,7 @@ nonisolated extension Region: @retroactive MKAnnotation {
 /// Includes additional methods for rendering extra data directly onto the map.
 ///
 /// - Note: See `StopAnnotationView`for more details.
-nonisolated extension Stop: @retroactive MKAnnotation {
+nonisolated extension Stop: MKAnnotation {
     public var coordinate: CLLocationCoordinate2D {
         location.coordinate
     }
@@ -53,34 +53,24 @@ nonisolated extension Stop: @retroactive MKAnnotation {
     /// The subtitle for a `Stop` as an `MKAnnotation` is a formatted list of `Route`s served by this `Stop`,
     /// plus the value of `Stop.code`, which is the transit rider-visible stop ID number.
     public var subtitle: String? {
-        ["#\(code)", Formatters.formattedRoutes(routes)].compactMap {$0}.joined(separator: "\n")
+        subtitle(separator: "\n")
+    }
+
+    /// The stop code and its routes, joined by `separator`: on two lines for
+    /// the map's callout, on one ("#19850 · Routes: 128") in the home sheet's rows.
+    public func subtitle(separator: String) -> String {
+        ["#\(code)", Formatters.formattedRoutes(routes)].compactMap { $0 }.joined(separator: separator)
     }
 
     public var mapTitle: String? {
         Formatters.formattedMapRoutes(routes)
-    }
-
-    /// Callout text for a stop pin. Same overflowing route list as `mapTitle`
-    /// (`"10, 12, 49…"`), plus the rider-visible stop code. Distinct from
-    /// `subtitle`, which Home/Recent/Nearby use and which lists every route.
-    public var mapCalloutText: String {
-        ["#\(code)", mapTitle].compactMap { $0 }.joined(separator: "\n")
-    }
-
-    /// Callout text for a **bookmark** pin. The pin title is `bookmark.name`, not
-    /// the route list, so truncating routes in the callout would hide information
-    /// with no pin/callout consistency benefit (#1342). Same compact style as
-    /// `mapCalloutText`, but every route (`limit: .max`).
-    public var bookmarkCalloutText: String {
-        let routes = Formatters.formattedMapRoutes(self.routes, limit: .max)
-        return ["#\(code)", routes].compactMap { $0 }.joined(separator: "\n")
     }
 }
 
 // MARK: - TripStatus/MKAnnotation
 
 /// Adds conformance to `MKAnnotation` to `TripStatus`.
-nonisolated extension TripStatus: @retroactive MKAnnotation {
+nonisolated extension TripStatus: MKAnnotation {
 
     public var coordinate: CLLocationCoordinate2D {
         lastKnownLocation?.coordinate ?? CLLocationCoordinate2D(latitude: 0, longitude: 0)
@@ -93,25 +83,6 @@ nonisolated extension TripStatus: @retroactive MKAnnotation {
 
         let fmt = OBALoc("trip_status_annotation.title_fmt", value: "Vehicle ID: %@", comment: "A formatted string for displaying a vehicle's ID on the trip status map. e.g. 'Vehicle ID: 12345'")
         return String(format: fmt, vehicleID)
-    }
-}
-
-// MARK: - TripStopTime/MKAnnotation
-
-/// Adds conformance to `MKAnnotation` to `TripStopTime`.
-///
-/// - Note: See `MinimalStopAnnotationView`for more details.
-nonisolated extension TripStopTime: @retroactive MKAnnotation {
-    public var coordinate: CLLocationCoordinate2D {
-        stop.location.coordinate
-    }
-
-    public var title: String? {
-        Formatters.formattedTitle(stop: stop)
-    }
-
-    public var subtitle: String? {
-        nil
     }
 }
 

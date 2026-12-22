@@ -7,7 +7,6 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
-import CoreGraphics
 import CoreLocation
 import Testing
 @testable import OBAKit
@@ -73,18 +72,57 @@ struct PolylineDirectionArrowsTests {
         #expect(placements.count <= 24)
     }
 
-    /// `chevron.up` points north at identity. UIKit view space has y down, so a
-    /// positive `CGAffineTransform` rotation is clockwise — the same sense as a
-    /// compass heading. East must send the up-vector to the right, not the left.
-    @Test func `View transform maps compass heading onto UIKit rotation`() {
-        let up = CGPoint(x: 0, y: -1)
+    @Test func `A line too long for the cap spreads its arrows to the end`() throws {
+        let start = CLLocation(latitude: 47, longitude: -122)
+        let end = CLLocation(latitude: 47.18, longitude: -122)
+        let line = [start.coordinate, end.coordinate]
 
-        let north = up.applying(PolylineDirectionArrows.viewTransform(headingDegrees: 0))
-        #expect(abs(north.x) < 0.001)
-        #expect(north.y < -0.99)
+        let placements = PolylineDirectionArrows.placements(along: line, spacing: 500)
 
-        let east = up.applying(PolylineDirectionArrows.viewTransform(headingDegrees: 90))
-        #expect(east.x > 0.99)
-        #expect(abs(east.y) < 0.001)
+        // About 20 km: 40 arrows would fit at 500 m, so the cap of 24 spreads out
+        // instead of stopping 12 km along.
+        #expect(placements.count == 24)
+        let first = try #require(placements.first)
+        let last = try #require(placements.last)
+        let firstLocation = CLLocation(latitude: first.coordinate.latitude, longitude: first.coordinate.longitude)
+        let lastLocation = CLLocation(latitude: last.coordinate.latitude, longitude: last.coordinate.longitude)
+        #expect(firstLocation.distance(from: start) > 500)
+        #expect(lastLocation.distance(from: end) < 1_000)
+    }
+
+    @Test func `Non-positive or non-finite spacing produces no arrows`() {
+        let line = [
+            CLLocationCoordinate2D(latitude: 47, longitude: -122),
+            CLLocationCoordinate2D(latitude: 47.018, longitude: -122)
+        ]
+
+        #expect(PolylineDirectionArrows.placements(along: line, spacing: 0).isEmpty)
+        #expect(PolylineDirectionArrows.placements(along: line, spacing: -500).isEmpty)
+        #expect(PolylineDirectionArrows.placements(along: line, spacing: .infinity).isEmpty)
+        #expect(PolylineDirectionArrows.placements(along: line, spacing: .nan).isEmpty)
+    }
+
+    @Test func `Consecutive identical coordinates are skipped without breaking placements`() {
+        let p1 = CLLocationCoordinate2D(latitude: 47, longitude: -122)
+        let p2 = CLLocationCoordinate2D(latitude: 47.018, longitude: -122)
+        let lineWithDuplicates = [p1, p1, p2, p2]
+
+        let placements = PolylineDirectionArrows.placements(along: lineWithDuplicates, spacing: 500)
+        #expect(!placements.isEmpty)
+        #expect(placements.allSatisfy { abs($0.headingDegrees) < 3 })
+    }
+
+    @Test func `PolylineArrowPlacement equality checks coordinate and heading`() {
+        let coord1 = CLLocationCoordinate2D(latitude: 47.6, longitude: -122.3)
+        let coord2 = CLLocationCoordinate2D(latitude: 47.6, longitude: -122.4)
+
+        let a = PolylineArrowPlacement(coordinate: coord1, headingDegrees: 90)
+        let b = PolylineArrowPlacement(coordinate: coord1, headingDegrees: 90)
+        let differentCoord = PolylineArrowPlacement(coordinate: coord2, headingDegrees: 90)
+        let differentHeading = PolylineArrowPlacement(coordinate: coord1, headingDegrees: 180)
+
+        #expect(a == b)
+        #expect(a != differentCoord)
+        #expect(a != differentHeading)
     }
 }

@@ -9,18 +9,16 @@
 
 import UIKit
 import SwiftUI
-import Combine
 import ActivityKit
 import OBAKitCore
 
-/// Hosting shell for the redesigned SwiftUI Stop page. Owns UIKit-side chrome
-/// (nav bar items, menus) and keeps parity entry points (`Previewable`,
-/// navigation-out modals) working while `FeatureFlags.useNewStopPageKey` is
-/// enabled.
+/// Hosting shell for the SwiftUI Stop page. Owns UIKit-side chrome (nav bar
+/// items, menus) and the UIKit entry points (`Previewable`, navigation-out
+/// modals).
 ///
 /// The root view is `StopPageRootView`, a thin wrapper that applies
 /// `.defaultAppStorage(application.userDefaults)` so the page's `@AppStorage`
-/// shares the app-group suite with the legacy screen. Everything that leaves the
+/// shares the app-group suite with `StopViewModel`. Everything that leaves the
 /// page — trip/schedule/alert/bookmark navigation, the donation and survey
 /// modals — is routed here through `StopPageNavigationHandler`, so the SwiftUI
 /// layer stays router-free and holds no `Application` reference.
@@ -33,12 +31,27 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
 
     let application: Application
     let viewModel: StopViewModel
-    private var cancellables = Set<AnyCancellable>()
+    private var observationTasks: [Task<Void, Never>] = []
 
-    private lazy var actionPresenter = StopPageActionPresenter(
-        application: application,
-        presentingController: { [weak self] in self }
-    )
+    isolated deinit {
+        observationTasks.forEach { $0.cancel() }
+    }
+
+    /// Test hook for observing VoiceOver notifications posted by the stop page.
+    var accessibilityPost: (UIAccessibility.Notification, Any?) -> Void = { notification, argument in
+        UIAccessibility.post(notification: notification, argument: argument)
+    }
+
+    private(set) lazy var actionPresenter: StopPageActionPresenter = {
+        let presenter = StopPageActionPresenter(
+            application: application,
+            presentingController: { [weak self] in self }
+        )
+        presenter.onModalDismiss = { [weak self] in
+            self?.postModalDismissedAnnouncement()
+        }
+        return presenter
+    }()
 
     /// Called when the user taps the sheet's close button. Set by the map view controller
     /// immediately after creating this controller; no-op when `showToolbarOnBottom` is false.
@@ -64,8 +77,8 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
 
     private lazy var dataLoadFeedbackGenerator = DataLoadFeedbackGenerator(application: application)
 
-    /// Gates the one-shot success haptic to the first arrivals load, matching
-    /// `StopViewController.bindArrivalsSink()`; later refreshes are silent.
+    /// Gates the one-shot success haptic to the first arrivals load; later
+    /// refreshes are silent.
     private var firstLoad = true
 
     var bookmarkContext: Bookmark? {
@@ -105,7 +118,10 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
     }
 
     convenience init(application: Application, stopID: StopID, showToolbarOnBottom: Bool = false) {
-        self.init(application: application, stopID: stopID, stop: nil, showToolbarOnBottom: showToolbarOnBottom)
+        let cached = application.currentRegion.flatMap {
+            application.stopCacheRepository?.stop(stopID: stopID, regionId: $0.regionIdentifier)
+        }
+        self.init(application: application, stopID: stopID, stop: cached, showToolbarOnBottom: showToolbarOnBottom)
     }
 
     private init(application: Application, stopID: StopID, stop: Stop?, showToolbarOnBottom: Bool) {
@@ -178,7 +194,9 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.largeTitleDisplayMode = .never
+        view.accessibilityIdentifier = "stop_page_view"
         configureBarButtons()
+        configureAccessibilityActions()
         bindChrome()
         bindArrivalsFeedback()
         bindSurveyPresentation()
@@ -187,6 +205,7 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        configureBarButtons()
         disableIdleTimer()
         beginUserActivity()
     }
@@ -198,12 +217,39 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
 
     // MARK: - NSUserActivity
 
-    /// Publishes this stop's `NSUserActivity` for Handoff, Siri and Spotlight.
-    /// Ports `StopViewController.beginUserActivity()`; called on appearance and
-    /// whenever the stop resolves.
+    /// The builder's `userInfo` for the published activity, which
+    /// `updateUserActivityState(_:)` puts back. Taken from the same build as the
+    /// activity's `persistentIdentifier` and `webpageURL`, so all three name the
+    /// same stop and region even if the current region changes later.
+    private var activityUserInfo: [AnyHashable: Any]?
+
+    /// Publishes this stop's `NSUserActivity` for Handoff and Spotlight,
+    /// and donates Open Stop the first time it publishes one for the stop.
+    /// Called on appearance and whenever the stop resolves.
     private func beginUserActivity() {
         guard let stop = viewModel.stop else { return }
-        self.userActivity = actionPresenter.makeUserActivity(stop: stop)
+        let activity = actionPresenter.makeUserActivity(stop: stop)
+        // A peek isn't an open. `exitPreviewMode()` donates if the rider commits it.
+        if !inPreviewMode {
+            application.donateOpenStop(stop, publishing: activity, replacing: userActivity)
+        }
+        // Stashed first: once the activity is assigned, UIKit may call the override at any save.
+        activityUserInfo = activity?.userInfo
+        self.userActivity = activity
+        // Asks UIKit to call `updateUserActivityState(_:)` at its next save.
+        activity?.needsSave = true
+    }
+
+    /// UIKit clears the `userInfo` of an activity a responder owns before calling
+    /// this, so each responder sharing it can add its own. Without the stop and
+    /// region, a Siri suggestion can route only through `webpageURL`, which a
+    /// region without a sidecar doesn't have.
+    /// See: https://developer.apple.com/documentation/uikit/uiresponder/useractivity
+    override func updateUserActivityState(_ activity: NSUserActivity) {
+        super.updateUserActivityState(activity)
+        if let activityUserInfo {
+            activity.addUserInfoEntries(from: activityUserInfo)
+        }
     }
 
     // MARK: - Navigation Handler
@@ -215,6 +261,7 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
         showScheduleForStop: {},
         showScheduleForRoute: { _ in },
         showWalkingDirections: {},
+        pillDirections: .none,
         showDirectionsToHere: nil,
         showDirectionsFromHere: nil,
         showAlertDetail: { _ in },
@@ -237,129 +284,154 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
 
     private func makeNavigationHandler() -> StopPageNavigationHandler {
         actionPresenter.makeNavigationHandler(viewModel: viewModel, closeSheet: { [weak self] in
-            self?.onClose?()
+            self?.dismissSheetWithAnnouncement()
         })
     }
 
-    // MARK: - Combine Bindings
-
-    /// Rebuilds the nav-bar chrome (right bar items) whenever the state the
-    /// menus read changes. Mirrors `StopViewController.bindViewModel()`'s
-    /// `configureTabBarButtons()` calls. No nav-bar title: the header card
-    /// carries the stop identity.
-    private func bindChrome() {
-        viewModel.$stop
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.configureBarButtons()
-                self?.beginUserActivity()
-            }
-            .store(in: &cancellables)
-
-        viewModel.$stopPreferences
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.configureBarButtons() }
-            .store(in: &cancellables)
-
-        // The only chrome that reads `stopArrivals` is the File menu's service-alerts
-        // action (enabled iff alerts exist). Collapse the ~15s refresh churn to that
-        // one bit so the menus aren't rebuilt on every otherwise-identical emission.
-        viewModel.$stopArrivals
-            .map { ($0?.serviceAlerts ?? []).isEmpty }
-            .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.configureBarButtons() }
-            .store(in: &cancellables)
-
-        viewModel.$isListFiltered
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.configureBarButtons() }
-            .store(in: &cancellables)
-
-        viewModel.$arrivalDepartureFilter
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.configureBarButtons() }
-            .store(in: &cancellables)
-
-        // The More menu's nearby-alert item reads its title and glyph from this.
-        // A `UIMenu` is built once and handed to the bar button, so without this
-        // the pushed page would keep offering "Alert Me When Nearby" for an alert
-        // the rider has already set. The sheet presentation needs no equivalent:
-        // `StopPageView` observes the view model and re-evaluates its `body`.
-        viewModel.$proximityAlert
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.configureBarButtons() }
-            .store(in: &cancellables)
+    static var modalDismissedAnnouncement: String {
+        OBALoc(
+            "stop_page.a11y.modal_dismissed",
+            value: "Returned to stop",
+            comment: "VoiceOver announcement posted when a modal sheet presented from the stop page is dismissed."
+        )
     }
 
-    /// Haptic feedback for data loads, ported from `StopViewController`: a
-    /// success tap on the first arrivals load and an error buzz whenever a fetch
-    /// fails. The SwiftUI layer owns no `Application`, so this stays here.
-    private func bindArrivalsFeedback() {
-        viewModel.$stopArrivals
-            .compactMap { $0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let self, firstLoad else { return }
-                firstLoad = false
-                dataLoadFeedbackGenerator.dataLoad(.success)
-            }
-            .store(in: &cancellables)
+    static var sheetDismissedAnnouncement: String {
+        OBALoc(
+            "stop_page.a11y.sheet_dismissed",
+            value: "Stop sheet closed",
+            comment: "VoiceOver announcement posted when the stop sheet is dismissed."
+        )
+    }
 
-        viewModel.$operationError
-            .compactMap { $0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.dataLoadFeedbackGenerator.dataLoad(.failed)
+    /// Announces modal sheet dismissal as part of the screen change so VoiceOver
+    /// speaks the return confirmation without cutting off focus restoration.
+    static func postModalDismissedAnnouncement(
+        using post: (UIAccessibility.Notification, Any?) -> Void = { UIAccessibility.post(notification: $0, argument: $1) }
+    ) {
+        post(.screenChanged, modalDismissedAnnouncement)
+    }
+
+    private func postModalDismissedAnnouncement() {
+        Self.postModalDismissedAnnouncement(using: accessibilityPost)
+    }
+
+    override func accessibilityPerformEscape() -> Bool {
+        if showsBottomToolbar {
+            dismissSheetWithAnnouncement()
+            return true
+        }
+        return super.accessibilityPerformEscape()
+    }
+
+    /// Closes the sheet-hosted stop page and posts a VoiceOver dismissal announcement.
+    private func dismissSheetWithAnnouncement() {
+        onClose?()
+        postScreenChangeAnnouncement(Self.sheetDismissedAnnouncement)
+    }
+
+    private func postScreenChangeAnnouncement(_ message: String) {
+        accessibilityPost(.screenChanged, message)
+    }
+
+    // MARK: - Observation Bindings
+
+    /// Rebuilds the nav-bar chrome (right bar items) whenever the state the
+    /// menus read changes. No nav-bar title: the header card
+    /// carries the stop identity. The stop's name goes on the back button of
+    /// the page pushed next instead, which otherwise said only "Back".
+    private func bindChrome() {
+        var lastStop: Stop?
+        observationTasks.append(observeTracking(
+            track: { [weak self] in
+                guard let self else { return nil as Stop? }
+                let stop = self.viewModel.stop
+                _ = self.viewModel.stopPreferences
+                _ = self.viewModel.hasServiceAlerts
+                _ = self.viewModel.isListFiltered
+                _ = self.viewModel.hasSavedArrivals
+                _ = self.viewModel.arrivalDepartureFilter
+                _ = self.viewModel.proximityAlert != nil
+                return stop
+            },
+            apply: { [weak self] stop in
+                guard let self else { return }
+                if stop != lastStop {
+                    lastStop = stop
+                    self.navigationItem.backButtonTitle = stop?.name
+                    self.beginUserActivity()
+                }
+                self.configureBarButtons()
+                self.configureAccessibilityActions()
             }
-            .store(in: &cancellables)
+        ))
+    }
+
+    /// Haptic feedback for data loads: a success tap on the first arrivals load
+    /// and an error buzz whenever a fetch fails. The SwiftUI layer owns no
+    /// `Application`, so this stays here.
+    private func bindArrivalsFeedback() {
+        observationTasks.append(observeTracking { [weak self] in
+            guard let self, self.viewModel.isLoading else { return }
+            if self.firstLoad {
+                self.dataLoadFeedbackGenerator.prepare(.success)
+            }
+            self.dataLoadFeedbackGenerator.prepare(.failed)
+        })
+
+        observationTasks.append(observeTracking { [weak self] in
+            guard let self, self.firstLoad, self.viewModel.stopArrivals != nil else { return }
+            self.firstLoad = false
+            self.dataLoadFeedbackGenerator.dataLoad(.success)
+        })
+
+        var lastErrorCount: UInt = 0
+        observationTasks.append(observeTracking { [weak self] in
+            guard let self else { return }
+            let count = self.viewModel.operationErrorCount
+            guard count != lastErrorCount else { return }
+            lastErrorCount = count
+            guard self.viewModel.operationError != nil else { return }
+            self.dataLoadFeedbackGenerator.dataLoad(.failed)
+        })
     }
 
     /// Presents the multi-question survey screen and the hero-submission error
-    /// alert, driven by the view model's publishers (ported from
-    /// `StopViewController.bindSurveysSink()`).
+    /// alert, driven by the view model's async event streams.
     private func bindSurveyPresentation() {
-        viewModel.presentFullSurvey
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] payload in
-                self?.showFullSurvey(payload.survey, heroResponseID: payload.heroResponseID)
+        let presentations = viewModel.fullSurveyPresentations()
+        observationTasks.append(Task { [weak self] in
+            for await payload in presentations {
+                guard let self, !Task.isCancelled else { break }
+                self.showFullSurvey(payload.survey, heroResponseID: payload.heroResponseID)
             }
-            .store(in: &cancellables)
+        })
 
-        viewModel.surveySubmissionError
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] error in
-                guard let self else { return }
-                Task { @MainActor in
-                    await AlertPresenter.show(error: error, presentingController: self)
-                }
+        let errors = viewModel.surveySubmissionErrors()
+        observationTasks.append(Task { [weak self] in
+            for await error in errors {
+                guard let self, !Task.isCancelled else { break }
+                await AlertPresenter.show(error: error, presentingController: self)
             }
-            .store(in: &cancellables)
+        })
     }
 
     /// Surfaces alarm-flow failures the SwiftUI page can't present itself: the
     /// standard error alert for a failed create/cancel, and a Settings-guidance
     /// alert when notification permission is already denied.
     private func bindAlarmFeedback() {
-        viewModel.$alarmError
-            .compactMap { $0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] error in
-                guard let self else { return }
-                Task { @MainActor in
-                    await AlertPresenter.show(error: error, presentingController: self)
-                }
+        let alarmErrors = viewModel.alarmErrors()
+        observationTasks.append(Task { [weak self] in
+            for await error in alarmErrors {
+                guard let self, !Task.isCancelled else { break }
+                await AlertPresenter.show(error: error, presentingController: self)
             }
-            .store(in: &cancellables)
+        })
 
-        viewModel.$alarmPermissionDenied
-            .dropFirst()
-            .filter { $0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.presentAlarmPermissionDeniedAlert()
-            }
-            .store(in: &cancellables)
+        observationTasks.append(observeTracking { [weak self] in
+            guard let self, self.viewModel.alarmPermissionDenied else { return }
+            self.presentAlarmPermissionDeniedAlert()
+        })
     }
 
     private func presentAlarmPermissionDeniedAlert() {
@@ -403,6 +475,12 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
         inPreviewMode = false
         configureBarButtons()
         refreshBottomToolbar()
+
+        // The peek published without donating, so this has nothing to compare with.
+        // With no stop loaded yet, the first publish donates instead.
+        if let stop = viewModel.stop {
+            application.donateOpenStop(stop, publishing: userActivity, replacing: nil)
+        }
     }
 
     /// Rebuilds the SwiftUI root so the toolbar appears or disappears with preview mode. Scoped
@@ -417,8 +495,7 @@ class StopPageViewController: UIHostingController<StopPageRootView>,
 // MARK: - Nav Bar Items & Menus
 
 private extension StopPageViewController {
-    /// Ported from `StopViewController.configureTabBarButtons()`, minus the Sort
-    /// menu — the SwiftUI mode toggle supersedes it (spec decision).
+    /// There is no Sort menu: the page's SwiftUI mode toggle sorts the list.
     func configureBarButtons() {
         guard !inPreviewMode else {
             navigationItem.rightBarButtonItems = nil
@@ -445,18 +522,70 @@ private extension StopPageViewController {
         // toolbar deliberately does *not* mirror this — see `StopPageToolbar`,
         // where the two filters are siblings and each carries its own state.
         let filterIsOn = (viewModel.stopPreferences.hasHiddenRoutes && viewModel.isListFiltered)
-            || viewModel.arrivalDepartureFilter != .all
+            || StopPageContent.appliedDepartureFilter(for: viewModel) != .all
         let filterButtonImage = UIImage(systemName: filterIsOn ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
 
         let filterMenuButton = UIBarButtonItem(title: Strings.filter, image: filterButtonImage, menu: filterMenu())
+        filterMenuButton.accessibilityIdentifier = "stop_page_filter_button"
         filterMenuButton.accessibilityValue = filterIsOn
             ? OBALoc("stop_page.filter.a11y_on", value: "on", comment: "VoiceOver value of the route-filter bar button when the filter is active.")
             : OBALoc("stop_page.filter.a11y_off", value: "off", comment: "VoiceOver value of the route-filter bar button when the filter is inactive.")
         let moreMenuButton = UIBarButtonItem(title: Strings.more, image: UIImage(systemName: "ellipsis.circle"), menu: pulldownMenu())
+        moreMenuButton.accessibilityIdentifier = "stop_page_more_button"
         let schedulesBtn = UIBarButtonItem(image: UIImage(systemName: "calendar"), style: .plain, target: self, action: #selector(showScheduleForStop))
+        schedulesBtn.accessibilityIdentifier = "stop_page_schedules_button"
         schedulesBtn.accessibilityLabel = Strings.schedules
 
         navigationItem.rightBarButtonItems = [moreMenuButton, filterMenuButton, schedulesBtn]
+    }
+
+    /// Exposes VoiceOver Actions rotor shortcuts for stop bookmarking and alerts
+    /// directly on the stop page view so assistive tech users do not need to dig
+    /// into nested navigation bar menus.
+    func configureAccessibilityActions() {
+        var actions: [UIAccessibilityCustomAction] = [
+            UIAccessibilityCustomAction(
+                name: Strings.addBookmark,
+                target: self,
+                selector: #selector(accessibilityAddBookmarkAction)
+            ),
+            UIAccessibilityCustomAction(
+                name: ProximityAlertMenuItem.title(isActive: viewModel.proximityAlert != nil),
+                target: self,
+                selector: #selector(accessibilityToggleProximityAlertAction)
+            ),
+        ]
+
+        if viewModel.hasServiceAlerts {
+            actions.insert(
+                UIAccessibilityCustomAction(
+                    name: Strings.serviceAlerts,
+                    target: self,
+                    selector: #selector(accessibilityShowServiceAlertsAction)
+                ),
+                at: 1
+            )
+        }
+
+        view.accessibilityCustomActions = actions
+    }
+
+    @objc private func accessibilityAddBookmarkAction() -> Bool {
+        guard viewModel.stop != nil else { return false }
+        showBookmarkEditor(for: nil)
+        return true
+    }
+
+    @objc private func accessibilityShowServiceAlertsAction() -> Bool {
+        guard viewModel.hasServiceAlerts else { return false }
+        showServiceAlerts()
+        return true
+    }
+
+    @objc private func accessibilityToggleProximityAlertAction() -> Bool {
+        guard viewModel.stop != nil else { return false }
+        actionPresenter.toggleProximityAlert(viewModel: viewModel)
+        return true
     }
 
     /// The "More" pulldown: File / Location / Help. No Sort submenu (the toggle
@@ -469,13 +598,15 @@ private extension StopPageViewController {
         let allRoutesTitle = OBALoc("stops_controller.filter.all_routes", value: "All Routes", comment: "A menu item on a Stop page that toggles the visible list of transit vehicles from a filtered list to all of the list items. e.g. a stop serves routes 1, 2, and 3. The user has filtered the stop to only show route 3. Chooosing this item will show 1, 2, and 3 again.")
         let filteredRoutesTitle = OBALoc("stops_controller.filter.filtered_routes", value: "Filtered Routes", comment: "A menu item on a Stop page that toggles the visible list of transit vehicles from a list of all items to a filtered list. e.g. a stop serves routes 1, 2, and 3. The user wants to only view route 3. Choosing this item would show that subset of routes.")
 
-        let showAll = UIAction(title: allRoutesTitle) { [unowned self] _ in
+        let showAll = UIAction(title: allRoutesTitle) { [weak self] _ in
+            guard let self else { return }
             if self.viewModel.isListFiltered {
                 self.viewModel.isListFiltered = false
             }
         }
 
-        let showFiltered = UIAction(title: filteredRoutesTitle) { [unowned self] _ in
+        let showFiltered = UIAction(title: filteredRoutesTitle) { [weak self] _ in
+            guard let self else { return }
             self.viewModel.isListFiltered = true
             self.filter()
         }
@@ -502,13 +633,12 @@ private extension StopPageViewController {
     }
 
     /// The Departure Type submenu: everything, real-time only, or scheduled
-    /// only. The same choices as the legacy page's `arrivalDepartureFilterMenu()`,
-    /// persisted app-wide through the shared view model.
+    /// only, persisted app-wide through the shared view model.
     func departureFilterMenu() -> UIMenu {
-        let currentFilter = viewModel.arrivalDepartureFilter
+        let currentFilter = StopPageContent.appliedDepartureFilter(for: viewModel)
         let actions = ArrivalDepartureFilter.allCases.map { filter -> UIAction in
-            let action = UIAction(title: filter.displayTitle) { [unowned self] _ in
-                self.viewModel.updateArrivalDepartureFilter(filter)
+            let action = UIAction(title: filter.displayTitle) { [weak self] _ in
+                self?.viewModel.updateArrivalDepartureFilter(filter)
             }
             action.state = filter == currentFilter ? .on : .off
             return action
@@ -519,16 +649,16 @@ private extension StopPageViewController {
     }
 
     func fileMenu() -> UIMenu {
-        let bookmarkAction = UIAction(title: Strings.addBookmark, image: UIImage(systemName: "bookmark")) { [unowned self] _ in
-            self.showBookmarkEditor(for: nil)
+        let bookmarkAction = UIAction(title: Strings.addBookmark, image: UIImage(systemName: "bookmark")) { [weak self] _ in
+            self?.showBookmarkEditor(for: nil)
         }
 
-        let alertsAction = UIAction(title: Strings.serviceAlerts, image: UIImage(systemName: "exclamationmark.circle")) { [unowned self] _ in
-            self.showServiceAlerts()
+        let alertsAction = UIAction(title: Strings.serviceAlerts, image: UIImage(systemName: "exclamationmark.circle")) { [weak self] _ in
+            self?.showServiceAlerts()
         }
 
         // Disable the alerts action if there are no service alerts.
-        if (viewModel.stopArrivals?.serviceAlerts ?? []).isEmpty {
+        if !viewModel.hasServiceAlerts {
             alertsAction.attributes = .disabled
         }
 
@@ -536,42 +666,16 @@ private extension StopPageViewController {
     }
 
     func locationMenu() -> UIMenu {
-        let nearbyAction = UIAction(title: OBALoc("stops_controller.nearby_stops", value: "Nearby Stops", comment: "Title of the row that will show stops that are near this one."), image: UIImage(systemName: "location")) { [unowned self] _ in
-            self.showNearbyStops()
+        let nearbyAction = UIAction(title: OBALoc("stops_controller.nearby_stops", value: "Nearby Stops", comment: "Title of the row that will show stops that are near this one."), image: UIImage(systemName: "location")) { [weak self] _ in
+            self?.showNearbyStops()
         }
 
-        var walkingDirectionActions: [UIMenuElement] = []
-
-        if let stop = viewModel.stop {
-            if let appleMapsURL = AppInterop.appleMapsWalkingDirectionsURL(coordinate: stop.coordinate) {
-                let appleMaps = UIAction(title: OBALoc("stops_controller.walking_directions_apple", value: "Walking Directions (Apple Maps)", comment: "Button that launches Apple's maps.app with walking directions to this stop")) { [unowned self] _ in
-                    self.application.open(appleMapsURL, options: [:], completionHandler: nil)
-                }
-                walkingDirectionActions.append(appleMaps)
-            }
-
-            #if !targetEnvironment(simulator)
-            // Display Google Maps app link, only if Google Maps is installed.
-            if let googleMapsURL = AppInterop.googleMapsWalkingDirectionsURL(coordinate: stop.coordinate),
-               self.actionPresenter.googleMapsAvailable(coordinate: stop.coordinate) {
-                let googleMaps = UIAction(title: OBALoc("stops_controller.walking_directions_google", value: "Walking Directions (Google Maps)", comment: "Button that launches Google Maps with walking directions to this stop")) { [unowned self] _ in
-                    self.application.open(googleMapsURL, options: [:], completionHandler: nil)
-                }
-                walkingDirectionActions.append(googleMaps)
-            }
-            #endif
-        }
-
-        let walkingDirectionsElement: UIMenuElement
-        let walkingDirectionsTitle = OBALoc("stops_controller.walking_directions", value: "Walking Directions", comment: "Button that launches a maps app with walking directions to this stop")
-        let walkingDirectionsImage = UIImage(systemName: "figure.walk")
-
-        // Show a disabled walking directions button if there are no Walking Directions apps available.
-        if walkingDirectionActions.isEmpty {
-            walkingDirectionsElement = UIAction(title: walkingDirectionsTitle, image: walkingDirectionsImage, attributes: .disabled) { _ in /* noop */ }
-        } else {
-            walkingDirectionsElement = UIMenu(title: walkingDirectionsTitle, image: walkingDirectionsImage, children: walkingDirectionActions)
-        }
+        let googleMapsAvailable = viewModel.stop.map { actionPresenter.googleMapsAvailable(coordinate: $0.coordinate) } ?? false
+        let walkingDirectionsElement = WalkingDirectionsProvider.menuElement(
+            coordinate: viewModel.stop?.coordinate,
+            application: application,
+            googleMapsAvailable: googleMapsAvailable
+        )
 
         var locationChildren: [UIMenuElement] = [nearbyAction, walkingDirectionsElement]
 
@@ -579,14 +683,14 @@ private extension StopPageViewController {
             let directionsToHere = UIAction(
                 title: StopTripPlannerAction.directionsToHereTitle,
                 image: UIImage(systemName: "arrow.triangle.turn.up.right.diamond")
-            ) { [unowned self] _ in
-                self.actionPresenter.showTripPlanner(action: .directionsToStop, stop: stop)
+            ) { [weak self] _ in
+                self?.actionPresenter.showTripPlanner(action: .directionsToStop, stop: stop)
             }
             let directionsFromHere = UIAction(
                 title: StopTripPlannerAction.directionsFromHereTitle,
                 image: UIImage(systemName: "arrow.triangle.turn.up.right.diamond.fill")
-            ) { [unowned self] _ in
-                self.actionPresenter.showTripPlanner(action: .directionsFromStop, stop: stop)
+            ) { [weak self] _ in
+                self?.actionPresenter.showTripPlanner(action: .directionsFromStop, stop: stop)
             }
             locationChildren.append(contentsOf: [directionsToHere, directionsFromHere])
         }
@@ -610,22 +714,23 @@ private extension StopPageViewController {
         return UIAction(
             title: ProximityAlertMenuItem.title(isActive: isActive),
             image: Icons.proximityAlert(isActive: isActive)
-        ) { [unowned self] _ in
+        ) { [weak self] _ in
+            guard let self else { return }
             self.actionPresenter.toggleProximityAlert(viewModel: self.viewModel)
         }
     }
 
     func helpMenu() -> UIMenu {
-        let reportButton = UIAction(title: OBALoc("stops_controller.report_problem", value: "Report a Problem", comment: "Button that launches the 'Report Problem' UI."), image: UIImage(systemName: "exclamationmark.bubble")) { [unowned self] _ in
-            self.showReportProblem()
+        let reportButton = UIAction(title: OBALoc("stops_controller.report_problem", value: "Report a Problem", comment: "Button that launches the 'Report Problem' UI."), image: UIImage(systemName: "exclamationmark.bubble")) { [weak self] _ in
+            self?.showReportProblem()
         }
 
         return UIMenu(title: StopMenuTitles.help, options: .displayInline, children: [reportButton])
     }
 }
 
-/// Section headings in the stop screen's More menu, shared with the legacy
-/// `StopViewController`. Inline menus show their titles as section headers, and
+/// Section headings in the stop screen's More menu. Inline menus show their
+/// titles as section headers, and
 /// VoiceOver reads them, so they can't stay English.
 enum StopMenuTitles {
     static var file: String {

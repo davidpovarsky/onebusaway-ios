@@ -11,11 +11,14 @@ import Foundation
 
 // swiftlint:disable nesting
 
+// @unchecked Sendable per the HasReferences concurrency contract (see References.swift):
+// mutation is confined to decode + loadReferences, before the instance is shared.
+
 /// Retrieves a full schedule for a route for a particular day.
 ///
 /// The schedule includes arrival/departure times for all stops along the route,
 /// organized by direction of travel and trip.
-public class ScheduleForRoute: NSObject, Identifiable, Decodable, HasReferences {
+public final class ScheduleForRoute: NSObject, Identifiable, Decodable, HasReferences, @unchecked Sendable {
     public var id: String {
         return routeID
     }
@@ -69,7 +72,7 @@ public class ScheduleForRoute: NSObject, Identifiable, Decodable, HasReferences 
     // MARK: - Nested Types
 
     /// A grouping of stops and trips for a particular direction
-    public class StopTripGrouping: NSObject, Decodable, HasReferences {
+    public final class StopTripGrouping: NSObject, Decodable, HasReferences, @unchecked Sendable {
         /// The direction ID (e.g., "0" or "1")
         public let directionID: String
 
@@ -116,7 +119,7 @@ public class ScheduleForRoute: NSObject, Identifiable, Decodable, HasReferences 
     }
 
     /// A single trip with its stop times
-    public class TripWithStopTimes: NSObject, Decodable {
+    public final class TripWithStopTimes: NSObject, Decodable, @unchecked Sendable {
         /// The trip ID
         public let tripID: String
 
@@ -139,17 +142,17 @@ public class ScheduleForRoute: NSObject, Identifiable, Decodable, HasReferences 
     public typealias StopTime = RouteScheduleStopTime
 
     /// A single stop time entry in the route schedule
-    public class RouteScheduleStopTime: NSObject, Decodable {
+    public final class RouteScheduleStopTime: NSObject, Decodable, @unchecked Sendable {
         /// The stop ID
         public let stopID: String
 
         /// The trip ID
         public let tripID: String
 
-        /// Arrival time in seconds from midnight. Negative indicates unknown/unreported time.
+        /// Arrival time in GTFS seconds (from local noon minus 12 hours of the service day). Negative indicates unknown/unreported time.
         public let arrivalTime: Int
 
-        /// Departure time in seconds from midnight. Negative indicates unknown/unreported time.
+        /// Departure time in GTFS seconds (from local noon minus 12 hours of the service day). Negative indicates unknown/unreported time.
         public let departureTime: Int
 
         public var hasValidArrivalTime: Bool { arrivalTime >= 0 }
@@ -198,12 +201,14 @@ public class ScheduleForRoute: NSObject, Identifiable, Decodable, HasReferences 
         /// Formats the arrival time as a Date using the provided schedule date as the base.
         ///
         /// `timeZone` must match the zone used to *format* the result (typically
-        /// `formatters.timeZone`). Seconds-since-midnight values are agency-local;
-        /// The arrival time as a Date using the provided schedule date as the base.
+        /// `formatters.timeZone`). Values follow GTFS `stop_times.txt` semantics—seconds
+        /// from "local noon minus 12 hours" of the service day in `timeZone`—so post-transition
+        /// times do not shift by ±1 hour on DST transition days (#2021), and so they do not
+        /// shift by the device↔region offset (#332 / PR #1308).
         /// Nil if unknown or negative sentinel (e.g. -1).
         public func arrivalDate(for scheduleDate: Date, timeZone: TimeZone) -> Date? {
             guard arrivalTime >= 0 else { return nil }
-            return Self.date(secondsFromMidnight: arrivalTime, on: scheduleDate, timeZone: timeZone)
+            return Self.date(gtfsSeconds: arrivalTime, on: scheduleDate, timeZone: timeZone)
         }
 
         /// Formats the departure time as a Date using the provided schedule date as the base.
@@ -211,14 +216,20 @@ public class ScheduleForRoute: NSObject, Identifiable, Decodable, HasReferences 
         /// See `arrivalDate(for:timeZone:)` for why `timeZone` is required.
         public func departureDate(for scheduleDate: Date, timeZone: TimeZone) -> Date? {
             guard departureTime >= 0 else { return nil }
-            return Self.date(secondsFromMidnight: departureTime, on: scheduleDate, timeZone: timeZone)
+            return Self.date(gtfsSeconds: departureTime, on: scheduleDate, timeZone: timeZone)
         }
 
-        private static func date(secondsFromMidnight: Int, on scheduleDate: Date, timeZone: TimeZone) -> Date {
-            var calendar = Calendar.current
+        private static func date(gtfsSeconds: Int, on scheduleDate: Date, timeZone: TimeZone) -> Date {
+            var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
-            let startOfDay = calendar.startOfDay(for: scheduleDate)
-            return startOfDay.addingTimeInterval(TimeInterval(secondsFromMidnight))
+            // Servers send either local midnight or noon minus 12h, which is 23:00 on the
+            // previous day on a spring-forward day. Read the day 12h later so both land on it.
+            var noonComponents = calendar.dateComponents([.year, .month, .day], from: scheduleDate.addingTimeInterval(12 * 3600))
+            noonComponents.hour = 12
+            // Gregorian local noon always exists; startOfDay is strictly a defensive fallback.
+            let anchor = calendar.date(from: noonComponents)?.addingTimeInterval(-12 * 3600)
+                ?? calendar.startOfDay(for: scheduleDate)
+            return anchor.addingTimeInterval(TimeInterval(gtfsSeconds))
         }
     }
 }

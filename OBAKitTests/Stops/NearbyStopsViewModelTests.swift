@@ -7,8 +7,10 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
-import Testing
+import Combine
 import CoreLocation
+import Foundation
+import Testing
 @testable import OBAKit
 @testable import OBAKitCore
 
@@ -105,6 +107,21 @@ final class NearbyStopsViewModelTests: OBATestCase {
         #expect(!viewModel.isLoading)
     }
 
+    /// The end state alone can't tell a load that showed its spinner from one that never set it.
+    @Test @MainActor
+    func `Load stops is loading while the request is in flight`() async {
+        let service = buildRESTService(dataLoader: makeDataLoader(stubStops: true))
+        let viewModel = NearbyStopsViewModel(coordinate: coordinate, apiService: service)
+        var values: [Bool] = []
+        // `@Published` replays the current value first.
+        let subscription = viewModel.$isLoading.sink { values.append($0) }
+        defer { subscription.cancel() }
+
+        await viewModel.loadStops()
+
+        #expect(values == [false, true, false])
+    }
+
     // MARK: - Failed load
 
     @Test @MainActor
@@ -137,6 +154,34 @@ final class NearbyStopsViewModelTests: OBATestCase {
         #expect(!viewModel.isLoading)
     }
 
+    // MARK: - Error message
+
+    @Test @MainActor
+    func `Operation error message is nil without an error`() {
+        let viewModel = NearbyStopsViewModel(coordinate: coordinate, apiService: nil)
+        #expect(viewModel.operationErrorMessage == nil)
+    }
+
+    /// The sheet shows `operationErrorMessage`, not the raw error, so it has to go
+    /// through `ErrorClassifier` the way `StopViewModel.operationErrorMessage` does.
+    @Test @MainActor
+    func `Operation error message is classified`() async throws {
+        let loader = MockDataLoader(testName: name)
+        let offline = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet, userInfo: nil)
+        loader.mock(response: MockDataResponse(data: nil, urlResponse: nil, error: offline) { _ in true })
+        let viewModel = NearbyStopsViewModel(
+            coordinate: coordinate,
+            apiService: buildRESTService(dataLoader: loader),
+            regionName: { "Puget Sound" },
+            isCellularDataRestricted: { true }
+        )
+
+        await viewModel.loadStops()
+
+        let message = try #require(viewModel.operationErrorMessage)
+        #expect(message == APIError.cellularDataRestricted.localizedDescription)
+    }
+
     // MARK: - Guard: prevents concurrent double-load
 
     @Test @MainActor
@@ -157,5 +202,96 @@ final class NearbyStopsViewModelTests: OBATestCase {
         #expect(countingLoader.callCount == 1)
         #expect(!viewModel.stops.isEmpty)
         #expect(!viewModel.isLoading)
+    }
+
+    private func makeRESTService(dataLoader: any URLDataLoader) -> RESTAPIService {
+        let config = APIServiceConfiguration(
+            baseURL: baseURL,
+            apiKey: apiKey,
+            uuid: uuid,
+            appVersion: appVersion,
+            regionIdentifier: pugetSoundRegionIdentifier,
+            surveyBaseURL: surveyBaseURL
+        )
+        return RESTAPIService(config, dataLoader: dataLoader, onDemandSupport: OnDemandSupport(), retryPolicy: .disabled)
+    }
+
+    @Test @MainActor
+    func `Cancelling loadStops discards fetched stops and suppresses error`() async {
+        let gate = GatedDataLoader(makeDataLoader(stubStops: true), holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let viewModel = NearbyStopsViewModel(coordinate: coordinate, apiService: makeRESTService(dataLoader: gate))
+
+        let task = Task { await viewModel.loadStops() }
+        await gate.waitForRequest()
+        #expect(viewModel.isLoading)
+
+        task.cancel()
+        gate.releaseRequest()
+        await task.value
+
+        #expect(viewModel.stops.isEmpty)
+        #expect(viewModel.operationError == nil)
+        #expect(!viewModel.isLoading)
+    }
+
+    @Test @MainActor
+    func `Cancelling loadStops during failure suppresses operationError and resets isLoading`() async {
+        let gate = GatedDataLoader(makeErrorLoader(), holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+        let viewModel = NearbyStopsViewModel(coordinate: coordinate, apiService: makeRESTService(dataLoader: gate))
+
+        let task = Task { await viewModel.loadStops() }
+        await gate.waitForRequest()
+        #expect(viewModel.isLoading)
+
+        task.cancel()
+        gate.releaseRequest()
+        await task.value
+
+        #expect(viewModel.stops.isEmpty)
+        #expect(viewModel.operationError == nil)
+        #expect(!viewModel.isLoading)
+    }
+
+    @Test @MainActor
+    func `NearbyStopsViewController cancels loadTask on deinit without reporting error`() async throws {
+        let mockLoader = makeDataLoader(stubStops: true)
+        mockLoader.mock(
+            URLString: "https://api.pugetsound.onebusaway.org/api/where/stops-for-location.json",
+            with: Fixtures.loadData(file: "stops_for_location_seattle.json")
+        )
+        Fixtures.stubAllAgencyAlerts(dataLoader: mockLoader)
+        let gate = GatedDataLoader(mockLoader, gating: { request in
+            request.url?.path.contains("stops-for-location") ?? false
+        }, holdsAfterResponse: true)
+        defer { gate.releaseRequest() }
+
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        defer { queue.cancelAllOperations() }
+
+        let application = buildApplication(queue: queue, dataLoader: mockLoader, transport: gate)
+        let analytics = try #require(application.analytics as? AnalyticsMock)
+
+        weak var weakController: NearbyStopsViewController?
+        let capturedTask: Task<Void, Never>
+        do {
+            let controller = NearbyStopsViewController(coordinate: coordinate, application: application)
+            weakController = controller
+            autoreleasepool {
+                controller.loadViewIfNeeded()
+            }
+            await gate.waitForRequest()
+            capturedTask = try #require(controller.loadTask)
+        }
+
+        await poll(until: { weakController == nil }, "NearbyStopsViewController leaked while loadStops was in flight")
+        #expect(capturedTask.isCancelled)
+
+        gate.releaseRequest()
+        await capturedTask.value
+
+        #expect(analytics.reportedErrors.isEmpty)
     }
 }

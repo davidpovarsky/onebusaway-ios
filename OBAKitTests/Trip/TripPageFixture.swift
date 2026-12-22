@@ -7,8 +7,9 @@
 //  LICENSE file in the root directory of this source tree.
 //
 
+import Testing
 import UIKit
-import OBAKitCore
+@testable import OBAKitCore
 @testable import OBAKit
 
 /// The recipe for a real `TripPageViewController`, shared by the suites that
@@ -31,6 +32,41 @@ enum TripPageFixture {
             application: application,
             tripConvertible: TripConvertible(arrivalDeparture: try Fixtures.arrivalDeparture()),
             originTitle: originTitle
+        )
+    }
+
+    /// A page that can go on screen. `makePage`'s departure has no trip loaded,
+    /// which the page reads once it appears; this one's does.
+    @MainActor
+    static func makeOnScreenPage(application: Application) throws -> TripPageViewController {
+        let stopArrivals = try Fixtures.loadRESTAPIPayload(
+            type: StopArrivals.self,
+            fileName: "arrivals-and-departures-for-stop-1_10914.json"
+        )
+        return TripPageViewController(
+            application: application,
+            arrivalDeparture: try #require(stopArrivals.arrivalsAndDepartures.first),
+            originTitle: originTitle
+        )
+    }
+
+    /// Helper for building a `TripStopListModel.Row` in tests.
+    static func makeStopRow(
+        stopID: StopID = "1_75403",
+        name: String = "Stop 1",
+        sequence: Int = 1,
+        date: Date? = nil
+    ) -> TripStopListModel.Row {
+        TripStopListModel.Row(
+            id: "\(sequence)-\(stopID)",
+            stopID: stopID,
+            name: name,
+            coordinate: nil,
+            date: date,
+            isPassed: false,
+            isVehicleHere: false,
+            isUserStop: false,
+            isTerminal: false
         )
     }
 }
