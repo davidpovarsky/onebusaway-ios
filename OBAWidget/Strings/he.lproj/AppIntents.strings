@@ -10,3 +10,57 @@
 
 /* App Intents: description of the bookmarks widget configuration. */
 "widget_configuration_intent.description" = "צפייה בזמני יציאה קרובים עבור הסימניות שלך.";
+
+/* App Intents: name of the widget action that shows the next page of bookmarks. */
+"next_bookmark_page_intent.title" = "דף הסימניות הבא";
+
+/* App Intents: name of the widget action that shows the previous page of bookmarks. */
+"previous_bookmark_page_intent.title" = "דף הסימניות הקודם";
+
+/* App Intents: name of the control that opens a bookmarked stop, in the Control Center gallery and the Action button settings. */
+"bookmark_control.display_name" = "סימנייה";
+
+/* App Intents: description of the bookmark control in the Control Center gallery. */
+"bookmark_control.description" = "פתח תחנה שמורה בסימניות.";
+
+/* App Intents: title of the bookmark control's settings, where a bookmark is picked. */
+"select_bookmark_control_intent.title" = "בחירת סימנייה";
+
+/* App Intents: name of the action the bookmark control runs when tapped. */
+"open_bookmark_control_intent.title" = "פתח סימנייה";
+
+/* App Intents: label of the bookmark setting of the action the bookmark control runs. */
+"open_bookmark_control_intent.parameter_title" = "סימנייה";
+
+/* App Intents: label of the bookmark control's bookmark setting. */
+"control_bookmark_entity.parameter_title" = "סימנייה";
+
+/* App Intents: name of the bookmark type the control's picker lists. */
+"control_bookmark_entity.type_name" = "סימנייה";
+
+/* App Intents: name of the Live Activity action that refreshes arrivals. */
+"refresh_live_activity_intent.title" = "רענן פעילות חיה";
+
+/* App Intents: name of the Live Activity action that ends and dismisses the Live Activity. */
+"end_live_activity_intent.title" = "סיים פעילות חיה";
+
+/* App Intents: parameter title for the Live Activity identifier. */
+"live_activity_intent.activity_id_parameter_title" = "מזהה פעילות";
+
+/* App Intents: name of the Primary Bookmark control in the Control Center gallery. */
+"next_bus_control.display_name" = "סימנייה ראשית";
+
+/* App Intents: description of the Primary Bookmark control in the Control Center gallery. */
+"next_bus_control.description" = "עקוב אוטומטית אחר הסימנייה המועדפת הראשונה שלך ופתח אותה.";
+
+/* App Intents: name of the Track Trip toggle control in the Control Center gallery. */
+"track_trip_control.display_name" = "מעקב נסיעה";
+
+/* App Intents: description of the Track Trip toggle control in the Control Center gallery. */
+"track_trip_control.description" = "התחל או הפסק מעקב בפעילות חיה עבור סימניית הנסיעה הראשית שלך.";
+
+/* App Intents: title of the Control Center toggle action that starts or stops trip tracking. */
+"track_trip_control_intent.title" = "הפעל או כבה מעקב נסיעה";
+
+/* App Intents: label of the boolean tracking parameter on Toggle Trip Tracking. */
+"track_trip_control_intent.value_parameter_title" = "מעקב";

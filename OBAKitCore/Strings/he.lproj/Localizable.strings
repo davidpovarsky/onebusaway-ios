@@ -634,3 +634,225 @@
 
 /* An alarm needs an identified visit at the stop. */
 "alarm_error.missing_stop_sequence" = "לא ניתן להגדיר תזכורת כי לא ניתן לזהות את הביקור של הנסיעה בתחנה.";
+
+/* Arrivals cannot load without a region */
+"arrivals.no_service" = "לא נבחר אזור תחבורה.";
+
+/* Shown when a location fix fails or times out */
+"nearby.location_failed" = "לא ניתן לאתר את מיקומך. נסה שוב.";
+
+/* Shown when offline */
+"nearby.offline" = "אין חיבור לאינטרנט. לא ניתן לאתר קווים קרובים.";
+
+/* Last segment of a stop's route label on the map, counting the routes that didn't fit. The argument is the number of hidden routes. e.g. '+2' after '65 | 75 | 372' */
+"formatters.map_route_pill_overflow_fmt" = "+%d";
+
+/* Said about a transit stop where a rider in a wheelchair can board (GTFS wheelchair_boarding 1: some vehicles at the stop can be boarded in a wheelchair). Read by VoiceOver. */
+"formatters.wheelchair_boarding.accessible" = "נגיש לכיסא גלגלים";
+
+/* Said about a transit stop where a rider in a wheelchair cannot board (GTFS wheelchair_boarding 2). Shown next to the wheelchair symbol on the stop page, and read by VoiceOver. */
+"formatters.wheelchair_boarding.not_accessible" = "לא נגיש לכיסא גלגלים";
+
+/* Shown under the arrivals on a rider's first Live Activity on the Lock Screen, explaining how to remove it. The direction is the Lock Screen's swipe; in right-to-left languages it is mirrored. */
+"live_activity.dismiss_hint" = "החלק שמאלה כדי לסגור";
+
+/* Shown on a Live Activity Dynamic Island when all tracked departures have passed and no upcoming departure is available yet. */
+"live_activity.no_upcoming_departures" = "אין יציאות קרובות";
+
+/* Label of the bookmark control in Control Center before a bookmark is picked for it, or after its bookmark was deleted. */
+"widget.control.choose_bookmark" = "בחר סימנייה";
+
+/* Subtitle of the Primary Bookmark Control Center control prompting the rider to add a bookmark. */
+"widget.control.next_bus.empty_subtitle" = "הוסף סימנייה";
+
+/* Title of the Primary Bookmark Control Center control when no bookmarks are saved. */
+"widget.control.next_bus.empty_title" = "סימנייה ראשית";
+
+/* Home screen widget header when the device is offline and the departures shown are the last ones the widget saved. The placeholder is the time they were saved, e.g. 'Offline, saved 8:42 AM'. */
+"widget.offline_saved_fmt" = "לא מקוון, נשמר ב־%@";
+
+/* VoiceOver accessibility label for the button that shows the next page of bookmarks in the home screen widget. */
+"widget.pagination.next_page" = "הדף הבא";
+
+/* VoiceOver accessibility label for the current bookmark page in the home screen widget, e.g. 'Page 1 of 3'. */
+"widget.pagination.page_indicator_fmt" = "דף %d מתוך %d";
+
+/* VoiceOver accessibility label for the button that shows the previous page of bookmarks in the home screen widget. */
+"widget.pagination.previous_page" = "הדף הקודם";
+
+/* An error shown when the server answers HTTP 429 Too Many Requests. The substituted value is the app name. */
+"api_error.rate_limited_fmt" = "‏%@ מקבלת כרגע יותר בקשות משהיא יכולה לטפל בהן. נסה שוב בעוד דקה.";
+
+/* Explanation of an error where a Wi-Fi network requires signing in on a login page. */
+"error_report.explanation.captive_portal" = "רשת ה־Wi-Fi שאליה התחברת דורשת כניסה לפני שתאפשר גישה לאינטרנט. היכנס לרשת או עבור לרשת הסלולרית.";
+
+/* Explanation of an error where cellular data is turned off for the app. The substituted value is the app name. */
+"error_report.explanation.cellular_data_restricted_fmt" = "‏%@ אינה מורשית להשתמש בנתונים סלולריים. הפעל אותם בהגדרות › סלולרי, או התחבר ל־Wi-Fi.";
+
+/* Explanation of an error the app doesn't recognize. 'These details' are the support details shown below it. */
+"error_report.explanation.fallback" = "משהו בלתי צפוי השתבש. ייתכן שזו תקלה זמנית. נסה שוב, ואם זה ממשיך לקרות, שלח פרטים אלה לתמיכה כדי שנוכל לתקן.";
+
+/* Explanation of an error where the server's response couldn't be read. */
+"error_report.explanation.invalid_response_data" = "השרת השיב, אבל הנתונים היו חלקיים או בתבנית שאיננו יכולים לקרוא. בדרך כלל זו בעיה בנתוני המפעיל ולא בטלפון שלך.";
+
+/* Explanation of an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.explanation.authentication" = "השרת לא קיבל את הבקשה של האפליקציה. אם זה נמשך, פנה לתמיכה.";
+
+/* Explanation of an error where no transit region is selected. The substituted value is the app name. */
+"error_report.explanation.no_region_selected_fmt" = "‏%@ צריכה לדעת באיזה אזור תחבורה אתה נמצא.";
+
+/* Explanation of a 404 Not Found error for something other than a stop or trip. */
+"error_report.explanation.not_found" = "מה שביקשת אינו קיים בשרת. ייתכן שהוסר או ששמו שונה.";
+
+/* Explanation of an error where the device has no internet connection. */
+"error_report.explanation.offline" = "הטלפון אינו מחובר לאינטרנט. המידע יתעדכן שוב כשהחיבור יחזור.";
+
+/* Explanation of an error caused by the server being overloaded with requests (HTTP 429). The substituted value is the app name. */
+"error_report.explanation.rate_limited_fmt" = "‏%@ מקבלת כרגע יותר בקשות משהיא יכולה לטפל בהן. בדרך כלל זה מסתדר מעצמו תוך דקה.";
+
+/* Explanation of an internal server error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_error_fmt" = "השרת של %@ נתקל בבעיה בטיפול בבקשה. הוא עדיין פועל, ולכן בדרך כלל ניסיון נוסף יצליח.";
+
+/* Explanation of an error where the regional server can't be reached. Mentions VPNs because riders often hit this on a filtered network. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.explanation.server_unavailable_fmt" = "השרת של %@ אינו מגיב. ייתכן שהוא מושבת, או ש־VPN, חומת אש או חוסם תוכן חוסמים אותו.";
+
+/* Explanation of an error where the server no longer has the requested stop. */
+"error_report.explanation.stop_not_found" = "התחנה אינה מופיעה עוד אצל המפעיל. ייתכן שהועברה או נסגרה.";
+
+/* Explanation of an error where the server no longer has the requested trip. */
+"error_report.explanation.trip_not_found" = "נסיעה זו הסתיימה או הוסרה מהשירות היום, ולכן אין מיקום חי להצגה.";
+
+/* One-line toast text under a title saying the Wi-Fi network needs the rider to sign in. */
+"error_report.summary.captive_portal" = "פתח את דף הכניסה של הרשת כדי להמשיך.";
+
+/* One-line toast text under a title saying cellular data is off for the app. */
+"error_report.summary.cellular_data_restricted" = "הפעל אותם בהגדרות, או השתמש ב־Wi-Fi.";
+
+/* One-line toast text for an error the app doesn't recognize. */
+"error_report.summary.fallback" = "משהו השתבש.";
+
+/* One-line toast text: the server answered with data the app can't read. */
+"error_report.summary.invalid_response_data" = "השרת שלח נתונים שאיננו יכולים לקרוא.";
+
+/* One-line toast text for an authentication or authorization failure that the rider cannot fix in the app. */
+"error_report.summary.authentication" = "השרת לא קיבל את הבקשה של האפליקציה.";
+
+/* One-line toast text: no transit region has been selected. */
+"error_report.summary.no_region_selected" = "בחר את האזור שלך כדי לראות מידע על תחבורה.";
+
+/* One-line toast text: the server has no record of the thing that was requested. */
+"error_report.summary.not_found" = "המידע אינו קיים בשרת.";
+
+/* One-line toast text: the device has no internet connection. */
+"error_report.summary.offline" = "בדוק את החיבור ונסה שוב.";
+
+/* One-line toast text: the server is getting too many requests. The substituted value is the app name. */
+"error_report.summary.rate_limited_fmt" = "יש עומס ב־%@.";
+
+/* One-line toast text: the regional server returned an internal error. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_error_fmt" = "השרת של %@ נתקל בבעיה.";
+
+/* One-line toast text: the regional server is down or unreachable. The substituted value is the region name, e.g. 'Puget Sound'. */
+"error_report.summary.server_unavailable_fmt" = "לא ניתן להתחבר לשרת של %@.";
+
+/* One-line toast text: the agency no longer lists this stop. */
+"error_report.summary.stop_not_found" = "תחנה זו אינה פעילה.";
+
+/* One-line toast text: the trip has finished or was removed from today's service. */
+"error_report.summary.trip_not_found" = "נסיעה זו הסתיימה.";
+
+/* One-line toast text: server TLS certificate is untrusted. */
+"error_report.summary.tls_untrusted_cert" = "אישור האבטחה אינו מהימן.";
+
+/* One-line toast text: server TLS certificate is expired or device clock is wrong. */
+"error_report.summary.tls_expired_cert" = "בדוק את התאריך והשעה במכשיר.";
+
+/* One-line toast text: TLS handshake failed. */
+"error_report.summary.tls_handshake_failed" = "לא ניתן ליצור חיבור מאובטח.";
+
+/* Title of an error about a failed request for a stop's arrival times. */
+"error_report.title.arrival_times" = "לא ניתן לטעון את זמני ההגעה";
+
+/* Title of an error about a failed request for bike and scooter share data. */
+"error_report.title.bike_share" = "לא ניתן לטעון אופניים שיתופיים";
+
+/* Title of an error shown when the Wi-Fi network requires the rider to sign in on a login page before it connects to the internet. */
+"error_report.title.captive_portal" = "רשת Wi-Fi זו דורשת כניסה";
+
+/* Title of an error shown when cellular data is turned off for this app in Settings. The substituted value is the app name. */
+"error_report.title.cellular_data_restricted_fmt" = "הנתונים הסלולריים כבויים עבור %@";
+
+/* Title of an error about a ghost bus report (a scheduled bus that never came) that failed to send. */
+"error_report.title.ghost_bus_report" = "לא ניתן לשלוח את הדיווח";
+
+/* Title of an error about a failed request for a vehicle's live position. */
+"error_report.title.live_position" = "לא ניתן לטעון את המיקום החי";
+
+/* Title of an error about a failed request for the stops near the rider. */
+"error_report.title.nearby_stops" = "לא ניתן לטעון תחנות קרובות";
+
+/* Title of an error shown when no transit region has been selected. */
+"error_report.title.no_region_selected" = "בחר את האזור שלך";
+
+/* Title of an error shown when the device has no internet connection. */
+"error_report.title.offline" = "אין חיבור לאינטרנט";
+
+/* Title of an error about a failed request for a route's line on the map. */
+"error_report.title.route_map" = "לא ניתן לטעון את מפת הקו";
+
+/* Title of an error about a failed request for a schedule. */
+"error_report.title.schedule" = "לא ניתן לטעון את לוח הזמנים";
+
+/* Title of an error about a failed search. */
+"error_report.title.search_results" = "לא ניתן לטעון את תוצאות החיפוש";
+
+/* Title of an error about a failed request for transit service alerts. */
+"error_report.title.service_alerts" = "לא ניתן לטעון הודעות שירות";
+
+/* Title of an error about a failed request when the app can't tell what the request was for. */
+"error_report.title.unknown" = "לא ניתן לטעון מידע זה";
+
+/* Error message when feed payload contains zero bytes. */
+"gtfs_realtime.error.empty_data" = "תוכן הזנת GTFS-Realtime ריק.";
+
+/* Error message when feed timestamp exceeds allowable future clock skew. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.future_feed_fmt" = "חותמת הזמן של הזנת GTFS-Realtime רחוקה מדי בעתיד (חותמת זמן: %1$@, הקדמה: %2$@).";
+
+/* Error message when feed payload cannot be decoded as protobuf. %@ is the error description. */
+"gtfs_realtime.error.malformed_data_fmt" = "פענוח הודעת Protobuf של GTFS-Realtime נכשל: %@";
+
+/* Error message when feed timestamp is older than allowed staleness threshold. %1$@ is formatted date, %2$@ is duration. */
+"gtfs_realtime.error.stale_feed_fmt" = "הזנת GTFS-Realtime אינה עדכנית (חותמת זמן: %1$@, גיל: %2$@).";
+
+/* Error message when feed uses unsupported incrementality like differential. %@ is the mode name. */
+"gtfs_realtime.error.unsupported_incrementality_fmt" = "מצב העדכון של GTFS-Realtime אינו נתמך: %@.";
+
+/* An error shown when an SSL/TLS connection fails due to an untrusted certificate. */
+"api_error.tls_untrusted_cert" = "לא ניתן ליצור חיבור מאובטח כי אישור האבטחה של השרת אינו מהימן. אם אתה מחובר לרשת Wi-Fi ציבורית, נסה להיכנס אליה או לעבור לנתונים סלולריים.";
+
+/* An error shown when an SSL/TLS connection fails due to an expired or invalid-date certificate. */
+"api_error.tls_expired_cert" = "לא ניתן ליצור חיבור מאובטח כי תוקף אישור האבטחה של השרת פג או שטרם נכנס לתוקף. ודא שהתאריך והשעה במכשיר מוגדרים נכון בהגדרות, או נסה שוב מאוחר יותר.";
+
+/* An error shown when an SSL/TLS handshake or secure connection fails. */
+"api_error.tls_handshake_failed" = "לא ניתן ליצור חיבור מאובטח עם השרת. בדוק את חיבור הרשת, כבה VPN או פרוקסי פעיל ונסה שוב.";
+
+/* Button on a Live Activity Lock Screen card that stops tracking and dismisses the Live Activity. */
+"live_activity.end" = "סיום";
+
+/* VoiceOver accessibility label for the Refresh button on a Live Activity card. */
+"live_activity.a11y_refresh" = "רענן זמני הגעה";
+
+/* VoiceOver accessibility label for the End button on a Live Activity card. */
+"live_activity.a11y_end" = "סיים פעילות חיה";
+
+/* Title of the Track Trip Control Center toggle when no trip bookmarks are saved. */
+"widget.control.track_trip.empty_title" = "מעקב נסיעה";
+
+/* On-state value label for the Track Trip Control Center toggle while a Live Activity is running. */
+"widget.control.track_trip.tracking_value" = "במעקב";
+
+/* Off-state value label for the Track Trip Control Center toggle when no Live Activity is running. */
+"widget.control.track_trip.idle_value" = "כבוי";
+
+/* Error message shown when toggling Live Activity trip tracking with no trip bookmarks in the current region. */
+"widget.control.track_trip.no_bookmarks_error" = "הוסף סימניית נסיעה באפליקציה כדי להתחיל מעקב בפעילות חיה.";

@@ -1,0 +1,14 @@
+/* Settings > Bike Mode > HealthKit denial or no-data toast */
+"settings_controller.bike_mode.healthkit_unavailable" = "לא ניתן לסנכרן את מהירות הרכיבה מאפליקציית ״בריאות״. נעשה שימוש במהירות רכיבה רגילה.";
+
+/* Settings > Bike Mode section footer identifying the Apple Health integration; the argument is the app name */
+"settings_controller.bike_mode_section.healthkit_footer_fmt" = "‏%@ יכולה לקרוא את מהירות הרכיבה שלך מאפליקציית ״בריאות״ של Apple. היא לעולם אינה כותבת אליה.";
+
+/* Settings > Walking Speed > HealthKit denial or no-data toast */
+"settings_controller.walking_speed.healthkit_unavailable" = "לא ניתן לסנכרן את מהירות ההליכה מאפליקציית ״בריאות״. כדי לאפשר גישה, עבור אל הגדרות > פרטיות ואבטחה > בריאות.";
+
+/* Settings > Walking Speed and Bike Mode sections > HealthKit toggle */
+"settings_controller.use_healthkit" = "השתמש בנתוני אפליקציית ״בריאות״";
+
+/* Settings > Walking Speed section footer identifying the Apple Health integration; the argument is the app name */
+"settings_controller.walking_speed_section.healthkit_footer_fmt" = "‏%@ יכולה לקרוא את מהירות ההליכה שלך מאפליקציית ״בריאות״ של Apple כדי להעריך כמה זמן ייקח לך להגיע לתחנה. היא לעולם אינה כותבת אליה.";

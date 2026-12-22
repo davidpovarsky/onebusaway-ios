@@ -17,3 +17,18 @@
 "When is my next bus in ${applicationName}" = "מתי האוטובוס הבא שלי ב-${applicationName}";
 
 "Do I have time to catch the bus with ${applicationName}" = "האם יש לי זמן לתפוס את האוטובוס עם ${applicationName}";
+
+/*  */
+"When is the next bus at ${stop} in ${applicationName}" = "מתי האוטובוס הבא בתחנה ${stop} ב-${applicationName}";
+
+/*  */
+"Next departures at ${stop} in ${applicationName}" = "יציאות קרובות מתחנה ${stop} ב-${applicationName}";
+
+/*  */
+"Plan a trip to ${destination} with ${applicationName}" = "תכנן נסיעה אל ${destination} באמצעות ${applicationName}";
+
+/*  */
+"Get directions to ${destination} with ${applicationName}" = "הצג הוראות הגעה אל ${destination} באמצעות ${applicationName}";
+
+/*  */
+"Plan a trip with ${applicationName}" = "תכנן נסיעה באמצעות ${applicationName}";

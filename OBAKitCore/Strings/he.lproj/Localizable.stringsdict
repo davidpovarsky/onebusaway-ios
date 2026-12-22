@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>voiceover.arrivaldeparture_arrived_x_minutes_ago_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>הגיע לפני %1$#@count@ ב-%2$@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>דקה</string>
+			<key>other</key>
+			<string>%1$d דקות</string>
+			<key>two</key>
+			<string>שתי דקות</string>
+		</dict>
+	</dict>
+	<key>voiceover.arrivaldeparture_arriving_in_x_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>מגיע בעוד %1$#@count@ ב-%2$@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>דקה</string>
+			<key>other</key>
+			<string>%1$d דקות</string>
+			<key>two</key>
+			<string>שתי דקות</string>
+		</dict>
+	</dict>
+	<key>voiceover.arrivaldeparture_departed_x_minutes_ago_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>יצא לפני %1$#@count@ ב-%2$@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>דקה</string>
+			<key>other</key>
+			<string>%1$d דקות</string>
+			<key>two</key>
+			<string>שתי דקות</string>
+		</dict>
+	</dict>
+	<key>voiceover.arrivaldeparture_departing_in_x_minutes_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>יוצא בעוד %1$#@count@ ב-%2$@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>דקה</string>
+			<key>other</key>
+			<string>%1$d דקות</string>
+			<key>two</key>
+			<string>שתי דקות</string>
+		</dict>
+	</dict>
+	<key>voiceover.arrivaldeparture_scheduled_arrives_in_x_minutes_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>מתוכנן להגיע בעוד %1$#@count@ ב-%2$@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>דקה</string>
+			<key>other</key>
+			<string>%1$d דקות</string>
+			<key>two</key>
+			<string>שתי דקות</string>
+		</dict>
+	</dict>
+	<key>voiceover.arrivaldeparture_scheduled_departs_in_x_minutes_fmt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>מתוכנן לצאת בעוד %1$#@count@ ב-%2$@.</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>דקה</string>
+			<key>other</key>
+			<string>%1$d דקות</string>
+			<key>two</key>
+			<string>שתי דקות</string>
+		</dict>
+	</dict>
+</dict>
+</plist>
