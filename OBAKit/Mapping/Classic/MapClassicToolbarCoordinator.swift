@@ -29,6 +29,9 @@ final class MapClassicToolbarCoordinator {
     /// Called when the rider taps the basemap / layers button.
     var onToggleMapType: (() -> Void)?
 
+    /// Called when the rider taps My Trip.
+    var onShowMyTrip: (() -> Void)?
+
     /// Called to present the weather detail popup controller.
     var onPresentWeather: ((UIViewController) -> Void)?
 
@@ -96,6 +99,20 @@ final class MapClassicToolbarCoordinator {
         return button
     }()
 
+    private(set) lazy var myTripButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setImage(Icons.busButton, for: .normal)
+        button.addAction(UIAction { [weak self] _ in
+            self?.onShowMyTrip?()
+        }, for: .touchUpInside)
+        button.accessibilityLabel = OBALoc(
+            "map_controller.my_trip_button",
+            value: "My Trip",
+            comment: "Accessibility label for the My Trip button on the map toolbar."
+        )
+        return button
+    }()
+
     private(set) lazy var toggleMapTypeButton: UIButton = {
         let button = UIButton(type: .system)
         button.addAction(UIAction { [weak self] _ in
@@ -146,7 +163,10 @@ final class MapClassicToolbarCoordinator {
             hover.stackView.addArrangedSubview(weatherButton)
         }
 
-        MapViewController.configureLargeContentViewer(on: hover, buttons: [locationButton, toggleMapTypeButton, weatherButton])
+        hover.stackView.addArrangedSubview(HoverBarSeparator())
+        hover.stackView.addArrangedSubview(myTripButton)
+
+        MapViewController.configureLargeContentViewer(on: hover, buttons: [locationButton, toggleMapTypeButton, weatherButton, myTripButton])
 
         return hover
     }()
@@ -208,6 +228,7 @@ final class MapClassicToolbarCoordinator {
             toolbar.widthAnchor.constraint(equalToConstant: 42.0),
             locationButton.heightAnchor.constraint(equalTo: locationButton.widthAnchor),
             toggleMapTypeButton.heightAnchor.constraint(equalTo: toggleMapTypeButton.widthAnchor),
+            myTripButton.heightAnchor.constraint(equalTo: myTripButton.widthAnchor),
         ])
     }
 

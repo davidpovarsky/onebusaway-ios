@@ -582,6 +582,11 @@ final class AppSheetRouteTests {
         #expect(!first.detentConfiguration.isDismissDisabled)
     }
 
+    @Test func `Route picker swaps the base sheet's content`() {
+        #expect(AppSheetRoute.routePicker.id == "routePicker")
+        #expect(!AppSheetRoute.routePicker.prefersStacking)
+    }
+
     @Test func `Trip details id with destinationStopID includes destination suffix`() throws {
         let bare = try tripRoute(tripID: "trip_42", stopID: "stop_1")
         let withDest = AppSheetRoute.tripDetails(try Fixtures.tripConvertible(stopID: "stop_1", tripID: "trip_42"), destinationStopID: "dest_99")
@@ -648,7 +653,7 @@ final class AppSheetRouteTests {
     private func exhaustivenessGuard(_ route: AppSheetRoute) {
         switch route {
         case .home, .search, .nearbyAll, .recentStopsAll, .bookmarksAll,
-             .stopDetails, .tripPlanner, .tripDetails, .ambientVehicleDetail,
+             .stopDetails, .tripPlanner, .tripDetails, .ambientVehicleDetail, .routePicker,
              .tripSuggestions, .transitAlert, .more, .settings, .mapSettings,
              .rentalDetail, .rentalCluster, .onDemandService, .onDemandPicker,
              .searchResults, .mapItem, .routeStops, .nearbyStops:

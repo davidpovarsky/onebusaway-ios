@@ -549,6 +549,14 @@ public class ViewRouter: NSObject, UINavigationControllerDelegate {
         present(buildNavigation(controller: settings), from: fromController)
     }
 
+    /// Presents the route picker, which shows the chosen route on the map.
+    ///
+    /// - Parameter fromController: The view controller presenting the modal.
+    public func navigateToCurrentTrip(from fromController: UIViewController) {
+        let picker = RoutePickerViewController(application: application, delegate: self)
+        present(buildNavigation(controller: picker), from: fromController)
+    }
+
     // MARK: - Helpers
 
     /// Creates and configures a `UINavigationController` for the specified controller, setting some preferred options along the way.
@@ -565,5 +573,20 @@ public class ViewRouter: NSObject, UINavigationControllerDelegate {
     private func shouldNavigate(from fromController: UIViewController, to destination: NavigationDestination) -> Bool {
         guard let routerDelegate = fromController as? ViewRouterDelegate else { return true }
         return routerDelegate.shouldNavigate(to: destination)
+    }
+}
+
+// MARK: - RoutePickerDelegate
+
+extension ViewRouter: RoutePickerDelegate {
+    func routePicker(_ picker: RoutePickerViewController, didSelectRoute route: Route) {
+        guard let mapController = rootController(from: picker)?.mapController else { return }
+        if picker.presentingViewController != nil {
+            picker.dismiss(animated: true) {
+                mapController.showRouteOnMap(route)
+            }
+        } else {
+            mapController.showRouteOnMap(route)
+        }
     }
 }

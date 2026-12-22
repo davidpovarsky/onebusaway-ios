@@ -2577,3 +2577,27 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "Фаренгейт (°F)";
+
+/* Button to retry finding the user's vehicle. */
+"current_trip_controller.retry" = "Повторить";
+
+/* Accessibility label for the My Trip button on the map toolbar. */
+"map_controller.my_trip_button" = "Моя поездка";
+
+/* Error when location is unavailable in the route picker. */
+"route_picker.error_no_location" = "Геопозиция недоступна. Включите службы геолокации, чтобы найти маршруты поблизости.";
+
+/* Error when the API service is unavailable in the route picker. */
+"route_picker.error_no_service" = "Не удаётся подключиться к транспортному сервису.";
+
+/* Loading message while fetching nearby routes. */
+"route_picker.loading" = "Загрузка маршрутов…";
+
+/* Message when no routes are found near the user's location. */
+"route_picker.no_routes" = "Маршруты поблизости не найдены.";
+
+/* Placeholder text in the route search field. */
+"route_picker.search_placeholder" = "Поиск маршрутов…";
+
+/* Title for the route picker screen where the user selects their transit route. */
+"route_picker.title" = "Выберите маршрут";

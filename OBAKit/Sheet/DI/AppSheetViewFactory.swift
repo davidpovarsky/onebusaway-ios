@@ -151,6 +151,9 @@ final class AppSheetViewFactory {
                 onClose: { [coordinator] in coordinator.pop() }
             )
 
+        case .routePicker:
+            routePickerView()
+
         case .transitAlert(let alertID):
             transitAlertView(alertID: alertID)
 
@@ -336,6 +339,16 @@ final class AppSheetViewFactory {
             formatters: self.application.formatters,
             userDefaults: self.application.userDefaults,
             mapLink: stopMapLink(stopID: stopID)
+        )
+    }
+
+    func routePickerView() -> RoutePickerView {
+        RoutePickerView(
+            viewModel: RoutePickerViewModel(application: self.application),
+            onSelectRoute: { [weak self] route in
+                guard let self else { return }
+                Task { await self.showRouteOnMap(route) }
+            }
         )
     }
 

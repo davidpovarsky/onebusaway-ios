@@ -2577,3 +2577,27 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "Digri Fahrenheit (°F)";
+
+/* Button to retry finding the user's vehicle. */
+"current_trip_controller.retry" = "Subukang Muli";
+
+/* Accessibility label for the My Trip button on the map toolbar. */
+"map_controller.my_trip_button" = "Aking Biyahe";
+
+/* Error when location is unavailable in the route picker. */
+"route_picker.error_no_location" = "Hindi available ang lokasyon. Paki-enable ang mga serbisyo ng lokasyon para makahanap ng mga kalapit na ruta.";
+
+/* Error when the API service is unavailable in the route picker. */
+"route_picker.error_no_service" = "Hindi makakonekta sa serbisyo ng transit.";
+
+/* Loading message while fetching nearby routes. */
+"route_picker.loading" = "Naglo-load ng mga ruta…";
+
+/* Message when no routes are found near the user's location. */
+"route_picker.no_routes" = "Walang nahanap na ruta sa malapit.";
+
+/* Placeholder text in the route search field. */
+"route_picker.search_placeholder" = "Maghanap ng ruta…";
+
+/* Title for the route picker screen where the user selects their transit route. */
+"route_picker.title" = "Piliin ang Iyong Ruta";

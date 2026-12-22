@@ -2577,3 +2577,27 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "华氏度（°F）";
+
+/* Button to retry finding the user's vehicle. */
+"current_trip_controller.retry" = "重试";
+
+/* Accessibility label for the My Trip button on the map toolbar. */
+"map_controller.my_trip_button" = "我的车程";
+
+/* Error when location is unavailable in the route picker. */
+"route_picker.error_no_location" = "无法获取位置。请开启定位服务以查找附近的线路。";
+
+/* Error when the API service is unavailable in the route picker. */
+"route_picker.error_no_service" = "无法连接到公交数据服务。";
+
+/* Loading message while fetching nearby routes. */
+"route_picker.loading" = "正在加载线路……";
+
+/* Message when no routes are found near the user's location. */
+"route_picker.no_routes" = "附近未找到线路。";
+
+/* Placeholder text in the route search field. */
+"route_picker.search_placeholder" = "搜索线路……";
+
+/* Title for the route picker screen where the user selects their transit route. */
+"route_picker.title" = "选择您的线路";

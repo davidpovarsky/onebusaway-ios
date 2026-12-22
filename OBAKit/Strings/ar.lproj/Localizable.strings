@@ -2577,3 +2577,27 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "فهرنهايت (°F)";
+
+/* Button to retry finding the user's vehicle. */
+"current_trip_controller.retry" = "إعادة المحاولة";
+
+/* Accessibility label for the My Trip button on the map toolbar. */
+"map_controller.my_trip_button" = "رحلتي";
+
+/* Error when location is unavailable in the route picker. */
+"route_picker.error_no_location" = "الموقع غير متاح. يُرجى تفعيل خدمات الموقع للعثور على الخطوط القريبة.";
+
+/* Error when the API service is unavailable in the route picker. */
+"route_picker.error_no_service" = "تعذّر الاتصال بخدمة النقل.";
+
+/* Loading message while fetching nearby routes. */
+"route_picker.loading" = "جارٍ تحميل الخطوط…";
+
+/* Message when no routes are found near the user's location. */
+"route_picker.no_routes" = "لم يتم العثور على خطوط قريبة.";
+
+/* Placeholder text in the route search field. */
+"route_picker.search_placeholder" = "البحث في الخطوط…";
+
+/* Title for the route picker screen where the user selects their transit route. */
+"route_picker.title" = "اختر خطك";

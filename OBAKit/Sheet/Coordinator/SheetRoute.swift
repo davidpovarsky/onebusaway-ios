@@ -236,6 +236,7 @@ nonisolated enum AppSheetRoute: SheetRouteable {
     /// Choose a Bus: the vehicles a trip suggestion found moving with the rider.
     case tripSuggestions([TripSuggestionCandidate])
     case ambientVehicleDetail(AmbientLiveVehicle)
+    case routePicker
     case transitAlert(alertID: String)
     case rentalDetail(rentalID: VehicleRental.ID)
     case rentalCluster(memberIDs: [VehicleRental.ID])
@@ -276,7 +277,7 @@ nonisolated extension AppSheetRoute {
     var id: String {
         switch self {
         case .home, .search, .nearbyAll, .recentStopsAll, .bookmarksAll,
-             .more, .settings, .mapSettings:
+             .routePicker, .more, .settings, .mapSettings:
             return caseName
         case .stopDetails(let stopID, _):
             // Not the transfer context. A stop is one sheet however it was
@@ -373,7 +374,7 @@ nonisolated extension AppSheetRoute {
     var sheetBackground: SheetBackground {
         switch self {
         case .home, .search, .nearbyAll, .recentStopsAll, .bookmarksAll, .tripPlanner,
-             .searchResults, .routeStops, .nearbyStops, .more:
+             .searchResults, .routeStops, .nearbyStops, .routePicker, .more:
             .grouped
         case .stopDetails, .tripDetails, .ambientVehicleDetail, .tripSuggestions, .transitAlert, .rentalDetail,
              .rentalCluster, .onDemandService, .onDemandPicker, .mapItem, .settings:
@@ -393,7 +394,7 @@ nonisolated extension AppSheetRoute {
              .recentStopsAll, .bookmarksAll, .settings, .mapSettings, .rentalDetail, .rentalCluster,
              .onDemandService, .onDemandPicker, .searchResults, .mapItem, .routeStops, .nearbyStops:
             return true
-        case .home, .search:
+        case .home, .search, .routePicker:
             return false
         }
     }
@@ -529,7 +530,7 @@ nonisolated extension AppSheetRoute {
                 initialDetent: .medium,
                 isDismissDisabled: false
             )
-        case .transitAlert, .more, .settings:
+        case .routePicker, .transitAlert, .more, .settings:
             return SheetDetentConfiguration(
                 detents: [.medium, .large],
                 initialDetent: .large,

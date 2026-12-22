@@ -2577,3 +2577,27 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "화씨(°F)";
+
+/* Button to retry finding the user's vehicle. */
+"current_trip_controller.retry" = "다시 시도";
+
+/* Accessibility label for the My Trip button on the map toolbar. */
+"map_controller.my_trip_button" = "내 여정";
+
+/* Error when location is unavailable in the route picker. */
+"route_picker.error_no_location" = "위치를 사용할 수 없습니다. 주변 노선을 찾으려면 위치 서비스를 활성화해 주세요.";
+
+/* Error when the API service is unavailable in the route picker. */
+"route_picker.error_no_service" = "대중교통 서비스에 연결할 수 없습니다.";
+
+/* Loading message while fetching nearby routes. */
+"route_picker.loading" = "노선을 불러오는 중…";
+
+/* Message when no routes are found near the user's location. */
+"route_picker.no_routes" = "주변에서 노선을 찾을 수 없습니다.";
+
+/* Placeholder text in the route search field. */
+"route_picker.search_placeholder" = "노선 검색…";
+
+/* Title for the route picker screen where the user selects their transit route. */
+"route_picker.title" = "노선 선택";

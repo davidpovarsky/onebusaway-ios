@@ -71,6 +71,9 @@ struct MapOverlayControlsView: View {
                 moreButton
             }
         }
+        .overlay(alignment: .bottomLeading) {
+            myTripButton
+        }
         .overlay(alignment: .bottom) {
             onDemandDock
         }
@@ -125,6 +128,16 @@ struct MapOverlayControlsView: View {
             onTap: onCenterOnUser
         )
         .padding(.trailing, ThemeMetrics.controllerMargin)
+        .padding(.bottom, controlsDockOffset)
+        .floatingOverSheet(height: sheetHeight, opacity: toolbarsOpacity, duration: toolbarsAnimationDuration)
+    }
+
+    private var myTripButton: some View {
+        MyTripButton {
+            guard coordinator.currentRoute != .routePicker else { return }
+            coordinator.push(.routePicker)
+        }
+        .padding(.leading, ThemeMetrics.controllerMargin)
         .padding(.bottom, controlsDockOffset)
         .floatingOverSheet(height: sheetHeight, opacity: toolbarsOpacity, duration: toolbarsAnimationDuration)
     }

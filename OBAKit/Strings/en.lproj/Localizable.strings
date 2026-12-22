@@ -2776,3 +2776,27 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "Fahrenheit (°F)";
+
+/* Button to retry finding the user's vehicle. */
+"current_trip_controller.retry" = "Try Again";
+
+/* Accessibility label for the My Trip button on the map toolbar. */
+"map_controller.my_trip_button" = "My Trip";
+
+/* Error when location is unavailable in the route picker. */
+"route_picker.error_no_location" = "Location unavailable. Please enable location services to find nearby routes.";
+
+/* Error when the API service is unavailable in the route picker. */
+"route_picker.error_no_service" = "Unable to connect to the transit service.";
+
+/* Loading message while fetching nearby routes. */
+"route_picker.loading" = "Loading routes…";
+
+/* Message when no routes are found near the user's location. */
+"route_picker.no_routes" = "No routes found nearby.";
+
+/* Placeholder text in the route search field. */
+"route_picker.search_placeholder" = "Search routes…";
+
+/* Title for the route picker screen where the user selects their transit route. */
+"route_picker.title" = "Select Your Route";

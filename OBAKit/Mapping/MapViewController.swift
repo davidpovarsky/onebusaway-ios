@@ -155,6 +155,10 @@ class MapViewController: UIViewController,
 
         toolbarCoordinator.onCenterUserLocation = { [weak self] in self?.centerMapOnUserLocationViaTap(nil) }
         toolbarCoordinator.onToggleMapType = { [weak self] in self?.presentMapSheet() }
+        toolbarCoordinator.onShowMyTrip = { [weak self] in
+            guard let self else { return }
+            self.application.viewRouter.navigateToCurrentTrip(from: self.topmostPresentedController)
+        }
         toolbarCoordinator.onPresentWeather = { [weak self] in self?.topmostPresentedController.present($0, animated: true) }
 
         title = Strings.map

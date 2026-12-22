@@ -2577,3 +2577,27 @@
 
 /* Temperature unit option that always shows Fahrenheit */
 "settings_controller.weather_section.temperature_unit.fahrenheit" = "Độ Fahrenheit (°F)";
+
+/* Button to retry finding the user's vehicle. */
+"current_trip_controller.retry" = "Thử lại";
+
+/* Accessibility label for the My Trip button on the map toolbar. */
+"map_controller.my_trip_button" = "Chuyến đi của tôi";
+
+/* Error when location is unavailable in the route picker. */
+"route_picker.error_no_location" = "Không có thông tin vị trí. Vui lòng bật dịch vụ định vị để tìm các tuyến lân cận.";
+
+/* Error when the API service is unavailable in the route picker. */
+"route_picker.error_no_service" = "Không thể kết nối với dịch vụ vận tải.";
+
+/* Loading message while fetching nearby routes. */
+"route_picker.loading" = "Đang tải tuyến…";
+
+/* Message when no routes are found near the user's location. */
+"route_picker.no_routes" = "Không tìm thấy tuyến nào ở gần.";
+
+/* Placeholder text in the route search field. */
+"route_picker.search_placeholder" = "Tìm kiếm tuyến…";
+
+/* Title for the route picker screen where the user selects their transit route. */
+"route_picker.title" = "Chọn tuyến của bạn";
