@@ -725,7 +725,8 @@ final class IsraelTransitRepairUITests: XCTestCase {
             "-AppleLocale", "he_IL",
             "-OBACurrentRegionIdentifierUserDefaultsKey", "<integer>972</integer>",
             "-OBAAutomaticallySelectRegionUserDefaultsKey", "<false/>",
-            "-OBAUseMapPanelExperience", useMapPanel ? "<true/>" : "<false/>"
+            "-OBAUseMapPanelExperience", useMapPanel ? "<true/>" : "<false/>",
+            "-\(OnboardingBypass.seenStepVersionsKey)", OnboardingBypass.seenStepVersions
         ]
         app.launchArguments += additionalArguments
         app.launchEnvironment["TEST_SUPPRESS_ALERT_BULLETINS"] = "1"

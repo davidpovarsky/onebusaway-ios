@@ -377,7 +377,8 @@ final class IsraelMapZoomStressUITests: XCTestCase {
             "-AppleLocale", "he_IL",
             "-OBACurrentRegionIdentifierUserDefaultsKey", "<integer>972</integer>",
             "-OBAAutomaticallySelectRegionUserDefaultsKey", "<false/>",
-            "-OBAUseMapPanelExperience", useMapPanel ? "<true/>" : "<false/>"
+            "-OBAUseMapPanelExperience", useMapPanel ? "<true/>" : "<false/>",
+            "-\(OnboardingBypass.seenStepVersionsKey)", OnboardingBypass.seenStepVersions
         ]
         app.launchEnvironment["TEST_SUPPRESS_ALERT_BULLETINS"] = "1"
         app.launchEnvironment["ISRAEL_MAP_STRESS_TEST"] = "1"
