@@ -1892,7 +1892,7 @@ OBAKit/Trip/TripPage/TripPageActionPresenter.swift	103	canStartLiveActivity
 OBAKit/Trip/TripPage/TripPageBackBehavior.swift	57	accessibilityLabel
 OBAKit/Trip/TripPage/TripPageView.swift	17	TripPageActions
 OBAKit/Trip/TripPage/TripPageView.swift	47	TripPageRootView
-OBAKit/Trip/TripPage/TripPageView.swift	86	TripPageView
+OBAKit/Trip/TripPage/TripPageView.swift	85	TripPageView
 OBAKit/Trip/TripPage/TripPageViewController.swift	27	TripPageViewController
 OBAKit/Trip/TripPage/TripPageViewController.swift	207	setCoveredBySheet
 OBAKit/Trip/TripPage/TripPageViewController.swift	244	beginUserActivity

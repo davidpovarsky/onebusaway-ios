@@ -218,7 +218,7 @@ Apps/Shared/info_plist.yml	780	בנייה וכלים
 Apps/Shared/push_config.yml	284	בנייה וכלים
 CHANGELOG.md	907	תיעוד
 CLAUDE.md	28431	תיעוד
-CODE_ATLAS.md	15899	תיעוד
+CODE_ATLAS.md	15881	תיעוד
 EVIDENCE_ARCHIVE.md	2155	תיעוד
 GEMINI.md	4429	תיעוד
 Gemfile	57	משאבים ונכסים
@@ -951,7 +951,7 @@ OBAKit/Trip/TripPage/TripMapFocusDriver.swift	6692	מימוש
 OBAKit/Trip/TripPage/TripMapHostViewController.swift	13706	מסכים וממשק
 OBAKit/Trip/TripPage/TripPageActionPresenter.swift	26306	מימוש
 OBAKit/Trip/TripPage/TripPageBackBehavior.swift	2983	מימוש
-OBAKit/Trip/TripPage/TripPageView.swift	20318	מסכים וממשק
+OBAKit/Trip/TripPage/TripPageView.swift	20322	מסכים וממשק
 OBAKit/Trip/TripPage/TripPageViewController.swift	20333	מסכים וממשק
 OBAKit/Trip/TripPage/TripProvenanceLine.swift	3801	מימוש
 OBAKit/Trip/TripPage/TripStopListView.swift	16936	מסכים וממשק
@@ -2165,8 +2165,8 @@ OBAKitTests/project.yml	2100	בדיקות
 OBAKitUITests/AccessibilityDeviceTests.swift	19482	בדיקות
 OBAKitUITests/AppStoreScreenshotUITests.swift	15070	בדיקות
 OBAKitUITests/Info.plist	701	בדיקות
-OBAKitUITests/IsraelMapZoomStressUITests.swift	26569	בדיקות
-OBAKitUITests/IsraelTransitRepairUITests.swift	38323	בדיקות
+OBAKitUITests/IsraelMapZoomStressUITests.swift	26660	בדיקות
+OBAKitUITests/IsraelTransitRepairUITests.swift	38414	בדיקות
 OBAKitUITests/MainFlowUITests.swift	8337	בדיקות
 OBAKitUITests/OnboardingBypass.swift	4681	בדיקות
 OBAKitUITests/OnboardingUITests.swift	5488	בדיקות

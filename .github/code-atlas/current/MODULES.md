@@ -1,6 +1,6 @@
 # onebusaway-ios · מפת תיקיות מימוש חיה (upstream-sync/onebusaway-ios-20261222)
 
-[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/onebusaway-ios-20261222` · גרסה `2f75ddd4a7` · סונכרן `2026-12-22`
+[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/onebusaway-ios-20261222` · גרסה `c154d357f6` · סונכרן `2026-12-22`
 
 | תיקייה | קובצי קוד | תחומים | דוגמה |
 |---|---:|---|---|

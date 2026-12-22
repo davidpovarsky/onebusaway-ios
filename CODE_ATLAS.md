@@ -3,7 +3,7 @@
 <!-- code-atlas-live-sync-20261221 -->
 ## קטלוג חי לענף הנוכחי (`upstream-sync/onebusaway-ios-20261222`)
 
-- **מאגר:** `davidpovarsky/onebusaway-ios` · **ענף:** `upstream-sync/onebusaway-ios-20261222` · **בסיס מסונכרן:** `2f75ddd4a707` · **תאריך סנכרון:** `2026-12-22`
+- **מאגר:** `davidpovarsky/onebusaway-ios` · **ענף:** `upstream-sync/onebusaway-ios-20261222` · **בסיס מסונכרן:** `c154d357f6ca` · **תאריך סנכרון:** `2026-12-22`
 - **סה״כ נתיבים במעקב (אחרי ניקיון):** `2,442` · **תיקיות קוד:** `293`
 - **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
 - **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
