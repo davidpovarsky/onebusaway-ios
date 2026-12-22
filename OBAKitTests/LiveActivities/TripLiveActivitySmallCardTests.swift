@@ -50,7 +50,7 @@ final class TripLiveActivitySmallCardTests {
     private var emptyAndElapsedStates: [TripAttributes.ContentState] {
         [
             TripAttributes.ContentState(arrivals: []),
-            TripAttributes.ContentState(arrivals: [arrival(offsetSeconds: -60)])
+            TripAttributes.ContentState(arrivals: [arrival(offsetSeconds: -61)])
         ]
     }
 
@@ -173,13 +173,13 @@ final class TripLiveActivitySmallCardTests {
         )
         let elapsedCard = TripLiveActivitySmallCardView(
             staticData: staticData,
-            contentState: TripAttributes.ContentState(arrivals: [arrival(offsetSeconds: -60)]),
+            contentState: TripAttributes.ContentState(arrivals: [arrival(offsetSeconds: -61)]),
             isStale: false,
             now: now
         )
         let staleElapsedCard = TripLiveActivitySmallCardView(
             staticData: staticData,
-            contentState: TripAttributes.ContentState(arrivals: [arrival(offsetSeconds: -60)]),
+            contentState: TripAttributes.ContentState(arrivals: [arrival(offsetSeconds: -61)]),
             isStale: true,
             now: now
         )
