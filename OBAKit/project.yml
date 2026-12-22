@@ -33,15 +33,11 @@ targets:
           - "ThirdParty/BulletinBoard/LICENSE"
           - "ThirdParty/Hyperconnectivity/LICENSE"
           - "ThirdParty/MarqueeLabel/LICENSE"
+          - "IsraelMOT/Tests"
+          - "IsraelMOT/Scripts"
+          - "IsraelMOT/Resources"
       - path: OBAKit.h
         headerVisibility: public
-      - path: ../IsraelMOT
-        type: group
-        excludes:
-          - "Tests"
-          - "Scripts"
-          - "Docs"
-          - "Resources"
     dependencies:
       - target: OBAKitCore
       - package: FloatingPanel

@@ -183,7 +183,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "IsraelMOT/Tests/Integration/IsraelStopCatalogTests.swift" ]; then
+          if [ -f "OBAKit/IsraelMOT/Tests/Integration/IsraelStopCatalogTests.swift" ]; then
             echo "IsraelMOT branch detected: run focused MOT test suites"
             xcodebuild test \
               -project OBAKit.xcodeproj -scheme App \
@@ -302,7 +302,7 @@ jobs:
               if widget.get("CFBundleIdentifier") != bundle + ".OBAWidget":
                   raise SystemExit("Signed widget bundle ID mismatch")
               verify_pair(main, widget, os.environ["ISRAEL_BUILD_VERSION"])
-              has_catalog_in_source = os.path.isfile("IsraelMOT/Resources/IsraelStopCatalog.sqlite")
+              has_catalog_in_source = os.path.isfile("OBAKit/IsraelMOT/Resources/IsraelStopCatalog.sqlite")
               has_catalog_in_ipa = any(n.endswith("IsraelStopCatalog.sqlite") for n in names)
               if has_catalog_in_source and not has_catalog_in_ipa:
                   raise SystemExit("Source has stop catalog, but signed IPA does not")

@@ -4,7 +4,7 @@ targets:
     platform: iOS
     sources:
       - path: "."
-      - path: ../IsraelMOT
+      - path: ../OBAKit/IsraelMOT
         type: group
         excludes:
           - "Tests"

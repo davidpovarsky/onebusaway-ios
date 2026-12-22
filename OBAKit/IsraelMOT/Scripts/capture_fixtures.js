@@ -2,7 +2,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
-const fixturesDir = 'C:/Users/DAVID/Code/onebusaway-ios/IsraelMOT/Tests/Fixtures';
+const fixturesDir = 'C:/Users/DAVID/Code/onebusaway-ios/OBAKit/IsraelMOT/Tests/Fixtures';
 
 function fetchAndSave(url, filename, options = {}) {
   return new Promise((resolve) => {

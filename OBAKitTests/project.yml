@@ -4,7 +4,7 @@ targets:
     platform: iOS
     sources:
       - path: "."
-      - path: ../IsraelMOT/Tests
+      - path: ../OBAKit/IsraelMOT/Tests
         type: group
     # No settings overrides: this target inherits the Swift 6 language mode,
     # main-actor default isolation, approachable concurrency, and the
