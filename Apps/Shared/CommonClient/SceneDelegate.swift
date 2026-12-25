@@ -38,6 +38,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         // Unit test host: no application stack to attach.
         guard let appDelegate else { return }
+        appDelegate.sceneConnects(connectionOptions)
 
         let app = appDelegate.app
 

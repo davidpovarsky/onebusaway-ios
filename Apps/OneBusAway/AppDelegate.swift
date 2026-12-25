@@ -49,6 +49,10 @@ final class AppDelegate: BaseAppDelegate {
         return didFinish
     }
 
+    override func sceneConnects(_ options: UIScene.ConnectionOptions) {
+        AppOpening.shared.sceneConnects(options)
+    }
+
     func application(_ application: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         app.application(application, open: url, options: options)
     }
