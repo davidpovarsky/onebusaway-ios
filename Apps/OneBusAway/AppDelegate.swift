@@ -41,11 +41,16 @@ final class AppDelegate: BaseAppDelegate {
     }
 
     override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        AppOpening.shared.install(.oneBusAway)
         let didFinish = super.application(application, didFinishLaunchingWithOptions: launchOptions)
 
         analyticsClient.configure(userID: app.userUUID)
 
         return didFinish
+    }
+
+    override func sceneConnects(_ options: UIScene.ConnectionOptions) {
+        AppOpening.shared.sceneConnects(options)
     }
 
     func application(_ application: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {

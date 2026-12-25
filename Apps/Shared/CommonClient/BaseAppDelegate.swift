@@ -35,6 +35,9 @@ class BaseAppDelegate: UIResponder, UIApplicationDelegate, ApplicationDelegate {
     /// Tracks whether the app stack has been launched by a scene delegate.
     var hasFinishedLaunching = false
 
+    /// OBA: for an app with an opening of its own. A saved scene session reaches the `SceneDelegate` only.
+    func sceneConnects(_ options: UIScene.ConnectionOptions) {}
+
     /// Sizes the shared URL cache and returns the app group's defaults. A
     /// subclass calls this once, before `init`, so it can build what needs the
     /// defaults, such as its analytics, first.
